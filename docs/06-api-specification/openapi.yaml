@@ -8268,7 +8268,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: SAME_PERSON, IDEMPOTENCY_IN_PROGRESS
+          description: SAME_PERSON, IDEMPOTENCY_IN_PROGRESS, NO_OPEN_SHIFT
           content:
             application/json:
               schema:
@@ -12444,6 +12444,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/CashAmounts'
           - type: 'null'
+          description: "What should be inside. While the drawer is open it is null, unless the caller has audit.read: whoever counts must not know the sum (T-33). After closing everyone who sees the drawer sees it"
         countedCash:
           anyOf:
           - $ref: '#/components/schemas/CashAmounts'

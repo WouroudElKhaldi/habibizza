@@ -3687,6 +3687,7 @@ export interface components {
             openedAt: string;
             closedAt: string | null;
             openingFloat: components["schemas"]["CashAmounts"];
+            /** @description What should be inside. While the drawer is open it is null, unless the caller has audit.read: whoever counts must not know the sum (T-33). After closing everyone who sees the drawer sees it */
             expectedCash: components["schemas"]["CashAmounts"] | null;
             countedCash: components["schemas"]["CashAmounts"] | null;
         };
@@ -14980,7 +14981,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description SAME_PERSON, IDEMPOTENCY_IN_PROGRESS */
+            /** @description SAME_PERSON, IDEMPOTENCY_IN_PROGRESS, NO_OPEN_SHIFT */
             409: {
                 headers: {
                     [name: string]: unknown;

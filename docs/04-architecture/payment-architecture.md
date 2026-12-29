@@ -60,7 +60,7 @@ Bill = rounds − adjustments. Shares cover it. Each share has its own payment, 
 Bill in USD. The guest may give any mix of USD and LBP. One payment row stores what was given per currency (`tendered`), what was handed back per currency (`change_given`) and the rate. The drawer total per currency is float + given − handed back ± movements. The cashier chooses the change currency; the screen suggests USD notes first, then LBP. Rounding to the nearest 1,000 LBP is a setting.
 
 ## Refunds
-Request, approval by another person, provider refund. If the provider cannot, staff transfer by hand and type the reference; the refund stays PROCESSING until then. Cash refunds come from an open drawer.
+Request, approval by another person, provider refund. If the provider cannot, staff transfer by hand and type the reference; the refund stays PROCESSING until then. Cash refunds come from an open drawer: that of the person who asked, else of the person who approves, else `NO_OPEN_SHIFT`. When an order paid in cash is cancelled, the money leaves the drawer that took it; if that one is already counted, a line for the manager says that it must be given back by hand.
 
 ## Daily check
 At 04:00 the worker compares yesterday's captured payments with provider status. Differences go to the manager and to the alert channel.
