@@ -4181,6 +4181,7 @@ export interface components {
             /** @description Degrees, clockwise */
             turn: number;
             round?: boolean;
+            /** Format: uuid */
             tableId?: string;
             /** @description English, Arabic */
             name?: string[];
@@ -4197,6 +4198,7 @@ export interface components {
             spots: components["schemas"]["Spot"][];
         };
         GuestTable: {
+            /** Format: uuid */
             id: string;
             number: string;
             seats: number;
@@ -4215,6 +4217,10 @@ export interface components {
             version: number;
             floors: components["schemas"]["Floor"][];
             tables: {
+                /**
+                 * Format: uuid
+                 * @description For a new table: a new UUID made by the screen
+                 */
                 id: string;
                 number: string;
                 seats: number;
@@ -15784,14 +15790,14 @@ export interface operations {
                  *               "w": 110,
                  *               "h": 110,
                  *               "turn": 0,
-                 *               "tableId": "t1"
+                 *               "tableId": "019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01"
                  *             }
                  *           ]
                  *         }
                  *       ],
                  *       "tables": [
                  *         {
-                 *           "id": "t1",
+                 *           "id": "019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01",
                  *           "number": "1",
                  *           "seats": 4
                  *         }

@@ -8924,9 +8924,9 @@ paths:
                   w: 110
                   h: 110
                   turn: 0
-                  tableId: t1
+                  tableId: 019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01
               tables:
-              - id: t1
+              - id: 019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01
                 number: "1"
                 seats: 4
       responses:
@@ -13777,7 +13777,7 @@ components:
           type: boolean
         tableId:
           type: string
-          maxLength: 40
+          format: uuid
         name:
           type: array
           items:
@@ -13843,7 +13843,7 @@ components:
       properties:
         id:
           type: string
-          maxLength: 40
+          format: uuid
         number:
           type: string
         seats:
@@ -13903,7 +13903,8 @@ components:
             properties:
               id:
                 type: string
-                maxLength: 40
+                format: uuid
+                description: "For a new table: a new UUID made by the screen"
               number:
                 type: string
                 maxLength: 10
