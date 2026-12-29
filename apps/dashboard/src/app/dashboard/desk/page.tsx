@@ -1,7 +1,7 @@
 'use client'
 import { AddressMap } from '@/ui/PinMap'
 import { useEffect, useState } from 'react'
-import { isOpen, orderTitle, type Order, type Text } from '@/lib/api'
+import { isOpen, orderTitle, worksIn, type Order, type Text } from '@/lib/api'
 import { followedOrder, useFollowed } from '@/lib/follow'
 import { clock, countdown, dayClock } from '@/lib/format'
 import { useAct, useCan, useLang, useMoney, useNow, usePick, useT, useWorld } from '@/lib/store'
@@ -37,7 +37,7 @@ function OrderCard({ o, now }: { o: Order; now: number }) {
   const left = o.createdAt + w.settings.autoRejectMin * 60_000 - now, late = Math.ceil((o.dueAt - now) / 60_000) < 0 && ['CONFIRMED', 'PREPARING'].includes(o.status)
   const paid = o.payment.status === 'CAPTURED', paying = o.payment.status === 'PENDING', who = w.staff.find((s) => s.id === o.delivery?.riderId)
   const follow = useFollowed<HTMLElement>(o.id, o.status)
-  const riders = w.staff.filter((s) => s.status === 'ACTIVE' && s.roleIds.some((r) => w.roles.find((x) => x.id === r)?.home === 'RIDER'))
+  const riders = w.staff.filter((s) => s.status === 'ACTIVE' && worksIn(s, w.branch) && s.roleIds.some((r) => w.roles.find((x) => x.id === r)?.home === 'RIDER'))
   const refund = paid ? t(` ${money(o.quote.totalMinor)} goes back to them.`, ` سيُعاد إليه مبلغ ${money(o.quote.totalMinor)}.`) : ''
   return (
     <article ref={follow.ref} className={cx('card order', late && 'is-late', follow.on && 'is-followed')}>
