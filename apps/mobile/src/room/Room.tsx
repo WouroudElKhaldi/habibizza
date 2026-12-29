@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { guestFloors, nameOf, placesToFind, spotOfTable, tablesByPlace, whereIs, type Spot, type Table } from '@hbz/fixtures'
 import { useApp } from '../state/app'
@@ -7,17 +7,20 @@ import { Icon } from '../ui/Icon'
 import { Card, Sheet, useToTop } from '../ui/layout'
 import { rad, s, sp, sz, Txt, useColors } from '../ui/theme'
 import { BranchRow } from '../branch/BranchRow'
+import type { At } from './code'
+import { mySeat, openTable } from './go'
 import { RoomMap, type Focus } from './RoomMap'
+import { ScanSheet } from './ScanSheet'
 import { nextOf, seatsText } from './view'
 
 /** The restaurant for a guest: which tables are free and where things are. It never shows who sits where. */
 export function Room() {
   const { visit } = useApp()
   // Another restaurant is another plan: begin again.
-  return <><Card><BranchRow /></Card><Plan key={visit.branch} /></>
+  return <Plan key={visit.branch} />
 }
 function Plan() {
-  const { visit: world, t, lang, me } = useApp(), c = useColors(), win = useWindowDimensions(), toTop = useToTop(), i = lang === 'ar' ? 1 : 0
+  const { all: everything, visit: world, setMe, t, lang, me } = useApp(), c = useColors(), win = useWindowDimensions(), toPart = useToTop(), mapAt = useRef(0), toMap = () => toPart(mapAt.current), i = lang === 'ar' ? 1 : 0
   // Only the plan as guests may see it is used on this page, also for the names of places in the list.
   const seen = useMemo(() => ({ plan: { ...world.plan, floors: guestFloors(world.plan) }, tables: world.tables }), [world.plan, world.tables]), floors = seen.plan.floors
   const [at, setAt] = useState(0), [focus, setFocus] = useState<Focus>(), [open, setOpen] = useState<string | null>(null), [last, setLast] = useState<Table>()
@@ -29,10 +32,26 @@ function Plan() {
   const wanted = focus && floor?.spots.find((x) => x.id === focus.id), wantedTable = wanted?.tableId ? world.tables.find((x) => x.id === wanted.tableId) : undefined
   // While the sheet closes it still shows the table that it was about.
   const chosen = world.tables.find((x) => x.id === open) ?? last, place = chosen && whereIs(seen, chosen.id), spot = chosen && spotOfTable(seen.plan, chosen.id)?.spot
-  if (!floor) return null
+  const [scan, setScan] = useState(false), [far, setFar] = useState(false)
+  // Someone who already sits somewhere goes back there: another table would leave their bill behind.
+  const seat = mySeat(everything), atHome = !!seat && seat.table.token === chosen?.token
+  // On to the table page: the shared basket, the rounds and the bill are there.
+  const order = (x: Table) => { setOpen(null); setScan(false); if (!openTable(x.token, me)) setFar(true) }
+  const scanned = ({ branch, table }: At) => { setMe({ branchId: branch }); order(table) }
+  const top = <>
+    <Card tone="brand">
+      <View style={[s.row, { gap: sp.x3 }]}><Icon name="qr" size={40} color={c.gold} /><View style={s.fill}><Txt v="title" c="onBrand">{t('Order from your table', 'اطلب من طاولتك')}</Txt><Txt c="onBrandMuted">{t('Scan its code, or choose it on the plan. You pay at the end, alone or together.', 'امسح رمزها أو اخترها على المخطط. تدفع في النهاية، وحدك أو مع أصدقائك.')}</Txt></View></View>
+      <Button icon="qr" title={t('Scan the code', 'امسح الرمز')} onPress={() => setScan(true)} />
+    </Card>
+    <ScanSheet open={scan} onClose={() => setScan(false)} onTable={scanned} />
+    <Sheet open={far} onClose={() => setFar(false)} title={t('Not on this phone yet', 'ليس على هذا الهاتف بعد')}><Txt>{t('This design preview keeps its example restaurant on each phone, so ordering at a table works only in the web version for now. It comes to the app together with the real server.', 'تحتفظ هذه المعاينة بمطعمها التجريبي على كل هاتف، لذلك يعمل الطلب من الطاولة في نسخة الويب فقط حاليًا. سيصل إلى التطبيق مع الخادم الحقيقي.')}</Txt></Sheet>
+    <Card><BranchRow /></Card>
+  </>
+  if (!floor) return top
   const swatch = (taken: boolean) => <View style={{ width: sp.x4, height: sp.x4, borderRadius: rad.full, borderWidth: 2, borderColor: taken ? c.textMuted : c.brandInk, backgroundColor: taken ? c.textMuted : c.surfaceRaised }} />
   return (<>
-    <View style={[s.wrap, { columnGap: sp.x4, rowGap: sp.x1, alignItems: 'center' }]}>
+    {top}
+    <View onLayout={(e) => { mapAt.current = Math.max(0, e.nativeEvent.layout.y - sp.x2) }} style={[s.wrap, { columnGap: sp.x4, rowGap: sp.x1, alignItems: 'center' }]}>
       <Txt v="label">{t(`${free} of ${world.tables.length} tables are free now`, `الطاولات المتاحة الآن: ${free} من ${world.tables.length}`)}</Txt>
       {[false, true].map((x) => <View key={String(x)} style={[s.row, { gap: sp.x2 }]}>{swatch(x)}<Txt v="caption" c="textMuted">{x ? t('Taken', 'مشغولة') : t('Free', 'متاحة')}</Txt></View>)}
     </View>
@@ -42,7 +61,7 @@ function Plan() {
     </RoomMap>
     {near.length > 0 && <View style={{ gap: sp.x1 }}>
       <Txt v="title" accessibilityRole="header">{t('Find', 'أين أجد؟')}</Txt>
-      <View style={[s.wrap, { columnGap: sp.x2 }]}>{near.map((e) => { const steady = all.find((x) => x.name[0] === e.name[0])?.spots ?? e.spots; return <Pill key={e.name[0]} title={e.name[i]} on={steady.some((x) => x.spot.id === wanted?.id)} onPress={() => { const to = nextOf(e.spots, steady, focus?.id); if (to) { show(to.spot); toTop() } }} /> })}</View>
+      <View style={[s.wrap, { columnGap: sp.x2 }]}>{near.map((e) => { const steady = all.find((x) => x.name[0] === e.name[0])?.spots ?? e.spots; return <Pill key={e.name[0]} title={e.name[i]} on={steady.some((x) => x.spot.id === wanted?.id)} onPress={() => { const to = nextOf(e.spots, steady, focus?.id); if (to) { show(to.spot); toMap() } }} /> })}</View>
     </View>}
     {groups.map((g, k) => (
       <View key={`${k} ${g.place?.[0] ?? ''}`} style={{ gap: sp.x2 }}>
@@ -54,10 +73,10 @@ function Plan() {
             </Press>
           </View>))}</View>
       </View>))}
-    <Sheet open={!!open} onClose={() => setOpen(null)} title={chosen ? tableName(chosen) : ''} footer={spot && <Button kind="dark" icon="pin" title={t('Show it on the plan', 'أظهرها على المخطط')} onPress={() => { setOpen(null); show(spot); toTop() }} />}>
+    <Sheet open={!!open} onClose={() => setOpen(null)} title={chosen ? tableName(chosen) : ''} footer={chosen && <View style={{ gap: sp.x2 }}><Button title={seat ? t(`Back to your table ${seat.table.number}`, `العودة إلى طاولتك ${seat.table.number}`) : chosen.sessionId ? t('Join this table', 'انضم إلى هذه الطاولة') : t('Order at this table', 'اطلب من هذه الطاولة')} onPress={() => order(seat?.table ?? chosen)} />{spot && <Button kind="quiet" icon="pin" title={t('Show it on the plan', 'أظهرها على المخطط')} onPress={() => { setOpen(null); show(spot); toMap() }} />}</View>}>
       {chosen && <>
         <View style={[s.row, { gap: sp.x2 }]}>{swatch(!!chosen.sessionId)}<Txt style={s.fill}>{[state(chosen), seatsText(chosen.seats, t), place?.[i]].filter(Boolean).join(' · ')}</Txt></View>
-        <View style={[s.row, { gap: sp.x3, padding: sp.x4, borderRadius: rad.md, backgroundColor: c.peach }]}><Icon name="qr" size={32} color={c.brandInk} /><Txt style={s.fill}>{chosen.sessionId ? t('Your friends sit here? Scan the code on the table with your camera to join them.', 'هل يجلس أصدقاؤك هنا؟ امسح الرمز على الطاولة بالكاميرا لتنضم إليهم.') : t('Sit down, then scan the code on the table with your camera. The menu opens and you order from your seat.', 'اجلس ثم امسح الرمز على الطاولة بالكاميرا. تفتح القائمة وتطلب من مكانك.')}</Txt></View>
+        <View style={[s.row, { gap: sp.x3, padding: sp.x4, borderRadius: rad.md, backgroundColor: c.peach }]}><Icon name={chosen.sessionId ? 'user' : 'table'} size={32} color={c.brandInk} /><Txt style={s.fill}>{atHome ? t('This is your table. Your order and your bill are there.', 'هذه طاولتك. طلبك وفاتورتك هناك.') : seat ? t('You already sit at another table. Ask a waiter if you want to move, so your bill moves with you.', 'أنت جالس على طاولة أخرى. اطلب من النادل نقلك إن أردت، فتنتقل فاتورتك معك.') : chosen.sessionId ? t('Do your friends sit here? They have a 4-digit code on their phone. You need it to join them.', 'هل يجلس أصدقاؤك هنا؟ لديهم رمز من 4 أرقام على هاتفهم. تحتاج إليه لتنضم إليهم.') : world.settings.approveFirstRound ? t('Sit down first. A waiter says hello and confirms your first order.', 'اجلس أولًا. يمر النادل ويؤكد طلبك الأول.') : t('Sit down first, then order from your seat.', 'اجلس أولًا ثم اطلب من مكانك.')}</Txt></View>
       </>}
     </Sheet>
   </>)

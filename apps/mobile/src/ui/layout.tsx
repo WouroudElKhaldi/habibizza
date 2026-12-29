@@ -19,10 +19,10 @@ export function Mascot({ size, onDark }: { size: number; onDark?: boolean }) {
   return <Image accessibilityIgnoresInvertColors aria-hidden source={dark ? mascotLight : mascot} resizeMode="contain" style={{ width: size * 0.77, height: size }} />
 }
 
-/** Lets a form ask the page or sheet around it to show its beginning again. */
-const ToTop = createContext<() => void>(() => {})
+/** Lets a form ask the page or sheet around it to show its beginning again, or the part that starts at `y`. */
+const ToTop = createContext<(y?: number) => void>(() => {})
 export const useToTop = () => useContext(ToTop)
-function useScroller() { const ref = useRef<ScrollViewInstance>(null); return [ref, useCallback(() => ref.current?.scrollTo({ y: 0, animated: false }), [])] as const }
+function useScroller() { const ref = useRef<ScrollViewInstance>(null); return [ref, useCallback((y = 0) => ref.current?.scrollTo({ y, animated: false }), [])] as const }
 
 /** Wide screens show the phone layout in a readable column. */
 export const useColumn = () => Math.min(useWindowDimensions().width, 480)
