@@ -1,5 +1,6 @@
-export { tokens } from './tokens.gen'
-import { tokens } from './tokens.gen'
+export { tokens } from './tokens.gen.ts'
+// With its ending, because the server loads this file with Node, without a build step.
+import { tokens } from './tokens.gen.ts'
 
 export type ColorToken = keyof typeof tokens.color
 export type TypeToken = keyof typeof tokens.type
