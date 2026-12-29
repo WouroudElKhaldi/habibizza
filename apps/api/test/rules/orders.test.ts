@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { nextStages, transitions } from '../../../../packages/fixtures/src/world.ts'
-import { emptyWorld } from '../../../../packages/fixtures/src/seed.ts'
 import { DomainError } from '../../src/errors.ts'
 import { FulfilmentType, KitchenStage, OrderStatus } from '../../src/generated/prisma/enums.ts'
 import { dishSteps, followDishes, moveDish, paths, slowestStage, transition, type Actor, type Dish, type How, type OrderFacts } from '../../src/modules/orders/orders.rules.ts'
 import { dice } from './random.ts'
+import { need, pizzas, screens } from './screens.ts'
 
 const now = new Date('2027-01-10T19:00:00Z'), ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000)
 const dish = (stage: KitchenStage = 'QUEUED', more: Partial<Dish> = {}): Dish => ({ stage, stageChangedAt: ago(1), baked: true, voided: false, ...more })
@@ -127,10 +127,10 @@ describe('dishes', () => {
     for (const status of all) expect(step(dish(), 'OVEN', cook, status)).toBe(['CONFIRMED', 'PREPARING', 'READY'].includes(status) ? 'ok' : 'ORDER_STATE_INVALID')
   })
   it('the screens offer the same steps', () => {
-    const w = emptyWorld(), pizza = w.products.find((p) => p.base.crust), drink = w.products.find((p) => !p.base.crust)
-    for (const p of [pizza, drink]) for (const stage of p?.base.crust ? Object.values(KitchenStage) : (['QUEUED', 'READY', 'SERVED'] as const)) for (const minutes of [1, 6]) {
-      const line = { stage, stageAt: ago(minutes).getTime(), pick: { productId: p?.id } } as Parameters<typeof nextStages>[1]
-      expect(dishSteps({ fulfilment: 'DINE_IN' }, dish(stage, { baked: !!p?.base.crust, stageChangedAt: ago(minutes) }), now)).toEqual(JSON.parse(JSON.stringify(nextStages(w, line, now.getTime()))))
+    const w = screens(), pizza = need(pizzas[0]), drink = need(w.products.find((p) => !p.base.crust))
+    for (const p of [pizza, drink]) for (const stage of p.base.crust ? Object.values(KitchenStage) : (['QUEUED', 'READY', 'SERVED'] as const)) for (const minutes of [1, 6]) {
+      const line = { stage, stageAt: ago(minutes).getTime(), pick: { productId: p.id } } as Parameters<typeof nextStages>[1]
+      expect(dishSteps({ fulfilment: 'DINE_IN' }, dish(stage, { baked: !!p.base.crust, stageChangedAt: ago(minutes) }), now)).toEqual(JSON.parse(JSON.stringify(nextStages(w, line, now.getTime()))))
     }
   })
   it('10,000 random evenings: whatever the kitchen does, the order follows and never gets stuck', () => {
