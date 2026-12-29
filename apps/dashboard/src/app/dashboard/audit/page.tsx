@@ -1,0 +1,27 @@
+'use client'
+import { useState } from 'react'
+import { matches } from '@/lib/api'
+import { dayClock, payName } from '@/lib/format'
+import { useLang, useT, useWorld } from '@/lib/store'
+import { Page } from '@/office/parts'
+import { Avatar, Button, Card, Empty, Search } from '@/ui'
+
+/** The system writes these in English. A name missing here simply stays in English. */
+const arabic: Record<string, string> = {
+  'Dish voided': 'أُلغي طبق',
+  'Order rejected': 'رُفض الطلب', 'Order cancelled': 'أُلغي الطلب', 'Marked as finished': 'سُجّل كنافد', 'Back in stock': 'متوفر من جديد', 'Table moved': 'نُقلت الطاولة', 'Bill written off': 'شُطبت الفاتورة',
+  'Whish QR payment confirmed': 'تأكيد دفعة رمز ويش', 'Cash in': 'إدخال نقد', 'Cash out': 'إخراج نقد', 'Drawer closed': 'أُغلق الدرج', 'Menu edited': 'عُدّلت القائمة', 'Pizza added': 'أُضيفت بيتزا', 'Shown on the menu': 'أُظهر في القائمة', 'Hidden from the menu': 'أُخفي من القائمة',
+  'Catalogue import': 'استيراد من الكتالوج', 'Promotion saved': 'حُفظ العرض', 'Settings changed': 'تغيّرت الإعدادات', 'Look published': 'نُشر المظهر', 'Look taken back': 'أُعيد المظهر السابق', 'Role saved': 'حُفظ الدور', 'Role deleted': 'حُذف الدور', 'Person changed': 'عُدّل موظف', 'Person added': 'أُضيف موظف',
+  'Table saved': 'حُفظت الطاولة', 'QR code replaced': 'استُبدل الرمز', 'Refund requested': 'طُلب استرداد', 'Refund approved': 'قُبل الاسترداد', 'Refund denied': 'رُفض الاسترداد',
+}
+export default function Audit() {
+  const t = useT(), w = useWorld(), [lang] = useLang(), [q, setQ] = useState(''), [who, setWho] = useState(''), [n, setN] = useState(50)
+  const people = [...new Set(w.audit.map((a) => a.by))], list = w.audit.filter((a) => (!who || a.by === who) && matches(q, a.by, a.what, arabic[a.what] ?? '', a.detail))
+  return (
+    <Page intro={t('Written by the system. Nobody can change or delete a line, not even the owner.', 'يكتبه النظام. لا أحد يستطيع تعديل سطر أو حذفه، ولا حتى المالك.')}>
+      <div className="filters"><Search value={q} onChange={setQ} label={t('Find a change', 'ابحث عن تغيير')} /><div className="input"><select aria-label={t('Person', 'الشخص')} value={who} onChange={(e) => setWho(e.target.value)}><option value="">{t('Everyone', 'الجميع')}</option>{people.map((p) => <option key={p}>{p}</option>)}</select></div></div>
+      <Card>{list.length ? <div className="table-wrap"><table><thead><tr><th>{t('When', 'متى')}</th><th>{t('Who', 'من')}</th><th>{t('What', 'ماذا')}</th><th>{t('Details', 'التفاصيل')}</th></tr></thead><tbody>{list.slice(0, n).map((a) => <tr key={a.id}><td className="num nowrap">{dayClock(a.at, lang)}</td><td><span className="row"><Avatar name={a.by} />{a.by}</span></td><td className="label">{t(a.what, arabic[a.what] ?? a.what)}</td><td className="muted">{t(...payName(a.detail))}</td></tr>)}</tbody></table></div> : <Empty icon="list" title={w.audit.length ? t('No change fits this search.', 'لا تغيير يطابق البحث.') : t('Nothing has been changed yet.', 'لم يتغير شيء بعد.')} />}
+        {list.length > n && <Button onClick={() => setN(n + 50)}>{t('Show older', 'الأقدم')}</Button>}</Card>
+    </Page>
+  )
+}
