@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test'
+
+test('the website can be played with: slices, layers, toppings and the road', async ({ page: p }) => {
+  await p.route(/openstreetmap\.org/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>' }))
+  await p.goto('/')
+  const slices = p.locator('.hero-slices a')
+  await expect(slices, 'one pizza, eight different slices').toHaveCount(8)
+  expect(new Set(await slices.evaluateAll((all) => all.map((a) => a.getAttribute('href')))).size).toBe(8)
+  await expect(p.locator('.hero-slices .is-ready')).toBeVisible()
+  await p.mouse.move(0, 0)
+  await slices.first().locator('.slice-cut').hover({ position: await slices.first().evaluate((a) => ({ x: a.clientWidth * 0.6, y: a.clientHeight * 0.2 })) })
+  await expect(p.locator('a.home-this')).toHaveAttribute('href', await slices.first().getAttribute('href') ?? '')
+
+  await p.goto('/about')
+  const layers = p.locator('.layers')
+  await expect(layers.getByRole('button', { name: /Fresh basil/ })).toBeVisible()
+  await layers.getByRole('button', { name: 'Beirut' }).click()
+  await expect(layers.getByRole('button', { name: /Toum drizzle/ })).toBeVisible()
+  await p.getByRole('button', { name: 'Say hello to the pizza man' }).click()
+  await expect(p.locator('.man-says')).toHaveText('Ahlan, habibi!')
+  const price = p.locator('.try [role=status] .only-read'), before = await price.textContent()
+  await p.getByRole('button', { name: 'Mushrooms', exact: true }).click()
+  await expect(price).not.toHaveText(before ?? '')
+  await p.locator('.site-end').getByRole('button', { name: 'Naples' }).click()
+  await expect(p.locator('.end-say a')).toHaveCount(4)
+
+  await p.goto('/contact')
+  const road = p.getByRole('slider', { name: 'Your distance in kilometres' })
+  await expect(p.getByText('He is on his way.')).toBeVisible()
+  await road.press('End')
+  await expect(p.getByText('is too far for him.')).toBeVisible()
+})
+
+test('whoever wants less motion sees the finished pages', async ({ browser }) => {
+  const c = await browser.newContext({ reducedMotion: 'reduce' }), p = await c.newPage()
+  await p.goto('/about')
+  await expect(p.locator('.story .is-ready')).toBeVisible()
+  await expect(p.locator('[data-motion]')).toHaveCount(0)
+  for (const x of ['.story-say > p', '.story li:last-child', '.story .slice:last-child']) await expect(p.locator(x)).toHaveCSS('opacity', '1')
+  await c.close()
+})

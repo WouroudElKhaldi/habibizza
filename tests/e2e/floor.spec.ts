@@ -1,0 +1,92 @@
+import { button, expect, test, world } from './help'
+
+test.use({ viewport: { width: 1366, height: 800 } })
+
+test('staff arrange the restaurant, a waiter takes an order there, and the cashier checks it out', async ({ context, page: owner }) => {
+  // The owner adds a floor with a table and a bar.
+  await owner.goto('/dashboard/floor-plan?as=owner')
+  await button(owner, 'Add a floor').click()
+  await owner.getByLabel('Name in English').fill('Roof')
+  await owner.getByLabel('Name in Arabic').fill('السطح')
+  await button(owner, 'Table for 4').click()
+  await owner.getByLabel('Number or name').fill('Roof 1')
+  await owner.getByText('Kitchen and service', { exact: true }).click()
+  await button(owner, 'Bar').click()
+  const place = async () => (await world(owner)).plan.floors.find((f) => f.name[0] === 'Roof')
+  expect(await place(), 'nobody sees it before it is saved').toBeUndefined()
+
+  // Drag the bar to another place.
+  const bar = owner.locator('.pe .plan-spot.is-picked'), from = await bar.boundingBox()
+  if (!from) throw new Error('no bar')
+  await owner.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await owner.mouse.down()
+  await owner.mouse.move(from.x + from.width / 2 + 120, from.y + from.height / 2 + 60, { steps: 6 })
+  await owner.mouse.up()
+  const to = await bar.boundingBox()
+  expect(Math.round((to?.x ?? 0) - from.x)).toBeGreaterThan(80)
+  await button(owner, 'Save the plan').click()
+  await expect.poll(async () => (await place())?.spots.map((s) => s.kind).sort()).toEqual(['BAR', 'TABLE'])
+  const table = (await world(owner)).tables.find((x) => x.number === 'Roof 1')
+  expect(table?.token, 'the new table has its own code').toMatch(/.{8,}/)
+
+  // The waiter takes an order for that table: a pizza, fries and a drink.
+  const waiter = await context.newPage()
+  await waiter.goto('/dashboard/waiter?as=waiter')
+  await waiter.getByRole('button', { name: 'Roof', exact: true }).click()
+  await expect(button(waiter, /^Table Roof 1: Free/)).toBeVisible()
+  await button(waiter, 'New order').click()
+  const sheet = waiter.getByRole('dialog')
+  await sheet.getByRole('button', { name: /^Table Roof 1,/ }).click()
+  for (const dish of ['Margherita', 'French fries', 'Cola']) await sheet.getByRole('button', { name: new RegExp(`^${dish}`) }).first().click()
+  await sheet.getByRole('button', { name: /Send to the kitchen/ }).click()
+  await expect(sheet).toBeHidden()
+  const session = async () => { const w = await world(waiter), x = w.tables.find((y) => y.number === 'Roof 1'); return x?.sessionId ? w.sessions[x.sessionId] : undefined }
+  await expect.poll(async () => { const s = await session(), w = await world(waiter); return w.orders.filter((o) => o.sessionId === s?.id).flatMap((o) => o.lines).length }).toBe(3)
+  const id = (await session())?.id ?? ''
+  await waiter.getByText('Orders', { exact: true }).click()
+  await expect(waiter.getByRole('article', { name: 'Table Roof 1' })).toContainText('French fries')
+
+  // The cashier sees every open bill, takes the money, prints and closes the table.
+  const till = await context.newPage()
+  await till.addInitScript(() => { window.print = () => { document.title = 'printed' } })
+  await till.goto('/dashboard/till?as=cashier')
+  await till.getByRole('radio', { name: /^Tables/ }).check()
+  const bill = till.getByRole('article', { name: 'Table Roof 1' })
+  await expect(bill).toContainText('Cola')
+  await expect(till.getByRole('article')).toHaveCount((await world(till)).tables.filter((x) => x.sessionId).length)
+  await bill.getByRole('button', { name: 'Check out' }).click()
+  await button(till, /^One person pays the rest/).click()
+  await button(till, 'Exact').click()
+  await button(till, 'Take the cash').click()
+  const receipt = till.locator('.receipt')
+  await expect(receipt).toContainText('Table Roof 1')
+  await expect(receipt).toContainText('French fries')
+  await button(till, 'Print receipt').click()
+  await expect(till).toHaveTitle('printed')
+  await button(till, 'Done').click()
+  await button(till, /^All paid: close the table/).click()
+  await expect.poll(async () => (await world(till)).sessions[id]?.status).toBe('CLOSED')
+})
+
+test('the website is three pages, and every staff page is in the dashboard', async ({ page: p }) => {
+  await p.route(/openstreetmap\.org/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>' }))
+  await p.goto('/')
+  const pages = p.getByRole('navigation', { name: 'Pages', exact: true })
+  await expect(pages.getByRole('link')).toHaveText(['Home', 'About us', 'Contact us'])
+  await pages.getByRole('link', { name: 'About us' }).click()
+  await expect(p).toHaveURL(/\/about$/)
+  await expect(p.getByRole('heading', { level: 1 })).toContainText('Two kitchens')
+  await pages.getByRole('link', { name: 'Contact us' }).click()
+  await expect(p.getByRole('link', { name: 'Show me the way' })).toHaveAttribute('href', /destination=33\.\d+,35\.\d+$/)
+
+  // What the owner types under Settings is what the website shows.
+  await p.goto('/settings?as=owner')
+  await expect(p, 'an old address still arrives').toHaveURL(/\/dashboard\/settings/)
+  await p.getByLabel('Address in English').fill('Armenia Street 12, Beirut')
+  await p.getByRole('textbox', { name: 'Phone' }).fill('')
+  await button(p, 'Save settings').click()
+  await expect.poll(async () => (await world(p)).settings.addressEn).toBe('Armenia Street 12, Beirut')
+  await p.goto('/contact')
+  await expect(p.getByText('Armenia Street 12, Beirut')).toBeVisible()
+  await expect(p.getByRole('link', { name: /^Call/ })).toHaveCount(0)
+})
