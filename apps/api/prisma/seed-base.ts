@@ -48,7 +48,7 @@ export async function seedBase(db: Db) {
     await tx.setting.createMany({ skipDuplicates: true, data: Object.entries(settings).map(([key, value]) => ({ key, value })) })
     if (!(await tx.theme.count())) {
       const { brand, tomato, ember, bg, surface } = tokens.color
-      await tx.theme.create({ data: { id: seedId('theme:built-in'), name: 'Habibizza', status: 'PUBLISHED', publishedAt: new Date(), tokens: { colors: { brand, tomato, ember, bg, surface }, corners: 'round' } } })
+      await tx.theme.create({ data: { id: seedId('theme:built-in'), name: 'Habibizza', status: 'PUBLISHED', publishedAt: new Date(), tokens: { brand, tomato, ember, bg, surface, corners: 'round' } } })
     }
   })
 }

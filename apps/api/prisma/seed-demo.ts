@@ -70,26 +70,27 @@ export async function seedDemo(db: Db, now = new Date()) {
     const groupKey = (p: Product, key: string) => (p.kind === 'DESSERT' && key === 'extra' ? 'extra-sweet' : key)
     const groups = new Map(seedProducts.flatMap((p) => p.groups.map((g) => [groupKey(p, g.key), g] as const)))
     for (const [key, g] of groups) await tx.customizationGroup.create({ data: {
-      id: id(`group:${key}`), key, name: g.name[0], nameAr: g.name[1], display: g.display,
+      id: id(`group:${key}`), key, name: g.name[0], nameAr: g.name[1], display: g.display, allowsHalves: g.halves,
       options: { create: g.options.map((o, i) => ({ id: id(`option:${key}:${o.key}`), name: o.name[0], nameAr: o.name[1], priceDeltaMinor: o.priceMinor, maxQuantity: g.display === 'single' ? 1 : 2, ingredientId: ingredientId(o.key), sortOrder: i })) },
     } })
     for (const [i, p] of seedProducts.entries()) {
       const slug = p.slug, productId = seedId(`product:${slug}`)
       // With the crust, because gluten and the halal mark depend on it.
       const parts = [p.base.crust, ...(p.base.split ? [...p.base.split.left, ...p.base.split.right] : [p.base.sauce, ...p.base.cheese, ...p.base.toppings])]
+      const { left = [], right = [] } = p.base.split ?? {}, side = (key: string) => (left.includes(key) === right.includes(key) ? 'WHOLE' : left.includes(key) ? 'LEFT' : 'RIGHT')
       const data = {
         name: p.name[0], nameAr: p.name[1], description: p.description[0], descriptionAr: p.description[1], kind: p.kind, spiceLevel: p.spice, dietaryTags: p.tags, ingredientTags: p.base.toppings, allergens: p.allergens, allowsHalves: p.kind === 'PIZZA',
-        stationId: id(p.base.crust ? 'station:beirut:oven' : 'station:beirut:bar'), caloriesKcal: p.kcal, ratingAverage: p.rating, ratingCount: p.ratings, badge: p.badge?.[0] ?? null, isFeatured: !!p.badge, isActive: true, sortOrder: i,
+        stationId: id(p.base.crust ? 'station:beirut:oven' : 'station:beirut:bar'), caloriesKcal: p.kcal, ratingAverage: p.rating, ratingCount: p.ratings, badge: p.badge?.[0] ?? null, badgeAr: p.badge?.[1] ?? null, popularOptionIds: p.popularExtras.flatMap((k) => { const g = p.groups.find((x) => x.options.some((o) => o.key === k)); return g ? [id(`option:${groupKey(p, g.key)}:${k}`)] : [] }), isFeatured: !!p.badge, isActive: true, sortOrder: i,
       }
       // The big catalogue may have brought the same pizza already, switched off.
       const product = await tx.product.upsert({ where: { slug }, create: { id: productId, slug, ...data }, update: data })
       await tx.productIngredient.deleteMany({ where: { productId: product.id } })
-      await tx.productIngredient.createMany({ data: [...new Set(parts)].filter(Boolean).map((key) => ({ productId: product.id, ingredientId: ingredientId(key), isRemovable: key !== p.base.crust && (!!p.base.split || key !== p.base.sauce) })) })
+      await tx.productIngredient.createMany({ data: [...new Set(parts)].filter(Boolean).map((key) => ({ productId: product.id, ingredientId: ingredientId(key), isRemovable: key !== p.base.crust && (!!p.base.split || key !== p.base.sauce), portion: side(key) })) })
       await tx.productVariant.createMany({ data: p.variants.map((v, n) => ({ id: id(`variant:${slug}:${v.code}`), productId: product.id, code: v.code, name: v.name[0], nameAr: v.name[1], sizeLabel: v.sizeLabel, priceMinor: v.priceMinor, visualScale: v.visualScale, isDefault: v.isDefault, sortOrder: n })) })
       await tx.productCategory.create({ data: { productId: product.id, categoryId: id(`category:${p.category}`) } })
       await tx.productCustomizationGroup.createMany({ data: p.groups.map((g, n) => ({ productId: product.id, groupId: id(`group:${groupKey(p, g.key)}`), minSelect: g.min, maxSelect: g.max, sortOrder: n })) })
     }
-    await tx.homeSection.createMany({ data: builtInLook.sections.map((s, i) => ({ id: id(`section:${s.type}`), type: s.type, title: s.title[0], titleAr: s.title[1], config: {}, isActive: s.on, sortOrder: i })) })
+    await tx.homeSection.createMany({ data: builtInLook.sections.map((s, i) => ({ id: id(`section:${s.type}`), type: s.type, title: s.title[0], titleAr: s.title[1], config: s.type === 'collection' ? { category: 'lebanese' } : {}, isActive: s.on, sortOrder: i })) })
     await tx.promotion.create({ data: { id: id('promo:auto'), name: '10% off orders over $40', type: 'PERCENTAGE', value: 1000, minSubtotalMinor: 4000, isAutomatic: true, startsAt: at(-24 * HOUR) } })
     await tx.promotion.create({ data: { id: id('promo:welcome'), name: 'Welcome, habibi', type: 'FIXED_AMOUNT', value: 300, minSubtotalMinor: 1500, startsAt: at(-24 * HOUR), coupons: { create: { id: id('coupon:habibi'), code: 'HABIBI', maxRedemptions: 500 } } } })
 

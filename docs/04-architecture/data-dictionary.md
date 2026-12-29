@@ -418,6 +418,8 @@ Something on the menu. Prices live on variants.
 | `allows_halves` | boolean | no | `false` |  |  |
 | `ingredient_tags` | varchar(40)[] | no |  |  | Short ingredient chips shown on the card, in order. |
 | `badge` | varchar(20) | yes |  |  | Tab label on the card, for example Spicy or New. |
+| `badge_ar` | varchar(20) | yes |  |  |  |
+| `popular_option_ids` | uuid[] | no | `'{}'` |  | Options that are shown first in the builder. One that no longer exists is left out. |
 | `calories_kcal` | smallint | yes |  |  |  |
 | `allergens` | varchar(40)[] | no |  |  |  |
 | `is_featured` | boolean | no | `false` |  |  |
@@ -483,6 +485,7 @@ Reusable question such as Crust, Extras or Remove ingredients.
 | `name` | varchar(60) | no |  |  |  |
 | `name_ar` | varchar(80) | yes |  |  |  |
 | `display` | varchar(12) | no |  |  | single, multiple or removal. Tells the app which control to draw. |
+| `allows_halves` | boolean | no | `false` |  | May be put on one half only. |
 | `updated_at` | timestamptz(3) | no | set by API on write |  |  |
 
 ### customization_options
@@ -1077,6 +1080,7 @@ Recipe link. A required ingredient that runs out hides the product.
 | `ingredient_id` | uuid | no |  | PK; FK → ingredients (on delete restrict) |  |
 | `is_required` | boolean | no | `true` |  |  |
 | `is_removable` | boolean | no | `true` |  | Customer may leave it out. |
+| `portion` | Portion | no | `'WHOLE'` |  | LEFT or RIGHT for a pizza that is made in two halves. |
 
 Indexes: (ingredient_id).  
 

@@ -639,8 +639,11 @@ model Product {
   allowsHalves     Boolean                     @default(false) @map("allows_halves")
   /// Short ingredient chips shown on the card, in order.
   ingredientTags   String[]                    @map("ingredient_tags") @db.VarChar(40)
+  /// Options that are shown first in the builder. One that no longer exists is left out.
+  popularOptionIds String[]                    @default([]) @map("popular_option_ids") @db.Uuid
   /// Tab label on the card, for example Spicy or New.
   badge            String?                     @db.VarChar(20)
+  badgeAr          String?                     @map("badge_ar") @db.VarChar(20)
   caloriesKcal     Int?                        @map("calories_kcal") @db.SmallInt
   allergens        String[]                    @db.VarChar(40)
   isFeatured       Boolean                     @default(false) @map("is_featured")
@@ -717,15 +720,17 @@ model ProductVariant {
 
 /// Reusable question such as Crust, Extras or Remove ingredients.
 model CustomizationGroup {
-  id        String                      @id @db.Uuid
-  key       String                      @unique @db.VarChar(40)
-  name      String                      @db.VarChar(60)
-  nameAr    String?                     @map("name_ar") @db.VarChar(80)
+  id           String                      @id @db.Uuid
+  key          String                      @unique @db.VarChar(40)
+  name         String                      @db.VarChar(60)
+  nameAr       String?                     @map("name_ar") @db.VarChar(80)
   /// single, multiple or removal. Tells the app which control to draw.
-  display   String                      @db.VarChar(12)
-  updatedAt DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
-  options   CustomizationOption[]
-  products  ProductCustomizationGroup[]
+  display      String                      @db.VarChar(12)
+  /// May be put on one half only.
+  allowsHalves Boolean                     @default(false) @map("allows_halves")
+  updatedAt    DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  options      CustomizationOption[]
+  products     ProductCustomizationGroup[]
 
   @@map("customization_groups")
 }
@@ -1457,6 +1462,8 @@ model ProductIngredient {
   isRequired   Boolean    @default(true) @map("is_required")
   /// Customer may leave it out.
   isRemovable  Boolean    @default(true) @map("is_removable")
+  /// LEFT or RIGHT for a pizza that is made in two halves.
+  portion      Portion    @default(WHOLE)
   product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
   ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
 
