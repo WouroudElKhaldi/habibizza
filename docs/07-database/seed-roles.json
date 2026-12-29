@@ -1,0 +1,189 @@
+{
+ "roles": [
+  {
+   "key": "owner",
+   "name": "Owner",
+   "homeScreen": "ADMIN",
+   "description": "Everything. At least one must exist",
+   "permissions": [
+    "devices.manage",
+    "shifts.own",
+    "orders.read",
+    "orders.create",
+    "orders.accept",
+    "orders.progress",
+    "orders.cancel",
+    "orders.adjust",
+    "kitchen.read",
+    "kitchen.progress",
+    "menu.availability",
+    "tables.read",
+    "tables.manage",
+    "tables.serve",
+    "cash.shift",
+    "payments.take",
+    "deliveries.read",
+    "deliveries.assign",
+    "deliveries.progress",
+    "menu.read",
+    "menu.manage",
+    "menu.price",
+    "media.upload",
+    "promotions.manage",
+    "looks.manage",
+    "looks.publish",
+    "settings.manage",
+    "branches.manage",
+    "staff.manage",
+    "roles.manage",
+    "customers.read",
+    "payments.read",
+    "refunds.request",
+    "refunds.approve",
+    "reports.read",
+    "audit.read",
+    "support.manage"
+   ]
+  },
+  {
+   "key": "manager",
+   "name": "Manager",
+   "homeScreen": "ADMIN",
+   "description": "Runs the restaurant day to day",
+   "permissions": [
+    "devices.manage",
+    "shifts.own",
+    "orders.read",
+    "orders.create",
+    "orders.accept",
+    "orders.progress",
+    "orders.cancel",
+    "orders.adjust",
+    "kitchen.read",
+    "kitchen.progress",
+    "menu.availability",
+    "tables.read",
+    "tables.manage",
+    "tables.serve",
+    "cash.shift",
+    "payments.take",
+    "deliveries.read",
+    "deliveries.assign",
+    "deliveries.progress",
+    "menu.read",
+    "menu.manage",
+    "menu.price",
+    "media.upload",
+    "promotions.manage",
+    "looks.manage",
+    "looks.publish",
+    "branches.manage",
+    "staff.manage",
+    "customers.read",
+    "payments.read",
+    "refunds.request",
+    "refunds.approve",
+    "reports.read",
+    "audit.read",
+    "support.manage"
+   ]
+  },
+  {
+   "key": "cashier",
+   "name": "Cashier",
+   "homeScreen": "CASHIER",
+   "description": "Till, payments, pickup",
+   "permissions": [
+    "shifts.own",
+    "orders.read",
+    "orders.create",
+    "orders.accept",
+    "orders.progress",
+    "menu.read",
+    "tables.read",
+    "cash.shift",
+    "payments.take",
+    "payments.read",
+    "refunds.request",
+    "customers.read"
+   ]
+  },
+  {
+   "key": "waiter",
+   "name": "Waiter",
+   "homeScreen": "WAITER",
+   "description": "Tables",
+   "permissions": [
+    "shifts.own",
+    "orders.read",
+    "orders.create",
+    "menu.read",
+    "tables.read",
+    "tables.serve",
+    "payments.take"
+   ]
+  },
+  {
+   "key": "chef",
+   "name": "Chef",
+   "homeScreen": "KITCHEN",
+   "description": "Kitchen and what is available",
+   "permissions": [
+    "shifts.own",
+    "orders.read",
+    "kitchen.read",
+    "kitchen.progress",
+    "menu.read",
+    "menu.manage",
+    "menu.availability",
+    "media.upload"
+   ]
+  },
+  {
+   "key": "order-desk",
+   "name": "Order desk",
+   "homeScreen": "ORDER_BOARD",
+   "description": "Online orders and riders",
+   "permissions": [
+    "shifts.own",
+    "orders.read",
+    "orders.create",
+    "orders.accept",
+    "orders.progress",
+    "orders.cancel",
+    "menu.read",
+    "menu.availability",
+    "deliveries.read",
+    "deliveries.assign",
+    "refunds.request",
+    "support.manage",
+    "customers.read"
+   ]
+  },
+  {
+   "key": "rider",
+   "name": "Rider",
+   "homeScreen": "RIDER",
+   "description": "Own deliveries",
+   "permissions": [
+    "shifts.own",
+    "deliveries.read",
+    "deliveries.progress"
+   ]
+  },
+  {
+   "key": "marketing",
+   "name": "Marketing",
+   "homeScreen": "ADMIN",
+   "description": "Looks and promotions",
+   "permissions": [
+    "menu.read",
+    "media.upload",
+    "promotions.manage",
+    "looks.manage",
+    "looks.publish",
+    "reports.read"
+   ]
+  }
+ ]
+}
