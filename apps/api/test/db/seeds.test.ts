@@ -1,0 +1,57 @@
+import { execFile } from 'node:child_process'
+import { Client } from 'pg'
+import { describe, inject, it } from 'vitest'
+import { api, localUrl } from '../../prisma/server.ts'
+
+const fresh = (name: string) => localUrl('app', inject('port'), name)
+/** Exactly as a person types it. */
+const seed = (which: string, url: string, env: Record<string, string> = {}) => new Promise<{ code: number; out: string }>((done) => {
+  execFile(process.execPath, ['prisma/seed.ts', which], { cwd: api, env: { ...process.env, NODE_ENV: 'development', ...env, DATABASE_URL: url } }, (e, out, err) => done({ code: e ? 1 : 0, out: out + err }))
+})
+const read = async (url: string, sql: string) => {
+  const db = new Client({ connectionString: url })
+  await db.connect()
+  try { return (await db.query(sql)).rows } finally { await db.end() }
+}
+/** Every row of every table, without the text of the order in which they came. */
+const everything = (url: string) => read(url, `SELECT table_name, (xpath('/row/h/text()', query_to_xml(format('SELECT md5(coalesce(string_agg(t::text, chr(10) ORDER BY t::text), '''')) AS h FROM %I t', table_name), false, true, '')))[1]::text AS hash
+  FROM information_schema.tables WHERE table_schema = 'public' AND table_name <> '_prisma_migrations' ORDER BY 1`)
+
+describe.concurrent('seeds', () => {
+  it('base and catalogue run twice with the same result', async ({ expect }) => {
+    const url = fresh('seed_base')
+    expect(await seed('base', url)).toMatchObject({ code: 0 })
+    expect((await read(url, 'SELECT (SELECT count(*)::int FROM permissions) AS permissions, (SELECT count(*)::int FROM roles) AS roles, (SELECT count(*)::int FROM themes) AS themes'))[0]).toEqual({ permissions: 37, roles: 8, themes: 1 })
+    expect((await read(url, "SELECT count(*)::int AS n FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.key = 'owner'"))[0]).toEqual({ n: 37 })
+    expect(await seed('catalogue', url)).toMatchObject({ code: 0 })
+    expect((await read(url, 'SELECT (SELECT count(*)::int FROM ingredients) AS ingredients, count(*)::int AS pizzas, count(*) FILTER (WHERE is_active)::int AS on FROM products'))[0]).toEqual({ ingredients: 326, pizzas: 195, on: 0 })
+    const before = await everything(url)
+    expect(await seed('base', url)).toMatchObject({ code: 0 })
+    expect(await seed('catalogue', url)).toMatchObject({ code: 0 })
+    expect(await everything(url)).toEqual(before)
+  })
+  it('a second base seed keeps what the owner changed', async ({ expect }) => {
+    const url = fresh('seed_kept')
+    await seed('base', url)
+    await read(url, "DELETE FROM role_permissions WHERE role_id = (SELECT id FROM roles WHERE key = 'waiter')")
+    await read(url, "UPDATE settings SET value = '5000' WHERE key = 'orders.cashOnDeliveryLimitMinor'")
+    expect(await seed('base', url)).toMatchObject({ code: 0 })
+    expect((await read(url, "SELECT (SELECT count(*)::int FROM role_permissions WHERE role_id = (SELECT id FROM roles WHERE key = 'waiter')) AS waiter, (SELECT value FROM settings WHERE key = 'orders.cashOnDeliveryLimitMinor') AS cash"))[0]).toEqual({ waiter: 0, cash: 5000 })
+  })
+  it('demo gives an order in every state and a table that has paid half, also after the catalogue', async ({ expect }) => {
+    const url = fresh('seed_demo')
+    expect(await seed('catalogue', url)).toMatchObject({ code: 0 })
+    expect(await seed('demo', url)).toMatchObject({ code: 0 })
+    expect((await read(url, 'SELECT count(DISTINCT status)::int AS states, cardinality(enum_range(NULL::"OrderStatus")) AS possible FROM orders'))[0]).toEqual({ states: 10, possible: 10 })
+    expect((await read(url, "SELECT (SELECT count(*)::int FROM dining_tables) AS tables, (SELECT count(*)::int FROM products WHERE is_active AND kind = 'PIZZA') AS pizzas, (SELECT count(DISTINCT role_id)::int FROM user_roles) AS roles"))[0]).toEqual({ tables: 12, pizzas: 16, roles: 8 })
+    expect((await read(url, "SELECT count(*)::int AS shares, count(*) FILTER (WHERE status = 'PAID')::int AS paid, sum(amount_minor)::int - (SELECT total_minor::int FROM orders WHERE fulfilment = 'DINE_IN') AS missing FROM bill_shares"))[0]).toEqual({ shares: 4, paid: 2, missing: 0 })
+    const before = await everything(url)
+    expect(await seed('demo', url)).toMatchObject({ code: 0 })
+    expect(await everything(url)).toEqual(before)
+  })
+  it.for(['demo', 'load'])('%s refuses production', async (which, { expect }) => {
+    const { code, out } = await seed(which, localUrl('app', inject('port'), 'rules'), { NODE_ENV: 'production' })
+    expect(code).toBe(1)
+    expect(out).toContain('never runs in production')
+  })
+})
