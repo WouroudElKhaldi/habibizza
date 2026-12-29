@@ -3,12 +3,13 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type React
 import { Image, Pressable, ScrollView, useWindowDimensions, View, type HostInstance } from 'react-native'
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withRepeat } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { categories, halalFor, isOpen, lineAvailable, orderTitle, priceOf, type HomeSection, type Product } from '@hbz/fixtures'
+import { branchName, categories, halalFor, isOpen, lineAvailable, orderTitle, priceOf, type HomeSection, type Product } from '@hbz/fixtures'
 import logo from '../../assets/logo.png'
 import logoLight from '../../assets/logo-light.png'
 import { ms, spring, timing, useReducedMotion } from '../../src/motion'
 import { Reveal, RevealItem } from '../../src/ui/Reveal'
-import { labelOf } from '../../src/map/places'
+import { BranchSheet } from '../../src/branch/BranchRow'
+import { labelOf, reaches } from '../../src/map/places'
 import { AddressPicker } from '../../src/me/addresses'
 import { defaultPick, findProduct, isPizza, sceneFor, soldOut, useProducts } from '../../src/menu/data'
 import { DOCK } from '../../src/menu/Dock'
@@ -29,10 +30,10 @@ const today = () => new Date().toDateString()
 
 /** The front door: what is good right now, your usual, and the way to everything else. The owner arranges it under Looks. */
 export default function Home() {
-  const { t, lang, world, me, setMe, dispatch, myOrders, reorder, say, address } = useApp(), { add, openOrder, setDemoOpen, setQuiet } = useUi()
+  const { t, lang, all, world, me, setMe, dispatch, myOrders, reorder, say, address } = useApp(), { add, openOrder, setDemoOpen, setQuiet } = useUi()
   const c = useColors(), router = useRouter(), inset = useSafeAreaInsets(), win = useWindowDimensions(), reduced = useReducedMotion()
   const col = Math.min(win.width, 480), i = lang === 'ar' ? 1 : 0, screen = world.demo.screen, hour = new Date().getHours()
-  const [where, setWhere] = useState(false), theme = useTheme()
+  const [where, setWhere] = useState(false), [which, setWhich] = useState(false), theme = useTheme()
   const products = useProducts({ halal: me.halalOnly }), pizzas = useMemo(() => products.filter(isPizza), [products])
   // Morning asks for a manoushe, the rest of the day for the best seller. What is sold out is never the star.
   const star = useMemo(() => { const can = pizzas.filter((p) => !soldOut(world, p)), want = hour >= 5 && hour < 11 ? 'cocktail-manoushe' : 'shish-taouk-toum'; return can.find((p) => p.slug === want) ?? can[0] ?? pizzas[0] }, [pizzas, world, hour])
@@ -80,6 +81,11 @@ export default function Home() {
   const live = myOrders.filter((o) => !OVER.includes(o.status)).sort((a, b) => b.createdAt - a.createdAt)[0]
   const open = isOpen(world), name = me.signedIn ? me.contact.name.trim().split(' ')[0] : ''
   const hello = hour >= 5 && hour < 12 ? t('Good morning', 'صباح الخير') : t('Good evening', 'مساء الخير')
+  // Who makes it, and how it comes to you.
+  const branch = all.branches.length > 1 ? branchName(all, world.branch)[i] : '', pickup = me.fulfilment === 'PICKUP', nobody = !pickup && !!address && !reaches(all, address), prep = world.settings.prepMin, place = address ? labelOf(address.label, t) : ''
+  const how = nobody ? (branch ? t(`No delivery to ${place} yet. Pickup in ${branch}`, `لا توصيل إلى ${place} بعد. الاستلام في ${branch}`) : t(`No delivery to ${place} yet`, `لا توصيل إلى ${place} بعد`))
+    : pickup ? (branch ? t(` pickup in ${branch}`, ` استلام من ${branch}`) : t(' pickup', ' استلام'))
+      : `${place && t(` to ${place}`, ` إلى ${place}`)}${branch && t(`${place ? ',' : ''} from ${branch}`, `${place ? '،' : ''} من ${branch}`)}`
   const big = me.bigText, heroSize = Math.min(236, Math.round(col * 0.6))
 
   const section = (x: HomeSection) => {
@@ -138,7 +144,7 @@ export default function Home() {
         <Animated.View style={[rest, { paddingHorizontal: sp.x4, paddingTop: sp.x2, gap: sp.x3 }]}>
           <View>
             <Txt v="h1" accessibilityRole="header">{hello}{name ? t(`, ${name}`, ` ${name}`) : ''}</Txt>
-            <Press onPress={() => setWhere(true)} label={t('Delivery time and address', 'وقت التوصيل والعنوان')} style={[s.row, { gap: sp.x2, minHeight: sz.touch }]}><Icon name="scooter" color={c.brandInk} size={22} /><Txt c="textMuted" style={{ flexShrink: 1 }}><Txt v="label">{t(`${world.settings.prepMin + 5}–${world.settings.prepMin + 10} min`, `${world.settings.prepMin + 5}–${world.settings.prepMin + 10} دقيقة`)}</Txt>{address ? t(` to ${labelOf(address.label, t)}`, ` إلى ${labelOf(address.label, t)}`) : ''}</Txt><View style={{ transform: [{ rotate: '90deg' }] }}><Icon name="chevron" size={16} color={c.textMuted} /></View></Press>
+            <Press onPress={() => (pickup ? setWhich(true) : setWhere(true))} label={pickup ? t('Pickup time and restaurant', 'وقت الاستلام والمطعم') : t('Delivery time and address', 'وقت التوصيل والعنوان')} style={[s.row, { gap: sp.x2, minHeight: sz.touch }]}><Icon name={pickup || nobody ? 'bag' : 'scooter'} color={c.brandInk} size={22} /><Txt c="textMuted" style={{ flexShrink: 1 }}>{!nobody && <Txt v="label">{t(`${prep + (pickup ? 0 : 5)}–${prep + 10} min`, `${prep + (pickup ? 0 : 5)}–${prep + 10} دقيقة`)}</Txt>}{how}</Txt><View style={{ transform: [{ rotate: '90deg' }] }}><Icon name="chevron" size={16} color={c.textMuted} /></View></Press>
           </View>
           <Press label={t('Search for a pizza or a topping', 'ابحث عن بيتزا أو مكوّن')} onPress={() => router.navigate('/search')} style={[s.row, shadow.card, { minHeight: sz.input, borderRadius: rad.full, backgroundColor: c.surface, paddingHorizontal: sp.x4, gap: sp.x3 }]}><Icon name="search" color={c.brandInk} size={22} /><Txt c="textMuted" style={s.fill} numberOfLines={2}>{t('Search a pizza or a topping', 'ابحث عن بيتزا أو مكوّن')}</Txt></Press>
           {!open && <View style={[s.row, { padding: sp.x3, gap: sp.x2, borderRadius: rad.md, backgroundColor: c.warningSoft }]}><Icon name="clock" color={c.warning} /><Txt style={s.fill}>{t(`We open at ${world.settings.openHour || 11}:00. You can order now for later.`, `نفتح الساعة ${world.settings.openHour || 11}:00. يمكنك الطلب الآن لوقت لاحق.`)}</Txt></View>}
@@ -150,6 +156,7 @@ export default function Home() {
         {screen === 'normal' && <Reveal scroll={scroll} ready={rise} style={{ paddingHorizontal: sp.x4 }}><Card><View style={[s.row, { gap: sp.x3 }]}><Icon name="crescent" color={c.brandInk} size={26} /><Txt style={s.fill}>{t('Every dish says if it is halal. If it has pork or alcohol, it says so clearly.', 'كل طبق يوضّح إن كان حلالًا، وإن احتوى على لحم خنزير أو كحول فذلك مكتوب بوضوح.')}</Txt></View><View style={{ alignSelf: 'flex-start' }}><Pill title={t('Show halal only', 'اعرض الحلال فقط')} icon="crescent" on={me.halalOnly} onPress={() => setMe({ halalOnly: !me.halalOnly })} /></View></Card></Reveal>}
       </Animated.ScrollView>
       {opening && <Pressable accessibilityLabel={t('Skip', 'تخطي')} onPress={skip} style={[s.abs, { zIndex: 9 }]} />}
+      <BranchSheet open={which} onClose={() => setWhich(false)} />
       <AddressPicker open={where} onClose={() => setWhere(false)} />
     </View>
   )
