@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
-import { isOpen, newId, pointOf, type Method, type Result } from '@hbz/fixtures'
+import { branchName, isOpen, newId, pointOf, type Method, type Result } from '@hbz/fixtures'
 import { moneyInText } from '@hbz/shared'
+import { BranchRow, BranchSheet } from '../src/branch/BranchRow'
 import { AddressPicker } from '../src/me/addresses'
+import { nearest } from '../src/branch/pick'
 import { MapCredit, StillMap } from '../src/map/Map'
 import { labelOf, reaches, wayTo } from '../src/map/places'
 import { SignIn } from '../src/me/SignIn'
@@ -20,12 +22,12 @@ type Bad = Extract<Result, { ok: false }>
 const HALF_HOUR = 30 * 60_000
 /** One page: where, when, how to pay, total, button. The last choices are filled in. */
 export default function Checkout() {
-  const { t, lang, world, me, setMe, dispatch, address } = useApp(), c = useColors(), k = useScale(), router = useRouter(), q = useQuote()
-  const [note, setNote] = useState(''), [picking, setPicking] = useState(false), [bad, setBad] = useState<Bad | null>(null), [busy, setBusy] = useState(false)
+  const { t, lang, all, world, me, setMe, dispatch, address } = useApp(), c = useColors(), k = useScale(), router = useRouter(), q = useQuote()
+  const [note, setNote] = useState(''), [picking, setPicking] = useState(false), [choosing, setChoosing] = useState(false), [bad, setBad] = useState<Bad | null>(null), [busy, setBusy] = useState(false)
   const back = () => (router.canGoBack() ? router.back() : router.replace('/menu'))
   const delivery = me.fulfilment === 'DELIVERY', open = isOpen(world), scheduled = me.scheduledFor && me.scheduledFor > Date.now() ? me.scheduledFor : undefined
   // The total the customer has agreed to. It follows their own choices, never a silent price change.
-  const own = JSON.stringify([me.basket, me.tipMinor, me.code, me.fulfilment])
+  const own = JSON.stringify([me.basket, me.tipMinor, me.code, me.fulfilment, world.branch])
   const [agreed, setAgreed] = useState({ own, total: q.totalMinor })
   const expected = agreed.own === own ? agreed.total : q.totalMinor
   if (agreed.own !== own) setAgreed({ own, total: q.totalMinor })
@@ -53,18 +55,19 @@ export default function Checkout() {
     // The basket is emptied only once the order exists.
     setTimeout(() => setMe({ basket: [], code: '', tipMinor: 0, scheduledFor: undefined }), 300)
   }
+  const from = all.branches.length > 1 ? branchName(all, world.branch)[lang === 'ar' ? 1 : 0] : '', reached = !!address && reaches(all, address)
   const words = bad && wordsFor(bad, world, lang)[lang === 'ar' ? 1 : 0]
   const footer = (
     <View style={{ gap: sp.x3 }}>
       {words && bad && <View accessibilityLiveRegion="assertive" style={[s.wrap, { alignItems: 'center', gap: sp.x3, padding: sp.x3, borderRadius: rad.md, backgroundColor: c.dangerSoft }]}>
         <View style={[s.row, { gap: sp.x3, flexGrow: 1, flexShrink: 1, flexBasis: 170 * k }]}><Icon name="warning" color={c.danger} /><Txt style={s.fill}>{words}</Txt></View>
-        {bad.code === 'OUT_OF_ZONE' && <Small title={t('Pick it up', 'استلمه بنفسك')} onPress={() => { setMe({ fulfilment: 'PICKUP' }); setBad(null) }} />}
+        {bad.code === 'OUT_OF_ZONE' && <Small title={t('Pick it up', 'استلمه بنفسك')} onPress={() => { setMe({ fulfilment: 'PICKUP' }); setBad(null); setChoosing(true) }} />}
         {bad.code === 'BELOW_MINIMUM' && <Small title={t('Back to menu', 'العودة إلى القائمة')} onPress={() => router.replace('/menu')} />}
         {bad.code === 'BRANCH_CLOSED' && <Small title={t('Schedule', 'جدولة')} onPress={() => { setMe({ scheduledFor: slots[0] }); setBad(null) }} />}
         {bad.code === 'COUPON_INVALID' && <Small title={t('Remove it', 'أزله')} onPress={() => { setMe({ code: '' }); setBad(null) }} />}
       </View>}
       <Button title={overLimit ? t('Too much for cash, pick another way', 'المبلغ كبير للدفع نقدًا، اختر طريقة أخرى') : bad?.code === 'PRICE_CHANGED' ? t(`Order for ${moneyInText(q.totalMinor, world.settings.currency, lang)}`, `اطلب بـ ${moneyInText(q.totalMinor, world.settings.currency, lang)}`) : cash ? t('Place order', 'أكد الطلب') : t('Continue to pay', 'تابع إلى الدفع')}
-        price={overLimit || bad?.code === 'PRICE_CHANGED' ? undefined : expected} loading={busy} disabled={overLimit || (delivery && !address)} onPress={() => { if (bad?.code === 'PRICE_CHANGED') { setAgreed({ own, total: q.totalMinor }); place(q.totalMinor) } else place() }} />
+        price={overLimit || bad?.code === 'PRICE_CHANGED' ? undefined : expected} loading={busy} disabled={overLimit || (delivery && (!address || (!noPin && !reached)))} onPress={() => { if (bad?.code === 'PRICE_CHANGED') { setAgreed({ own, total: q.totalMinor }); place(q.totalMinor) } else place() }} />
     </View>
   )
   return (
@@ -77,9 +80,10 @@ export default function Checkout() {
           <Press label={t('Change the address', 'غيّر العنوان')} onPress={() => setPicking(true)} style={[s.row, { gap: sp.x3 }]}><Icon name="pin" color={c.brandInk} size={24} /><View style={s.fill}><Txt v="label">{address ? labelOf(address.label, t) : t('Add your address', 'أضف عنوانك')}</Txt>{address && <Txt c="textMuted">{wayTo(address, t)}</Txt>}{address?.instructions && <Txt v="caption" c="textMuted">{address.instructions}</Txt>}</View><Txt v="label" c="brandInk">{address ? t('Change', 'تغيير') : t('Add', 'أضف')}</Txt></Press>
           {spot && <View style={{ gap: sp.x1 }}><StillMap at={spot} height={sz.heroM / 2} off={world.demo.screen === 'offline'} /><MapCredit style={{ paddingHorizontal: 0 }} /></View>}
           {noPin && <View style={{ gap: sp.x2 }}><Txt v="caption">{t('The rider needs the exact place. Show it once and we remember it.', 'يحتاج السائق إلى المكان بالضبط. حدده مرة واحدة وسنتذكره.')}</Txt><Button kind="dark" icon="pin" title={t('Show it on the map', 'حدده على الخريطة')} onPress={() => setPicking(true)} style={{ minHeight: sz.touch }} /></View>}
-          {address && !reaches(world, address) && <View style={[s.row, { gap: sp.x2 }]}><Icon name="warning" size={18} color={c.danger} /><Txt v="caption" c="danger" style={s.fill}>{t('We do not deliver there yet. Pickup works.', 'لا نوصل إلى هذا العنوان بعد. يمكنك الاستلام.')}</Txt></View>}
+          {address && !reached && <View style={{ gap: sp.x3 }}><View accessibilityLiveRegion="polite" style={[s.row, { gap: sp.x2 }]}><Icon name="warning" size={18} color={c.danger} /><Txt style={s.fill}>{all.branches.length > 1 ? t('None of our restaurants delivers there yet. You can pick it up instead.', 'لا يوصل أي من مطاعمنا إلى هذا العنوان بعد. يمكنك الاستلام بدلًا من ذلك.') : t('We do not deliver there yet. Pickup works.', 'لا نوصل إلى هذا العنوان بعد. يمكنك الاستلام.')}</Txt></View><Button kind="dark" icon="bag" title={t('Pick it up', 'استلمه بنفسك')} onPress={() => { setMe({ fulfilment: 'PICKUP' }); setBad(null); setChoosing(true) }} style={{ minHeight: sz.touch }} /></View>}
+          {reached && !!from && <View style={[s.row, { gap: sp.x2 }]}><Icon name="oven" size={18} color={c.brandInk} /><Txt v="caption" c="textMuted" style={s.fill}>{t(`Made and brought by our ${from} branch`, `يحضّره ويوصله فرع ${from}`)}</Txt></View>}
         </Card>
-      ) : <Card><View style={[s.row, { gap: sp.x3 }]}><Icon name="home" color={c.brandInk} size={24} /><View style={s.fill}><Txt v="label">Habibizza</Txt><Txt c="textMuted">{t('Mar Mikhael, Beirut (example address)', 'مار مخايل، بيروت (عنوان تجريبي)')}</Txt></View></View></Card>}
+      ) : <Card><BranchRow /></Card>}
       <View style={{ gap: sp.x2 }}>
         <Txt v="label">{t('When', 'متى')}</Txt>
         <View accessibilityRole="radiogroup" style={[s.wrap, { gap: sp.x2 }]}>
@@ -95,6 +99,7 @@ export default function Checkout() {
       <Card tone="surface">{me.basket.map((l) => <OrderLineRow key={l.id} line={l} />)}</Card>
       <TipPicker />
       <Totals q={q} delivery={delivery} />
+      <BranchSheet open={choosing && nearest(all).length > 1} onClose={() => setChoosing(false)} />
       <AddressPicker pin={noPin ? address : undefined} open={picking} onClose={() => { setPicking(false); setBad(null) }} />
     </Page>
   )
