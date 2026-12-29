@@ -1,12 +1,15 @@
 # Branches and backend: who does what
 
-29 December 2026. Two sessions: **A** = "Pizza blueprint open decisions", **B** = "App idea review".
+29 December 2026. Four sessions: **A** = "Pizza blueprint open decisions" (coordinates), **B** = "App idea review", **C** = "Hello", **D** = "App development from plan".
 
 ## What the owner wrote
 - "i like everything now / one note that we could have different branches / like tripoli and beirut and jbeil or many more"
 - "work with the other claude session on these edits / and let the claude code 2 sessions work on the back end"
 
-The second message is the owner's order to start the backend. The owner did not write the exact words "design approved"; this order is what we go by. Still true: no commits unless asked, everything free (portfolio project), Whish only simulated, one test browser at a time.
+- "give these 2 work on backend please" (with the ids of "Hello" and "App development from plan")
+- "tell the backend to start with the base backend that is not related to the changes u are doing now / and do nto ask me about anything / you should coordinate the 4 together"
+
+These are the owner's orders to start the backend. The owner did not write the exact words "design approved"; these orders are what we go by. Still true: no commits unless asked, everything free (portfolio project), Whish only simulated, one test browser at a time.
 
 ## Step 1: branches in the front end
 Core is done in `packages/fixtures/src/branches.ts` (owner of all `packages/fixtures` and `packages/shared` changes: A; B asks or reports faults).
@@ -30,11 +33,11 @@ B builds
 ## Step 2: backend
 | Phase | Session | Files |
 |---|---|---|
-| 7 Database | B, after step 1 | `apps/api/prisma`, `apps/api/test/db`, `docs/07-database` |
-| 8 Foundations | A, after step 1 | `apps/api/src`, `infra/`, `.env.example` |
+| 7 Database | C, now | `apps/api/prisma`, `apps/api/test/db`, `docs/07-database` |
+| 8 Foundations | D, now; C after phase 7 if D stays closed | `apps/api/src`, `infra/`, `.env.example`; task in `backend-phase-8.md` |
 | 9 and later | split here when 7 and 8 are done | |
 
-- Contract gaps in `docs/design-review/contract-changes.md`: the database half goes into the schema in phase 7 (B), the `openapi.yaml` half in phase 8 (A). Tell each other the names.
+- Contract gaps in `docs/design-review/contract-changes.md`: not in the first round. C and D build the base first: what does not depend on branches, the floor plan or ordering at a table. When A and B are done with those, A writes here what the schema and the contract need.
 - `package.json` files, the lock file and `pnpm install`: one session at a time. Say so first; A stops the servers on 3000 to 3002 for it.
 - `docs/OPEN-DECISIONS.md` has the owner's answers. Do not guess the three that must be asked.
 - Update the table below when something is finished, with what was really run.
