@@ -1,6 +1,8 @@
 # Endpoint inventory
 
-**163 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**169 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+
+**Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
 ## Authentication
 
@@ -33,6 +35,7 @@
 | `GET /restaurant` | Name, currency, contact, legal links | Public |  |  |
 | `GET /branches` | Branches with open or closed state | Public |  |  |
 | `GET /branches/{id}/slots` | Times available for scheduling | Public |  |  |
+| `GET /branches/{id}/plan` | Floor plan for guests: free and taken tables, staff rooms without a name | Public |  |  |
 | `GET /theme` | Published look and home layout | Public |  |  |
 
 ## Menu
@@ -162,7 +165,9 @@
 
 | Method and path | What it does | Who | Permission | Notes |
 |---|---|---|---|---|
-| `GET /staff/tables` | Floor plan with live state | Staff | `tables.read` |  |
+| `GET /staff/tables` | Tables with live state | Staff | `tables.read` |  |
+| `GET /staff/branches/{id}/plan` | Whole floor plan with its version | Staff | `tables.read` |  |
+| `PUT /staff/branches/{id}/plan` | Save the whole floor plan | Staff | `tables.manage` | `VERSION_CONFLICT` when someone saved first |
 | `POST /staff/tables` | Add a table | Staff | `tables.manage` |  |
 | `PATCH /staff/tables/{id}` | Edit a table | Staff | `tables.manage` |  |
 | `POST /staff/tables/{id}/qr` | Replace the QR code | Staff | `tables.manage` |  |
@@ -185,6 +190,7 @@
 | `GET /staff/table-sessions/{id}/bill` | Table bill | Staff | `payments.take` |  |
 | `POST /staff/table-sessions/{id}/shares` | Split a bill for guests | Staff | `payments.take` | needs Idempotency-Key |
 | `POST /staff/payments/cash` | Take cash for an order or a share | Staff | `payments.take` | needs Idempotency-Key |
+| `POST /staff/payments/{id}/confirm` | Money for our own Whish QR code arrived | Staff | `payments.take` | needs Idempotency-Key |
 
 ## Riders
 
@@ -234,6 +240,8 @@
 | `PUT /staff/home-sections` | Arrange the home screen | Staff | `looks.manage` |  |
 | `GET /staff/settings` | Settings | Staff | `settings.manage` |  |
 | `PUT /staff/settings/{key}` | Change a setting | Staff | `settings.manage` |  |
+| `GET /staff/branches` | Branches I may work in, hidden ones too | Staff |  |  |
+| `POST /staff/branches` | Add a branch. It starts hidden | Staff | `branches.manage` |  |
 | `PUT /staff/branches/{id}` | Edit branch details, pause orders | Staff | `branches.manage` |  |
 | `PUT /staff/branches/{id}/hours` | Opening hours and holidays | Staff | `branches.manage` |  |
 | `PUT /staff/branches/{id}/zones` | Delivery zones and fees | Staff | `branches.manage` |  |

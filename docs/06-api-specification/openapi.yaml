@@ -3654,8 +3654,8 @@ paths:
         csrf: []
       x-permission: orders.read
       parameters:
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
       - name: status
         in: query
         schema:
@@ -3684,6 +3684,7 @@ paths:
         schema:
           type: string
           maxLength: 60
+      - $ref: "#/components/parameters/StaffBranch"
       responses:
         '200':
           description: Success
@@ -3873,6 +3874,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      parameters:
+      - $ref: "#/components/parameters/StaffBranch"
   /staff/orders/{id}:
     get:
       tags:
@@ -4317,6 +4320,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      parameters:
+      - $ref: "#/components/parameters/StaffBranch"
   /staff/kitchen/items/{id}/stage:
     post:
       tags:
@@ -4555,6 +4560,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      parameters:
+      - $ref: "#/components/parameters/StaffBranch"
     post:
       tags:
       - Waiter and tables
@@ -4573,9 +4580,7 @@ paths:
             example:
               branchId: 019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01
               number: '7'
-              area: area
               seats: 1
-              layout: {}
       responses:
         '201':
           description: Success
@@ -4639,9 +4644,7 @@ paths:
             example:
               branchId: 019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01
               number: '7'
-              area: area
               seats: 1
-              layout: {}
       responses:
         '200':
           description: Success
@@ -5028,6 +5031,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      parameters:
+      - $ref: "#/components/parameters/StaffBranch"
   /staff/service-requests/{id}/done:
     post:
       tags:
@@ -5248,6 +5253,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      parameters:
+      - $ref: "#/components/parameters/StaffBranch"
   /staff/cash-shifts/current/movements:
     post:
       tags:
@@ -5611,6 +5618,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      parameters:
+      - $ref: "#/components/parameters/StaffBranch"
   /staff/deliveries/{id}/assign:
     post:
       tags:
@@ -5816,8 +5825,9 @@ paths:
         csrf: []
       x-permission: menu.read
       parameters:
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      - $ref: "#/components/parameters/StaffBranch"
       responses:
         '200':
           description: Success
@@ -6539,6 +6549,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      parameters:
+      - $ref: "#/components/parameters/StaffBranch"
   /staff/catalogue/import:
     post:
       tags:
@@ -7329,7 +7341,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Branch'
+                $ref: "#/components/schemas/StaffBranch"
         '401':
           description: UNAUTHENTICATED
           content:
@@ -7570,8 +7582,9 @@ paths:
         csrf: []
       x-permission: staff.manage
       parameters:
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      - $ref: "#/components/parameters/StaffBranchFilter"
       responses:
         '200':
           description: Success
@@ -8113,8 +8126,9 @@ paths:
         csrf: []
       x-permission: payments.read
       parameters:
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      - $ref: "#/components/parameters/StaffBranchFilter"
       responses:
         '200':
           description: Success
@@ -8378,6 +8392,7 @@ paths:
         schema:
           type: string
           format: date-time
+      - $ref: "#/components/parameters/StaffBranchFilter"
       responses:
         '200':
           description: Success
@@ -8420,8 +8435,8 @@ paths:
         csrf: []
       x-permission: audit.read
       parameters:
-      - $ref: '#/components/parameters/Cursor'
-      - $ref: '#/components/parameters/Limit'
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
       - name: from
         in: query
         schema:
@@ -8432,6 +8447,7 @@ paths:
         schema:
           type: string
           format: date-time
+      - $ref: "#/components/parameters/StaffBranchFilter"
       responses:
         '200':
           description: Success
@@ -8686,6 +8702,349 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /branches/{id}/plan:
+    get:
+      tags:
+      - Restaurant and branches
+      summary: Floor plan for guests, with free and taken tables. No codes, no names of guests or staff rooms
+      operationId: getBranchesIdPlan
+      security:
+      - {}
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuestPlan"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/branches:
+    get:
+      tags:
+      - Looks and settings
+      summary: Branches I may work in, hidden ones too
+      operationId: getStaffBranches
+      security:
+      - staffCookie: []
+        csrf: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffBranchList"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags:
+      - Looks and settings
+      summary: Add a branch. It starts hidden, with an example floor plan
+      operationId: postStaffBranches
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: branches.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BranchCreate"
+            example:
+              name: Saida
+              nameAr: صيدا
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffBranch"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/branches/{id}/plan:
+    get:
+      tags:
+      - Waiter and tables
+      summary: Whole floor plan with its version
+      operationId: getStaffBranchesIdPlan
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: tables.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorPlan"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      tags:
+      - Waiter and tables
+      summary: Save the whole floor plan. A table that is left out is taken away
+      operationId: putStaffBranchesIdPlan
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: tables.manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FloorPlanInput"
+            example:
+              version: 3
+              floors:
+              - id: f1
+                name:
+                - Ground floor
+                - الطابق الأرضي
+                w: 1200
+                h: 800
+                spots:
+                - id: s1
+                  kind: TABLE
+                  x: 100
+                  y: 100
+                  w: 110
+                  h: 110
+                  turn: 0
+                  tableId: t1
+              tables:
+              - id: t1
+                number: "1"
+                seats: 4
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FloorPlan"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: VERSION_CONFLICT, TABLE_OCCUPIED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/payments/{id}/confirm:
+    post:
+      tags:
+      - Cashier
+      summary: Confirm that a payment with our own Whish QR code arrived
+      operationId: postStaffPaymentsIdConfirm
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: payments.take
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ALREADY_PAID, IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: IDEMPOTENCY_MISMATCH, VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     customerToken:
@@ -8735,6 +9094,22 @@ components:
         minimum: 1
         maximum: 100
         default: 20
+    StaffBranch:
+      name: branchId
+      in: query
+      required: false
+      description: "Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404"
+      schema:
+        type: string
+        format: uuid
+    StaffBranchFilter:
+      name: branchId
+      in: query
+      required: false
+      description: "Only this branch. Without it: every branch this person works in"
+      schema:
+        type: string
+        format: uuid
   schemas:
     Error:
       type: object
@@ -9094,6 +9469,10 @@ components:
           type: string
         privacyUrl:
           type: string
+        nameAr:
+          type:
+          - string
+          - "null"
       required:
       - name
       - currency
@@ -9103,6 +9482,7 @@ components:
       - supportEmail
       - termsUrl
       - privacyUrl
+      - nameAr
     Branch:
       type: object
       additionalProperties: false
@@ -9136,6 +9516,55 @@ components:
             - DELIVERY
             - PICKUP
             - DINE_IN
+        nameAr:
+          type:
+          - string
+          - "null"
+        addressLineAr:
+          type:
+          - string
+          - "null"
+        email:
+          type:
+          - string
+          - "null"
+        hours:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              dayOfWeek:
+                type: integer
+                minimum: 0
+                maximum: 6
+              opensMin:
+                type: integer
+                minimum: 0
+                maximum: 1439
+              closesMin:
+                type: integer
+                minimum: 1
+                maximum: 2879
+            required:
+            - dayOfWeek
+            - opensMin
+            - closesMin
+        prepMinutes:
+          type: integer
+        deliveryKm:
+          type: number
+          description: In a straight line around the branch
+        deliveryFeeMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Minor units, for example cents
+        minOrderMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Minor units, for example cents
       required:
       - id
       - name
@@ -9147,6 +9576,14 @@ components:
       - isPaused
       - nextOpenAt
       - fulfilments
+      - nameAr
+      - addressLineAr
+      - email
+      - hours
+      - prepMinutes
+      - deliveryKm
+      - deliveryFeeMinor
+      - minOrderMinor
     BranchList:
       type: object
       additionalProperties: false
@@ -9245,6 +9682,7 @@ components:
           enum:
           - hero
           - categories
+          - best
           - collection
           - banner
           - reorder
@@ -9516,6 +9954,14 @@ components:
           type: boolean
         isAvailable:
           type: boolean
+        dietaryTags:
+          type: array
+          items:
+            type: string
+        allergens:
+          type: array
+          items:
+            type: string
       required:
       - id
       - name
@@ -9525,6 +9971,8 @@ components:
       - iconUrl
       - isDefault
       - isAvailable
+      - dietaryTags
+      - allergens
     OptionGroup:
       type: object
       additionalProperties: false
@@ -9768,6 +10216,10 @@ components:
           maxLength: 140
         cartVersion:
           type: integer
+        otherHalfProductId:
+          type: string
+          format: uuid
+          description: Second pizza of a half and half, same size. The dearer half sets the price
       required:
       - variantId
       - quantity
@@ -9794,6 +10246,11 @@ components:
           maxLength: 140
         cartVersion:
           type: integer
+        otherHalfProductId:
+          type:
+          - string
+          - "null"
+          format: uuid
       required:
       - cartVersion
     Quote:
@@ -9926,6 +10383,22 @@ components:
           type:
           - string
           - 'null'
+        nameAr:
+          type:
+          - string
+          - "null"
+        otherHalfProductId:
+          type:
+          - string
+          - "null"
+        containsHaram:
+          type: array
+          items:
+            type: string
+            enum:
+            - pork
+            - alcohol
+          description: "Empty: halal by its ingredients"
       required:
       - id
       - productId
@@ -9939,6 +10412,9 @@ components:
       - isAvailable
       - note
       - guestName
+      - nameAr
+      - otherHalfProductId
+      - containsHaram
     Cart:
       type: object
       additionalProperties: false
@@ -10165,6 +10641,7 @@ components:
           - CASH_ON_DELIVERY
           - CASH_ON_PICKUP
           - WHISH
+          - WHISH_QR
           - ONLINE_CARD
         addressId:
           type: string
@@ -10223,6 +10700,9 @@ components:
           type: string
           format: uri
           description: Open in a secure browser tab
+        qrText:
+          type: string
+          description: "Only WHISH_QR: what the restaurant's own QR code contains. Staff confirm that the money arrived"
       required:
       - paymentId
       - status
@@ -10264,6 +10744,7 @@ components:
           - CASH_ON_PICKUP
           - CASH_AT_TABLE
           - WHISH
+          - WHISH_QR
           - ONLINE_CARD
         amountMinor:
           type: integer
@@ -10303,6 +10784,7 @@ components:
           - CASH_ON_PICKUP
           - CASH_AT_TABLE
           - WHISH
+          - WHISH_QR
           - ONLINE_CARD
       required:
       - paymentMethod
@@ -10349,6 +10831,30 @@ components:
           - PACK
           - READY
           - SERVED
+        productNameAr:
+          type:
+          - string
+          - "null"
+        variantNameAr:
+          type:
+          - string
+          - "null"
+        choicesAr:
+          type: array
+          items:
+            type: string
+        allergens:
+          type: array
+          items:
+            type: string
+        containsHaram:
+          type: array
+          items:
+            type: string
+            enum:
+            - pork
+            - alcohol
+          description: "Empty: halal by its ingredients"
       required:
       - id
       - productName
@@ -10359,6 +10865,11 @@ components:
       - lineTotalMinor
       - guestName
       - kitchenStage
+      - productNameAr
+      - variantNameAr
+      - choicesAr
+      - allergens
+      - containsHaram
     Tracking:
       type: object
       additionalProperties: false
@@ -10665,12 +11176,17 @@ components:
           enum:
           - CALL_WAITER
           - BILL
+          - CASH
           - WATER
           - CLEAN
           - OTHER
         note:
           type: string
           maxLength: 140
+        shareId:
+          type: string
+          format: uuid
+          description: "Only CASH: the part this guest pays"
       required:
       - type
     ServiceRequest:
@@ -10687,6 +11203,7 @@ components:
           enum:
           - CALL_WAITER
           - BILL
+          - CASH
           - WATER
           - CLEAN
           - OTHER
@@ -10699,12 +11216,17 @@ components:
         createdAt:
           type: string
           format: date-time
+        shareId:
+          type:
+          - string
+          - "null"
       required:
       - id
       - tableNumber
       - type
       - status
       - createdAt
+      - shareId
     ServiceRequestList:
       type: object
       additionalProperties: false
@@ -10804,12 +11326,18 @@ components:
                 format: int64
                 minimum: 0
                 description: Minor units, for example cents
+              paidMinor:
+                type: integer
+                format: int64
+                minimum: 0
+                description: Minor units, for example cents
             required:
             - orderItemId
             - name
             - guestName
             - lineTotalMinor
             - coveredMinor
+            - paidMinor
         totals:
           $ref: '#/components/schemas/Quote'
         adjustmentsMinor:
@@ -10831,6 +11359,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BillShare'
+        reservedMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Being paid by someone right now. Not open, not paid yet
       required:
       - currency
       - items
@@ -10839,6 +11372,7 @@ components:
       - paidMinor
       - remainingMinor
       - shares
+      - reservedMinor
     ShareInput:
       type: object
       additionalProperties: false
@@ -10888,6 +11422,7 @@ components:
           type: string
           enum:
           - WHISH
+          - WHISH_QR
           - ONLINE_CARD
           - CASH_AT_TABLE
         tipMinor:
@@ -11409,6 +11944,10 @@ components:
               guestId:
                 type: string
                 format: uuid
+              otherHalfProductId:
+                type: string
+                format: uuid
+                description: Second pizza of a half and half, same size. The dearer half sets the price
             required:
             - variantId
             - quantity
@@ -11434,6 +11973,7 @@ components:
           - CASH_ON_PICKUP
           - CASH_AT_TABLE
           - WHISH
+          - WHISH_QR
           - ONLINE_CARD
       required:
       - branchId
@@ -11572,6 +12112,22 @@ components:
           type: array
           items:
             type: string
+        nameAr:
+          type:
+          - string
+          - "null"
+        variantNameAr:
+          type:
+          - string
+          - "null"
+        containsHaram:
+          type: array
+          items:
+            type: string
+            enum:
+            - pork
+            - alcohol
+          description: "Empty: halal by its ingredients"
       required:
       - id
       - orderNumber
@@ -11586,6 +12142,9 @@ components:
       - stageChangedAt
       - dueAt
       - allergens
+      - nameAr
+      - variantNameAr
+      - containsHaram
     KitchenQueue:
       type: object
       additionalProperties: false
@@ -11649,6 +12208,10 @@ components:
             type: string
         isAvailable:
           type: boolean
+        dietaryTags:
+          type: array
+          items:
+            type: string
       required:
       - id
       - key
@@ -11657,6 +12220,7 @@ components:
       - kind
       - allergens
       - isAvailable
+      - dietaryTags
     IngredientList:
       type: object
       additionalProperties: false
@@ -11677,16 +12241,10 @@ components:
         number:
           type: string
           maxLength: 10
-        area:
-          type: string
-          maxLength: 40
         seats:
           type: integer
           minimum: 1
           maximum: 50
-        layout:
-          type: object
-          additionalProperties: true
       required:
       - branchId
       - number
@@ -12458,6 +13016,50 @@ components:
           type: boolean
         approveFirstRound:
           type: boolean
+        nameAr:
+          type: string
+          maxLength: 80
+        addressLineAr:
+          type: string
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        deliveryKm:
+          type: number
+          minimum: 0.5
+          maximum: 50
+        deliveryFeeMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Minor units, for example cents
+        minOrderMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Minor units, for example cents
+        codLimitMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Minor units, for example cents
+        acceptTimeoutMin:
+          type: integer
+          minimum: 2
+          maximum: 60
+        isActive:
+          type: boolean
+          description: "False: hidden from guests, no new orders"
     HoursInput:
       type: object
       additionalProperties: false
@@ -12978,6 +13580,11 @@ components:
               createdAt:
                 type: string
                 format: date-time
+              branchId:
+                type:
+                - string
+                - "null"
+                description: "Empty: counts for every branch"
             required:
             - id
             - actor
@@ -12986,6 +13593,7 @@ components:
             - entityId
             - changes
             - createdAt
+            - branchId
         nextCursor:
           type:
           - string
@@ -13008,3 +13616,250 @@ components:
             type: string
       required:
       - status
+    BranchCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        nameAr:
+          type: string
+          maxLength: 80
+      required:
+      - name
+      - nameAr
+    StaffBranch:
+      type: object
+      additionalProperties: false
+      properties:
+        branch:
+          $ref: "#/components/schemas/Branch"
+        isActive:
+          type: boolean
+        codLimitMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Minor units, for example cents
+        acceptTimeoutMin:
+          type: integer
+        approveFirstRound:
+          type: boolean
+      required:
+      - branch
+      - isActive
+      - codLimitMinor
+      - acceptTimeoutMin
+      - approveFirstRound
+    StaffBranchList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffBranch"
+      required:
+      - items
+    Spot:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 40
+        kind:
+          type: string
+          enum:
+          - TABLE
+          - ZONE
+          - KITCHEN
+          - OVEN
+          - BAR
+          - COUNTER
+          - TILL
+          - WAITERS
+          - PICKUP
+          - TOILET
+          - SINK
+          - KIDS
+          - PRAYER
+          - STAGE
+          - STORAGE
+          - COLD
+          - OFFICE
+          - STAFF
+          - ENTRANCE
+          - EXIT
+          - DOOR
+          - STAIRS
+          - LIFT
+          - WALL
+          - WINDOW
+          - PILLAR
+          - SOFA
+          - PLANT
+          - PARKING
+          - CUSTOM
+          - CLOSED
+        x:
+          type: number
+        y:
+          type: number
+        w:
+          type: number
+          exclusiveMinimum: 0
+        h:
+          type: number
+          exclusiveMinimum: 0
+        turn:
+          type: number
+          description: Degrees, clockwise
+        round:
+          type: boolean
+        tableId:
+          type: string
+          maxLength: 40
+        name:
+          type: array
+          items:
+            type: string
+            maxLength: 60
+          minItems: 2
+          maxItems: 2
+          description: English, Arabic
+        tone:
+          type: string
+          enum:
+          - plain
+          - sand
+          - green
+          - dark
+          - gold
+          - red
+          - blue
+          - wall
+        staffOnly:
+          type: boolean
+      required:
+      - id
+      - kind
+      - x
+      - y
+      - w
+      - h
+      - turn
+    Floor:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 40
+        name:
+          type: array
+          items:
+            type: string
+            maxLength: 60
+          minItems: 2
+          maxItems: 2
+          description: English, Arabic
+        w:
+          type: number
+        h:
+          type: number
+        spots:
+          type: array
+          items:
+            $ref: "#/components/schemas/Spot"
+          maxItems: 2000
+      required:
+      - id
+      - name
+      - w
+      - h
+      - spots
+    GuestTable:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 40
+        number:
+          type: string
+        seats:
+          type: integer
+        isTaken:
+          type: boolean
+      required:
+      - id
+      - number
+      - seats
+      - isTaken
+    GuestPlan:
+      type: object
+      additionalProperties: false
+      properties:
+        floors:
+          type: array
+          items:
+            $ref: "#/components/schemas/Floor"
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/GuestTable"
+      required:
+      - floors
+      - tables
+    FloorPlan:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+        floors:
+          type: array
+          items:
+            $ref: "#/components/schemas/Floor"
+      required:
+      - version
+      - floors
+    FloorPlanInput:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          description: The version you started from
+        floors:
+          type: array
+          items:
+            $ref: "#/components/schemas/Floor"
+          maxItems: 50
+        tables:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                maxLength: 40
+              number:
+                type: string
+                maxLength: 10
+              seats:
+                type: integer
+                minimum: 1
+                maximum: 50
+            required:
+            - id
+            - number
+            - seats
+          maxItems: 1000
+      required:
+      - version
+      - floors
+      - tables

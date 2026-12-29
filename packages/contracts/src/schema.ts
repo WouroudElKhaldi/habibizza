@@ -2439,6 +2439,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/branches/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Floor plan for guests, with free and taken tables. No codes, no names of guests or staff rooms */
+        get: operations["getBranchesIdPlan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Branches I may work in, hidden ones too */
+        get: operations["getStaffBranches"];
+        put?: never;
+        /** Add a branch. It starts hidden, with an example floor plan */
+        post: operations["postStaffBranches"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/branches/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whole floor plan with its version */
+        get: operations["getStaffBranchesIdPlan"];
+        /** Save the whole floor plan. A table that is left out is taken away */
+        put: operations["putStaffBranchesIdPlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/payments/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm that a payment with our own Whish QR code arrived */
+        post: operations["postStaffPaymentsIdConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2553,6 +2623,7 @@ export interface components {
             supportEmail: string;
             termsUrl: string;
             privacyUrl: string;
+            nameAr: string | null;
         };
         Branch: {
             /** Format: uuid */
@@ -2566,6 +2637,27 @@ export interface components {
             isPaused: boolean;
             nextOpenAt: string | null;
             fulfilments: ("DELIVERY" | "PICKUP" | "DINE_IN")[];
+            nameAr: string | null;
+            addressLineAr: string | null;
+            email: string | null;
+            hours: {
+                dayOfWeek: number;
+                opensMin: number;
+                closesMin: number;
+            }[];
+            prepMinutes: number;
+            /** @description In a straight line around the branch */
+            deliveryKm: number;
+            /**
+             * Format: int64
+             * @description Minor units, for example cents
+             */
+            deliveryFeeMinor: number;
+            /**
+             * Format: int64
+             * @description Minor units, for example cents
+             */
+            minOrderMinor: number;
         };
         BranchList: {
             items: components["schemas"]["Branch"][];
@@ -2603,7 +2695,7 @@ export interface components {
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
-            type: "hero" | "categories" | "collection" | "banner" | "reorder" | "builder";
+            type: "hero" | "categories" | "best" | "collection" | "banner" | "reorder" | "builder";
             title?: string;
             titleAr?: string;
             config: {
@@ -2698,6 +2790,8 @@ export interface components {
             iconUrl: string | null;
             isDefault: boolean;
             isAvailable: boolean;
+            dietaryTags: string[];
+            allergens: string[];
         };
         OptionGroup: {
             /** Format: uuid */
@@ -2782,6 +2876,11 @@ export interface components {
             choices: components["schemas"]["Choice"][];
             note?: string;
             cartVersion: number;
+            /**
+             * Format: uuid
+             * @description Second pizza of a half and half, same size. The dearer half sets the price
+             */
+            otherHalfProductId?: string;
         };
         CartItemUpdate: {
             quantity?: number;
@@ -2790,6 +2889,8 @@ export interface components {
             choices?: components["schemas"]["Choice"][];
             note?: string;
             cartVersion: number;
+            /** Format: uuid */
+            otherHalfProductId?: string | null;
         };
         Quote: {
             /**
@@ -2869,6 +2970,10 @@ export interface components {
             isAvailable: boolean;
             note: string | null;
             guestName: string | null;
+            nameAr: string | null;
+            otherHalfProductId: string | null;
+            /** @description Empty: halal by its ingredients */
+            containsHaram: ("pork" | "alcohol")[];
         };
         Cart: {
             /** Format: uuid */
@@ -2960,7 +3065,7 @@ export interface components {
              */
             expectedTotalMinor: number;
             /** @enum {string} */
-            paymentMethod: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "WHISH" | "ONLINE_CARD";
+            paymentMethod: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "WHISH" | "WHISH_QR" | "ONLINE_CARD";
             /** Format: uuid */
             addressId?: string;
             address?: components["schemas"]["AddressInput"];
@@ -2986,6 +3091,8 @@ export interface components {
              * @description Open in a secure browser tab
              */
             redirectUrl?: string;
+            /** @description Only WHISH_QR: what the restaurant's own QR code contains. Staff confirm that the money arrived */
+            qrText?: string;
         };
         OrderPlaced: {
             order: components["schemas"]["Order"];
@@ -2999,7 +3106,7 @@ export interface components {
             /** @enum {string} */
             status: "PENDING" | "REQUIRES_ACTION" | "AUTHORIZED" | "CAPTURED" | "FAILED" | "CANCELLED" | "PARTIALLY_REFUNDED" | "REFUNDED";
             /** @enum {string} */
-            method: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "CASH_AT_TABLE" | "WHISH" | "ONLINE_CARD";
+            method: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "CASH_AT_TABLE" | "WHISH" | "WHISH_QR" | "ONLINE_CARD";
             /**
              * Format: int64
              * @description Minor units, for example cents
@@ -3013,7 +3120,7 @@ export interface components {
         };
         PaymentRetry: {
             /** @enum {string} */
-            paymentMethod: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "CASH_AT_TABLE" | "WHISH" | "ONLINE_CARD";
+            paymentMethod: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "CASH_AT_TABLE" | "WHISH" | "WHISH_QR" | "ONLINE_CARD";
         };
         RawEvent: {
             [key: string]: unknown;
@@ -3038,6 +3145,12 @@ export interface components {
             guestName: string | null;
             /** @enum {string} */
             kitchenStage: "QUEUED" | "OVEN" | "SLICE" | "PACK" | "READY" | "SERVED";
+            productNameAr: string | null;
+            variantNameAr: string | null;
+            choicesAr: string[];
+            allergens: string[];
+            /** @description Empty: halal by its ingredients */
+            containsHaram: ("pork" | "alcohol")[];
         };
         Tracking: {
             stage: ("QUEUED" | "OVEN" | "SLICE" | "PACK" | "READY" | "SERVED") | null;
@@ -3125,19 +3238,25 @@ export interface components {
         };
         ServiceRequestInput: {
             /** @enum {string} */
-            type: "CALL_WAITER" | "BILL" | "WATER" | "CLEAN" | "OTHER";
+            type: "CALL_WAITER" | "BILL" | "CASH" | "WATER" | "CLEAN" | "OTHER";
             note?: string;
+            /**
+             * Format: uuid
+             * @description Only CASH: the part this guest pays
+             */
+            shareId?: string;
         };
         ServiceRequest: {
             /** Format: uuid */
             id: string;
             tableNumber: string;
             /** @enum {string} */
-            type: "CALL_WAITER" | "BILL" | "WATER" | "CLEAN" | "OTHER";
+            type: "CALL_WAITER" | "BILL" | "CASH" | "WATER" | "CLEAN" | "OTHER";
             /** @enum {string} */
             status: "OPEN" | "ACKNOWLEDGED" | "DONE";
             /** Format: date-time */
             createdAt: string;
+            shareId: string | null;
         };
         ServiceRequestList: {
             items: components["schemas"]["ServiceRequest"][];
@@ -3187,6 +3306,11 @@ export interface components {
                  * @description Minor units, for example cents
                  */
                 coveredMinor: number;
+                /**
+                 * Format: int64
+                 * @description Minor units, for example cents
+                 */
+                paidMinor: number;
             }[];
             totals: components["schemas"]["Quote"];
             /**
@@ -3205,6 +3329,11 @@ export interface components {
              */
             remainingMinor: number;
             shares: components["schemas"]["BillShare"][];
+            /**
+             * Format: int64
+             * @description Being paid by someone right now. Not open, not paid yet
+             */
+            reservedMinor: number;
         };
         ShareInput: {
             /** @enum {string} */
@@ -3226,7 +3355,7 @@ export interface components {
         };
         SharePay: {
             /** @enum {string} */
-            method: "WHISH" | "ONLINE_CARD" | "CASH_AT_TABLE";
+            method: "WHISH" | "WHISH_QR" | "ONLINE_CARD" | "CASH_AT_TABLE";
             /**
              * Format: int64
              * @description Minor units, for example cents
@@ -3399,6 +3528,11 @@ export interface components {
                 note?: string;
                 /** Format: uuid */
                 guestId?: string;
+                /**
+                 * Format: uuid
+                 * @description Second pizza of a half and half, same size. The dearer half sets the price
+                 */
+                otherHalfProductId?: string;
             }[];
             contact?: {
                 name?: string;
@@ -3406,7 +3540,7 @@ export interface components {
             };
             address?: components["schemas"]["AddressInput"];
             /** @enum {string} */
-            paymentMethod?: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "CASH_AT_TABLE" | "WHISH" | "ONLINE_CARD";
+            paymentMethod?: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "CASH_AT_TABLE" | "WHISH" | "WHISH_QR" | "ONLINE_CARD";
         };
         AcceptInput: {
             prepMinutes: number;
@@ -3450,6 +3584,10 @@ export interface components {
             /** Format: date-time */
             dueAt: string;
             allergens: string[];
+            nameAr: string | null;
+            variantNameAr: string | null;
+            /** @description Empty: halal by its ingredients */
+            containsHaram: ("pork" | "alcohol")[];
         };
         KitchenQueue: {
             items: components["schemas"]["KitchenItem"][];
@@ -3474,6 +3612,7 @@ export interface components {
             kind: string;
             allergens: string[];
             isAvailable: boolean;
+            dietaryTags: string[];
         };
         IngredientList: {
             items: components["schemas"]["Ingredient"][];
@@ -3482,11 +3621,7 @@ export interface components {
             /** Format: uuid */
             branchId: string;
             number: string;
-            area?: string;
             seats: number;
-            layout?: {
-                [key: string]: unknown;
-            };
         };
         DiningTable: {
             /** Format: uuid */
@@ -3782,6 +3917,31 @@ export interface components {
             acceptsPickup?: boolean;
             acceptsDineIn?: boolean;
             approveFirstRound?: boolean;
+            nameAr?: string;
+            addressLineAr?: string;
+            /** Format: email */
+            email?: string;
+            latitude?: number;
+            longitude?: number;
+            deliveryKm?: number;
+            /**
+             * Format: int64
+             * @description Minor units, for example cents
+             */
+            deliveryFeeMinor?: number;
+            /**
+             * Format: int64
+             * @description Minor units, for example cents
+             */
+            minOrderMinor?: number;
+            /**
+             * Format: int64
+             * @description Minor units, for example cents
+             */
+            codLimitMinor?: number;
+            acceptTimeoutMin?: number;
+            /** @description False: hidden from guests, no new orders */
+            isActive?: boolean;
         };
         HoursInput: {
             weekly: {
@@ -3967,6 +4127,8 @@ export interface components {
                 } | null;
                 /** Format: date-time */
                 createdAt: string;
+                /** @description Empty: counts for every branch */
+                branchId: string | null;
             }[];
             nextCursor: string | null;
         };
@@ -3977,6 +4139,74 @@ export interface components {
                 [key: string]: string;
             };
         };
+        BranchCreate: {
+            name: string;
+            nameAr: string;
+        };
+        StaffBranch: {
+            branch: components["schemas"]["Branch"];
+            isActive: boolean;
+            /**
+             * Format: int64
+             * @description Minor units, for example cents
+             */
+            codLimitMinor: number;
+            acceptTimeoutMin: number;
+            approveFirstRound: boolean;
+        };
+        StaffBranchList: {
+            items: components["schemas"]["StaffBranch"][];
+        };
+        Spot: {
+            id: string;
+            /** @enum {string} */
+            kind: "TABLE" | "ZONE" | "KITCHEN" | "OVEN" | "BAR" | "COUNTER" | "TILL" | "WAITERS" | "PICKUP" | "TOILET" | "SINK" | "KIDS" | "PRAYER" | "STAGE" | "STORAGE" | "COLD" | "OFFICE" | "STAFF" | "ENTRANCE" | "EXIT" | "DOOR" | "STAIRS" | "LIFT" | "WALL" | "WINDOW" | "PILLAR" | "SOFA" | "PLANT" | "PARKING" | "CUSTOM" | "CLOSED";
+            x: number;
+            y: number;
+            w: number;
+            h: number;
+            /** @description Degrees, clockwise */
+            turn: number;
+            round?: boolean;
+            tableId?: string;
+            /** @description English, Arabic */
+            name?: string[];
+            /** @enum {string} */
+            tone?: "plain" | "sand" | "green" | "dark" | "gold" | "red" | "blue" | "wall";
+            staffOnly?: boolean;
+        };
+        Floor: {
+            id: string;
+            /** @description English, Arabic */
+            name: string[];
+            w: number;
+            h: number;
+            spots: components["schemas"]["Spot"][];
+        };
+        GuestTable: {
+            id: string;
+            number: string;
+            seats: number;
+            isTaken: boolean;
+        };
+        GuestPlan: {
+            floors: components["schemas"]["Floor"][];
+            tables: components["schemas"]["GuestTable"][];
+        };
+        FloorPlan: {
+            version: number;
+            floors: components["schemas"]["Floor"][];
+        };
+        FloorPlanInput: {
+            /** @description The version you started from */
+            version: number;
+            floors: components["schemas"]["Floor"][];
+            tables: {
+                id: string;
+                number: string;
+                seats: number;
+            }[];
+        };
     };
     responses: never;
     parameters: {
@@ -3984,6 +4214,10 @@ export interface components {
         IdempotencyKey: string;
         Cursor: string;
         Limit: number;
+        /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+        StaffBranch: string;
+        /** @description Only this branch. Without it: every branch this person works in */
+        StaffBranchFilter: string;
     };
     requestBodies: never;
     headers: never;
@@ -8792,6 +9026,8 @@ export interface operations {
                 status?: "PENDING" | "CONFIRMED" | "PREPARING" | "READY" | "OUT_FOR_DELIVERY" | "DELIVERED" | "PAYMENT_FAILED" | "REJECTED" | "CANCELLED" | "REFUNDED";
                 fulfilment?: "DELIVERY" | "PICKUP" | "DINE_IN";
                 q?: string;
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
             };
             header?: never;
             path?: never;
@@ -8973,7 +9209,10 @@ export interface operations {
     };
     getStaffOrdersEvents: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9540,7 +9779,10 @@ export interface operations {
     };
     getStaffKitchenQueue: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9840,7 +10082,10 @@ export interface operations {
     };
     getStaffTables: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -9907,9 +10152,7 @@ export interface operations {
                  * @example {
                  *       "branchId": "019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01",
                  *       "number": "7",
-                 *       "area": "area",
-                 *       "seats": 1,
-                 *       "layout": {}
+                 *       "seats": 1
                  *     }
                  */
                 "application/json": components["schemas"]["TableInput"];
@@ -9987,9 +10230,7 @@ export interface operations {
                  * @example {
                  *       "branchId": "019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01",
                  *       "number": "7",
-                 *       "area": "area",
-                 *       "seats": 1,
-                 *       "layout": {}
+                 *       "seats": 1
                  *     }
                  */
                 "application/json": components["schemas"]["TableInput"];
@@ -10446,7 +10687,10 @@ export interface operations {
     };
     getStaffServiceRequests: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10726,7 +10970,10 @@ export interface operations {
     };
     getStaffCashShiftsCurrent: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11217,7 +11464,10 @@ export interface operations {
     };
     getStaffDeliveries: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11529,6 +11779,8 @@ export interface operations {
             query?: {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
             };
             header?: never;
             path?: never;
@@ -12420,7 +12672,10 @@ export interface operations {
     };
     getStaffIngredients: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -13487,7 +13742,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Branch"];
+                    "application/json": components["schemas"]["StaffBranch"];
                 };
             };
             /** @description UNAUTHENTICATED */
@@ -13797,6 +14052,8 @@ export interface operations {
             query?: {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
+                /** @description Only this branch. Without it: every branch this person works in */
+                branchId?: components["parameters"]["StaffBranchFilter"];
             };
             header?: never;
             path?: never;
@@ -14509,6 +14766,8 @@ export interface operations {
             query?: {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
+                /** @description Only this branch. Without it: every branch this person works in */
+                branchId?: components["parameters"]["StaffBranchFilter"];
             };
             header?: never;
             path?: never;
@@ -14824,6 +15083,8 @@ export interface operations {
             query?: {
                 from?: string;
                 to?: string;
+                /** @description Only this branch. Without it: every branch this person works in */
+                branchId?: components["parameters"]["StaffBranchFilter"];
             };
             header?: never;
             path: {
@@ -14887,6 +15148,8 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 from?: string;
                 to?: string;
+                /** @description Only this branch. Without it: every branch this person works in */
+                branchId?: components["parameters"]["StaffBranchFilter"];
             };
             header?: never;
             path?: never;
@@ -15207,6 +15470,456 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getBranchesIdPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestPlan"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffBranches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffBranchList"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postStaffBranches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Saida",
+                 *       "nameAr": "صيدا"
+                 *     }
+                 */
+                "application/json": components["schemas"]["BranchCreate"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffBranch"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffBranchesIdPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorPlan"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    putStaffBranchesIdPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "version": 3,
+                 *       "floors": [
+                 *         {
+                 *           "id": "f1",
+                 *           "name": [
+                 *             "Ground floor",
+                 *             "الطابق الأرضي"
+                 *           ],
+                 *           "w": 1200,
+                 *           "h": 800,
+                 *           "spots": [
+                 *             {
+                 *               "id": "s1",
+                 *               "kind": "TABLE",
+                 *               "x": 100,
+                 *               "y": 100,
+                 *               "w": 110,
+                 *               "h": 110,
+                 *               "turn": 0,
+                 *               "tableId": "t1"
+                 *             }
+                 *           ]
+                 *         }
+                 *       ],
+                 *       "tables": [
+                 *         {
+                 *           "id": "t1",
+                 *           "number": "1",
+                 *           "seats": 4
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["FloorPlanInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloorPlan"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description VERSION_CONFLICT, TABLE_OCCUPIED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postStaffPaymentsIdConfirm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID made once per user action and reused on retry. Kept 24 hours */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description ALREADY_PAID, IDEMPOTENCY_IN_PROGRESS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description IDEMPOTENCY_MISMATCH, VALIDATION_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description RATE_LIMITED */
