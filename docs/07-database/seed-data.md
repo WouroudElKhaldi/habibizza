@@ -8,5 +8,9 @@
 | Load | Load test only | Baseline sizes from [non-functional requirements](../02-product-specification/non-functional-requirements.md) |
 
 - The seed refuses to run Demo or Load when `NODE_ENV=production`.
-- The first owner is made by `pnpm api owner:create`, which prints a one-time link. No default password exists.
+- Base and Catalogue only add what is missing, so they never undo what the owner or the chef changed. The one exception: the owner role always gets every permission.
+- Catalogue pizzas have no price yet. Demo switches on the pizzas it needs, whether Catalogue ran or not. A second Demo changes nothing, because orders cannot be deleted.
+- Load needs an empty database of its own and takes about 80 seconds and 280 MB.
+- Whish has no row in `settings`: `PAYMENT_WHISH_MODE` decides it, and production refuses to start on a pretend payment.
+- **Not built yet (phase 9):** the first owner is made by `pnpm api owner:create`, which prints a one-time link. No default password exists.
 - Demo prices follow the video: M $14 to $16, L +$4, extras $1 to $3, delivery $2.
