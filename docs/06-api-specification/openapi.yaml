@@ -3387,7 +3387,6 @@ paths:
       operationId: getStaffMe
       security:
       - staffCookie: []
-        csrf: []
       responses:
         '200':
           description: Success
@@ -3478,7 +3477,6 @@ paths:
       operationId: getStaffDevices
       security:
       - staffCookie: []
-        csrf: []
       x-permission: devices.manage
       responses:
         '200':
@@ -3651,7 +3649,6 @@ paths:
       operationId: getStaffOrders
       security:
       - staffCookie: []
-        csrf: []
       x-permission: orders.read
       parameters:
       - $ref: "#/components/parameters/Cursor"
@@ -3841,7 +3838,6 @@ paths:
       operationId: getStaffOrdersEvents
       security:
       - staffCookie: []
-        csrf: []
       x-permission: orders.read
       responses:
         '200':
@@ -3884,7 +3880,6 @@ paths:
       operationId: getStaffOrdersId
       security:
       - staffCookie: []
-        csrf: []
       x-permission: orders.read
       parameters:
       - name: id
@@ -4287,7 +4282,6 @@ paths:
       operationId: getStaffKitchenQueue
       security:
       - staffCookie: []
-        csrf: []
       x-permission: kitchen.read
       responses:
         '200':
@@ -4527,7 +4521,6 @@ paths:
       operationId: getStaffTables
       security:
       - staffCookie: []
-        csrf: []
       x-permission: tables.read
       responses:
         '200':
@@ -4998,7 +4991,6 @@ paths:
       operationId: getStaffServiceRequests
       security:
       - staffCookie: []
-        csrf: []
       x-permission: tables.serve
       responses:
         '200':
@@ -5214,7 +5206,6 @@ paths:
       operationId: getStaffCashShiftsCurrent
       security:
       - staffCookie: []
-        csrf: []
       x-permission: cash.shift
       responses:
         '200':
@@ -5393,7 +5384,6 @@ paths:
       operationId: getStaffTableSessionsIdBill
       security:
       - staffCookie: []
-        csrf: []
       x-permission: payments.take
       parameters:
       - name: id
@@ -5585,7 +5575,6 @@ paths:
       operationId: getStaffDeliveries
       security:
       - staffCookie: []
-        csrf: []
       x-permission: deliveries.read
       responses:
         '200':
@@ -5822,7 +5811,6 @@ paths:
       operationId: getStaffProducts
       security:
       - staffCookie: []
-        csrf: []
       x-permission: menu.read
       parameters:
       - $ref: "#/components/parameters/Cursor"
@@ -6339,7 +6327,6 @@ paths:
       operationId: getStaffOptionGroups
       security:
       - staffCookie: []
-        csrf: []
       x-permission: menu.read
       responses:
         '200':
@@ -6516,7 +6503,6 @@ paths:
       operationId: getStaffIngredients
       security:
       - staffCookie: []
-        csrf: []
       x-permission: menu.read
       responses:
         '200':
@@ -6681,7 +6667,6 @@ paths:
       operationId: getStaffPromotions
       security:
       - staffCookie: []
-        csrf: []
       x-permission: promotions.manage
       responses:
         '200':
@@ -6919,7 +6904,6 @@ paths:
       operationId: getStaffThemes
       security:
       - staffCookie: []
-        csrf: []
       x-permission: looks.manage
       responses:
         '200':
@@ -7200,7 +7184,6 @@ paths:
       operationId: getStaffSettings
       security:
       - staffCookie: []
-        csrf: []
       x-permission: settings.manage
       responses:
         '200':
@@ -7579,7 +7562,6 @@ paths:
       operationId: getStaffPeople
       security:
       - staffCookie: []
-        csrf: []
       x-permission: staff.manage
       parameters:
       - $ref: "#/components/parameters/Cursor"
@@ -7744,6 +7726,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: LAST_OWNER
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /staff/people/{id}/access:
     put:
       tags:
@@ -7818,6 +7812,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /staff/roles:
     get:
       tags:
@@ -7826,7 +7826,6 @@ paths:
       operationId: getStaffRoles
       security:
       - staffCookie: []
-        csrf: []
       x-permission: roles.manage
       responses:
         '200':
@@ -8038,7 +8037,6 @@ paths:
       operationId: getStaffPermissions
       security:
       - staffCookie: []
-        csrf: []
       x-permission: roles.manage
       responses:
         '200':
@@ -8079,7 +8077,6 @@ paths:
       operationId: getStaffCustomers
       security:
       - staffCookie: []
-        csrf: []
       x-permission: customers.read
       parameters:
       - $ref: '#/components/parameters/Cursor'
@@ -8123,7 +8120,6 @@ paths:
       operationId: getStaffPayments
       security:
       - staffCookie: []
-        csrf: []
       x-permission: payments.read
       parameters:
       - $ref: "#/components/parameters/Cursor"
@@ -8368,7 +8364,6 @@ paths:
       operationId: getStaffReportsReport
       security:
       - staffCookie: []
-        csrf: []
       x-permission: reports.read
       parameters:
       - name: report
@@ -8432,7 +8427,6 @@ paths:
       operationId: getStaffAuditLogs
       security:
       - staffCookie: []
-        csrf: []
       x-permission: audit.read
       parameters:
       - $ref: "#/components/parameters/Cursor"
@@ -8549,7 +8543,6 @@ paths:
       operationId: getStaffTickets
       security:
       - staffCookie: []
-        csrf: []
       x-permission: support.manage
       parameters:
       - $ref: '#/components/parameters/Cursor'
@@ -8750,7 +8743,6 @@ paths:
       operationId: getStaffBranches
       security:
       - staffCookie: []
-        csrf: []
       responses:
         "200":
           description: Success
@@ -8839,7 +8831,6 @@ paths:
       operationId: getStaffBranchesIdPlan
       security:
       - staffCookie: []
-        csrf: []
       x-permission: tables.read
       parameters:
       - name: id
@@ -9029,6 +9020,119 @@ paths:
                 $ref: "#/components/schemas/Error"
         "422":
           description: IDEMPOTENCY_MISMATCH, VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/auth/logout:
+    post:
+      tags:
+      - Staff access
+      summary: End this staff session
+      operationId: postStaffAuthLogout
+      security:
+      - staffCookie: []
+        csrf: []
+      responses:
+        "204":
+          description: Done
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/auth/people:
+    get:
+      tags:
+      - Staff access
+      summary: Names to choose from on a paired device, before the PIN
+      operationId: getStaffAuthPeople
+      security:
+      - deviceToken: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DevicePeople"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/me/pin:
+    put:
+      tags:
+      - Staff access
+      summary: Set my own PIN. Needs a full sign-in, not a PIN
+      operationId: putStaffMePin
+      security:
+      - staffCookie: []
+        csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinSet"
+            example:
+              pin: "482913"
+      responses:
+        "204":
+          description: Done
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: VALIDATION_FAILED
           content:
             application/json:
               schema:
@@ -11690,9 +11794,15 @@ components:
           type: string
         enrolmentRequired:
           type: boolean
+        otpauthUrl:
+          type:
+          - string
+          - "null"
+          description: For the authenticator app. Only when enrolmentRequired is true, otherwise null
       required:
       - challengeId
       - enrolmentRequired
+      - otpauthUrl
     MfaInput:
       type: object
       additionalProperties: false
@@ -11701,7 +11811,8 @@ components:
           type: string
         code:
           type: string
-          pattern: ^\d{6}$
+          pattern: ^(\d{6}|[a-z2-7]{5}-[a-z2-7]{5})$
+          description: Code of the authenticator app, or a recovery code
       required:
       - challengeId
       - code
@@ -11727,6 +11838,11 @@ components:
           format: date-time
         csrfToken:
           type: string
+        recoveryCodes:
+          type: array
+          items:
+            type: string
+          description: Only once, right after setting up the authenticator app. Each works one time instead of a code
       required:
       - expiresAt
       - csrfToken
@@ -11757,12 +11873,16 @@ components:
           type: array
           items:
             type: string
+        csrfToken:
+          type: string
+          description: For X-CSRF-Token, also after the page was loaded again
       required:
       - id
       - fullName
       - homeScreen
       - branchIds
       - permissions
+      - csrfToken
     DeviceInput:
       type: object
       additionalProperties: false
@@ -13281,6 +13401,9 @@ components:
           - SUSPENDED
         resetPin:
           type: boolean
+        resetMfa:
+          type: boolean
+          description: For someone who lost phone and recovery codes. They set it up again at the next sign-in
       required:
       - fullName
       - email
@@ -13952,3 +14075,32 @@ components:
       - isRemovable
       - dietaryTags
       - allergens
+    PinSet:
+      type: object
+      additionalProperties: false
+      properties:
+        pin:
+          type: string
+          pattern: ^\d{6}$
+      required:
+      - pin
+    DevicePeople:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              fullName:
+                type: string
+            required:
+            - id
+            - fullName
+      required:
+      - items

@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**169 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**172 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -131,6 +131,9 @@
 | `POST /staff/auth/login` | Staff sign-in, step 1 | Public |  | strict rate limit |
 | `POST /staff/auth/mfa` | Staff sign-in, step 2 | Public |  | strict rate limit |
 | `POST /staff/auth/pin` | PIN sign-in on a paired restaurant device | Paired device |  | strict rate limit |
+| `GET /staff/auth/people` | Names to choose from before the PIN | Paired device |  |  |
+| `POST /staff/auth/logout` | End this staff session | Staff |  |  |
+| `PUT /staff/me/pin` | Set my own PIN, after a full sign-in | Staff |  |  |
 | `GET /staff/me` | Who I am, my permissions and my screen | Staff |  |  |
 | `POST /staff/devices` | Pair a till, waiter phone or kitchen screen | Staff | `devices.manage` |  |
 | `GET /staff/devices` | Paired devices | Staff | `devices.manage` |  |
