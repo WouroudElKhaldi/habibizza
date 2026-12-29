@@ -8,7 +8,7 @@ import { plainPick } from '@/orders/PickSheet'
 import { cx } from '@/ui'
 import { vars } from './motion'
 
-export const dish = (p: Product) => `/app/pizza?id=${encodeURIComponent(p.id)}`
+export const dish = (p: Product) => `/app/pizza?id=${encodeURIComponent(p.slug)}`
 
 /** Up to eight different pizzas for one round: first Beirut (the right side, from the top down), then Naples (the left side, from the bottom up). */
 export function sliceRound(w: World) {

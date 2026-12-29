@@ -15,7 +15,8 @@ export const nameOf = (key: string): Text => { const i = ingredient(key); return
 /** What one ingredient alone does to the dish: halal, not halal, or not confirmed yet. */
 export const halalIn = (key: string): Halal => halalOf([ingredient(key).tags])
 export const isHalal = (key: string) => halalIn(key).status === 'HALAL'
-export const findProduct = (w: World, id?: string) => w.products.find((p) => p.id === id)
+/** By id, or by the short name that links from the website carry. */
+export const findProduct = (w: World, id?: string) => w.products.find((p) => p.id === id || p.slug === id)
 export const sceneFor = (w: World, pick: Pick) => { const p = findProduct(w, pick.productId); return p && isPizza(p) ? sceneOf(p, pick, findProduct(w, pick.other)) : undefined }
 export const fromPrice = (w: World, p: Product) => Math.min(...p.variants.map((v) => priceOf(w, { ...defaultPick(p), size: v.code })))
 export const soldOut = (w: World, p: Product) => w.demo.screen === 'soldout' || lineAvailable(w, defaultPick(p)).length > 0
