@@ -35,6 +35,7 @@ B builds
 |---|---|---|
 | 7 Database | C, now | `apps/api/prisma`, `apps/api/test/db`, `docs/07-database` |
 | 8 Foundations | D, now; C after phase 7 if D stays closed | `apps/api/src`, `.env.example`; task in `backend-phase-8.md` |
+| 7, second round | C | `docs/team/backend-second-round.md` |
 | 9 and later | split here when 7 and 8 are done | |
 
 - Contract gaps in `docs/design-review/contract-changes.md`: not in the first round. C and D build the base first: what does not depend on branches, the floor plan or ordering at a table. When A and B are done with those, A writes here what the schema and the contract need.
@@ -47,5 +48,5 @@ B builds
 |---|---|---|
 | 29 Dec | A | Branch core in `packages/fixtures`; 70 of 70 tests in branches and orders |
 | 29 Dec | A | Branches in the dashboard and on the website; a restaurant saved before branches keeps its floor plan, tables and orders (checked in a browser) |
-| 29 Dec | B | Branches on the phone and the table page; "In the restaurant" from the app to a table, ordering and three ways to pay. 14 of 14 browser tests over everything. Scanner still to come |
+| 29 Dec | B | Branches on the phone and the table page; "In the restaurant" from the app to a table, ordering and three ways to pay. 14 of 14 browser tests over everything. Scanner: tested with camera films in Chrome, never on a real phone |
 | 29 Dec | C | Phase 7, first round: schema, migrations, database users, seeds. 41 of 41 database tests on Windows. Left out: branch extras, floor plan, ordering at a table, `contract-changes.md` |
