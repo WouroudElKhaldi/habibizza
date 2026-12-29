@@ -292,3 +292,13 @@ describe('a share holds what a dish costs on the bill', () => {
   it('refused: a dish that was taken off', async () => { const t = await taxed(); await takeOff(t, t.b, 1110); await expect(cover(t.share, t.b, 1)).rejects.toThrow('taken off the bill') })
   it('refused: the old price after a gift', async () => { const t = await taxed(); await takeOff(t, t.a, 1000, 'COMP'); await expect(cover(t.share, t.a, 1110)).rejects.toThrow('already covered') })
 })
+
+it('a tablet that is removed takes only its own sign-ins with it', async () => {
+  const w = await world(), tablet = await insert('pos_devices', { branch_id: w.branch, name: 'Till', screen: 'CASHIER', token_hash: 'a'.repeat(64) })
+  const signIn = (letter: string, more: Row = {}) => insert('sessions', { user_id: w.cashier, refresh_token_hash: letter.repeat(64), expires_at: now, ...more })
+  await signIn('b', { pos_device_id: tablet })
+  const full = await signIn('c')
+  await db.query('DELETE FROM pos_devices WHERE id = $1', [tablet])
+  expect((await db.query('SELECT id FROM sessions WHERE user_id = $1', [w.cashier])).rows).toEqual([{ id: full }])
+  expect((await db.query('SELECT recovery_code_hashes FROM users WHERE id = $1', [w.cashier])).rows).toEqual([{ recovery_code_hashes: [] }])
+})

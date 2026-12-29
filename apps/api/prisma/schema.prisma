@@ -261,45 +261,47 @@ enum ArtLayer {
 
 /// Every person who can sign in: customers and staff. Guests have no row.
 model User {
-  id                String                   @id @db.Uuid
-  kind              UserKind                 @default(CUSTOMER)
-  status            UserStatus               @default(ACTIVE)
+  id                 String                   @id @db.Uuid
+  kind               UserKind                 @default(CUSTOMER)
+  status             UserStatus               @default(ACTIVE)
   /// Lower-cased. Null after account deletion.
-  email             String?                  @unique @db.VarChar(254)
+  email              String?                  @unique @db.VarChar(254)
   /// E.164. Null after account deletion.
-  phone             String?                  @unique @db.VarChar(16)
-  fullName          String?                  @map("full_name") @db.VarChar(120)
+  phone              String?                  @unique @db.VarChar(16)
+  fullName           String?                  @map("full_name") @db.VarChar(120)
   /// Argon2id PHC string. Null after account deletion.
-  passwordHash      String?                  @map("password_hash") @db.VarChar(255)
-  emailVerifiedAt   DateTime?                @map("email_verified_at") @db.Timestamptz(3)
-  phoneVerifiedAt   DateTime?                @map("phone_verified_at") @db.Timestamptz(3)
+  passwordHash       String?                  @map("password_hash") @db.VarChar(255)
+  emailVerifiedAt    DateTime?                @map("email_verified_at") @db.Timestamptz(3)
+  phoneVerifiedAt    DateTime?                @map("phone_verified_at") @db.Timestamptz(3)
   /// Encrypted TOTP secret (AES-256-GCM). Staff only.
-  mfaSecretEnc      String?                  @map("mfa_secret_enc") @db.VarChar(255)
-  locale            String                   @default("en") @db.VarChar(10)
-  marketingOptIn    Boolean                  @default(false) @map("marketing_opt_in")
-  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deletedAt         DateTime?                @map("deleted_at") @db.Timestamptz(3)
-  roles             UserRole[]
-  sessions          Session[]
-  addresses         Address[]
-  carts             Cart[]
-  orders            Order[]
-  favorites         Favorite[]
-  reviews           Review[]
-  notifications     Notification[]
-  devices           Device[]
-  verificationCodes VerificationCode[]
-  redemptions       CouponRedemption[]
-  tickets           SupportTicket[]
-  recentlyViewed    RecentlyViewed[]
-  staffProfile      StaffProfile?
-  overrides         UserPermissionOverride[]
-  staffShifts       StaffShift[]
-  cashShifts        CashShift[]
-  deliveries        Delivery[]
-  tableGuests       TableGuest[]
-  waiterSessions    TableSession[]
+  mfaSecretEnc       String?                  @map("mfa_secret_enc") @db.VarChar(255)
+  /// SHA-256 of each code that works once when the second step is lost. A used one is removed. Staff only.
+  recoveryCodeHashes String[]                 @default([]) @map("recovery_code_hashes") @db.Char(64)
+  locale             String                   @default("en") @db.VarChar(10)
+  marketingOptIn     Boolean                  @default(false) @map("marketing_opt_in")
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt          DateTime?                @map("deleted_at") @db.Timestamptz(3)
+  roles              UserRole[]
+  sessions           Session[]
+  addresses          Address[]
+  carts              Cart[]
+  orders             Order[]
+  favorites          Favorite[]
+  reviews            Review[]
+  notifications      Notification[]
+  devices            Device[]
+  verificationCodes  VerificationCode[]
+  redemptions        CouponRedemption[]
+  tickets            SupportTicket[]
+  recentlyViewed     RecentlyViewed[]
+  staffProfile       StaffProfile?
+  overrides          UserPermissionOverride[]
+  staffShifts        StaffShift[]
+  cashShifts         CashShift[]
+  deliveries         Delivery[]
+  tableGuests        TableGuest[]
+  waiterSessions     TableSession[]
 
   @@index([kind, status, createdAt])
   @@map("users")
@@ -367,24 +369,28 @@ model UserRole {
 
 /// One signed-in device. Holds only the hash of the current refresh token.
 model Session {
-  id                String    @id @db.Uuid
-  userId            String    @map("user_id") @db.Uuid
+  id                String     @id @db.Uuid
+  userId            String     @map("user_id") @db.Uuid
   /// SHA-256 of the current refresh token.
-  refreshTokenHash  String    @unique @map("refresh_token_hash") @db.Char(64)
+  refreshTokenHash  String     @unique @map("refresh_token_hash") @db.Char(64)
   /// SHA-256 of the previous token, kept to detect reuse.
-  previousTokenHash String?   @unique @map("previous_token_hash") @db.Char(64)
-  rotatedAt         DateTime? @map("rotated_at") @db.Timestamptz(3)
-  deviceLabel       String?   @map("device_label") @db.VarChar(120)
-  ipAddress         String?   @map("ip_address") @db.Inet
-  userAgent         String?   @map("user_agent") @db.VarChar(255)
-  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  lastUsedAt        DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
-  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
-  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(3)
-  revokedReason     String?   @map("revoked_reason") @db.VarChar(40)
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  previousTokenHash String?    @unique @map("previous_token_hash") @db.Char(64)
+  rotatedAt         DateTime?  @map("rotated_at") @db.Timestamptz(3)
+  deviceLabel       String?    @map("device_label") @db.VarChar(120)
+  ipAddress         String?    @map("ip_address") @db.Inet
+  userAgent         String?    @map("user_agent") @db.VarChar(255)
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt        DateTime   @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  expiresAt         DateTime   @map("expires_at") @db.Timestamptz(3)
+  revokedAt         DateTime?  @map("revoked_at") @db.Timestamptz(3)
+  revokedReason     String?    @map("revoked_reason") @db.VarChar(40)
+  /// Signed in with a PIN, on this tablet only. Null is a full sign-in.
+  posDeviceId       String?    @map("pos_device_id") @db.Uuid
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  posDevice         PosDevice? @relation(fields: [posDeviceId], references: [id], onDelete: Cascade)
 
   @@index([userId, revokedAt])
+  @@index([posDeviceId])
   @@index([expiresAt])
   @@map("sessions")
 }
@@ -1402,6 +1408,7 @@ model PosDevice {
   createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
   branch     Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
   station    KitchenStation? @relation(fields: [stationId], references: [id], onDelete: SetNull)
+  sessions   Session[]
 
   @@index([branchId])
   @@index([stationId])

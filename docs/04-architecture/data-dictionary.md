@@ -127,6 +127,7 @@ Every person who can sign in: customers and staff. Guests have no row.
 | `email_verified_at` | timestamptz(3) | yes |  |  |  |
 | `phone_verified_at` | timestamptz(3) | yes |  |  |  |
 | `mfa_secret_enc` | varchar(255) | yes |  |  | Encrypted TOTP secret (AES-256-GCM). Staff only. |
+| `recovery_code_hashes` | char(64)[] | no | `'{}'` |  | SHA-256 of each code that works once when the second step is lost. A used one is removed. Staff only. |
 | `locale` | varchar(10) | no | `'en'` |  |  |
 | `marketing_opt_in` | boolean | no | `false` |  |  |
 | `created_at` | timestamptz(3) | no | `CURRENT_TIMESTAMP` |  |  |
@@ -206,8 +207,9 @@ One signed-in device. Holds only the hash of the current refresh token.
 | `expires_at` | timestamptz(3) | no |  |  |  |
 | `revoked_at` | timestamptz(3) | yes |  |  |  |
 | `revoked_reason` | varchar(40) | yes |  |  |  |
+| `pos_device_id` | uuid | yes |  | FK → pos_devices (on delete cascade) | Signed in with a PIN, on this tablet only. Null is a full sign-in. |
 
-Indexes: (user_id, revoked_at); (expires_at).  
+Indexes: (user_id, revoked_at); (expires_at); (pos_device_id).  
 
 ### verification_codes
 
