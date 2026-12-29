@@ -73,11 +73,11 @@ A customer token never works on `/staff`, and a staff cookie never works on cust
 - `kitchen.read`: `GET /staff/kitchen/queue`
 - `kitchen.progress`: `POST /staff/kitchen/items/{id}/stage`
 - `menu.availability`: `PATCH /staff/ingredients/{id}/availability`, `PATCH /staff/products/{id}/availability`
-- `tables.read`: `GET /staff/tables`
-- `tables.manage`: `POST /staff/tables`, `PATCH /staff/tables/{id}`, `POST /staff/tables/{id}/qr`
+- `tables.read`: `GET /staff/tables`, `GET /staff/branches/{id}/plan`
+- `tables.manage`: `PUT /staff/branches/{id}/plan`, `POST /staff/tables`, `PATCH /staff/tables/{id}`, `POST /staff/tables/{id}/qr`
 - `tables.serve`: `POST /staff/tables/{id}/session`, `POST /staff/table-sessions/{id}/approve`, `POST /staff/table-sessions/{id}/move`, `POST /staff/table-sessions/{id}/close` (also with `payments.take`), `GET /staff/service-requests`, `POST /staff/service-requests/{id}/done`, `POST /staff/order-items/{id}/served`
 - `cash.shift`: `POST /staff/cash-shifts`, `GET /staff/cash-shifts/current`, `POST /staff/cash-shifts/current/movements`, `POST /staff/cash-shifts/current/close`
-- `payments.take`: `GET /staff/table-sessions/{id}/bill`, `POST /staff/table-sessions/{id}/shares`, `POST /staff/payments/cash`
+- `payments.take`: `GET /staff/table-sessions/{id}/bill`, `POST /staff/table-sessions/{id}/shares`, `POST /staff/payments/cash`, `POST /staff/payments/{id}/confirm`
 - `deliveries.read`: `GET /staff/deliveries`
 - `deliveries.assign`: `POST /staff/deliveries/{id}/assign`
 - `deliveries.progress`: `POST /staff/deliveries/{id}/status`, `POST /staff/deliveries/location`
@@ -89,7 +89,7 @@ A customer token never works on `/staff`, and a staff cookie never works on cust
 - `looks.manage`: `GET /staff/themes`, `POST /staff/themes`, `PATCH /staff/themes/{id}`, `PUT /staff/home-sections`
 - `looks.publish`: `POST /staff/themes/{id}/publish`
 - `settings.manage`: `GET /staff/settings`, `PUT /staff/settings/{key}`, `POST /staff/exchange-rates`
-- `branches.manage`: `PUT /staff/branches/{id}`, `PUT /staff/branches/{id}/hours`, `PUT /staff/branches/{id}/zones`
+- `branches.manage`: `POST /staff/branches`, `PUT /staff/branches/{id}`, `PUT /staff/branches/{id}/hours`, `PUT /staff/branches/{id}/zones`
 - `staff.manage`: `GET /staff/people`, `POST /staff/people`, `PATCH /staff/people/{id}`
 - `roles.manage`: `PUT /staff/people/{id}/access`, `GET /staff/roles`, `POST /staff/roles`, `PATCH /staff/roles/{id}`, `DELETE /staff/roles/{id}`, `GET /staff/permissions`
 - `customers.read`: `GET /staff/customers`
