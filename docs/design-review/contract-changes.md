@@ -16,6 +16,6 @@ Found while building the screens. All of it is in `openapi.yaml` since 29 Decemb
 | 10 | The website's phone, email and address in Settings | `Branch`, `Restaurant`: `nameAr`, `addressLineAr`, `email` |
 | 11 | A cashier (`payments.take`) may close a table that is paid, not only a waiter | was already in the contract |
 
-Found while writing it down: nobody could add a branch (`/staff/branches`), staff lists could not say which branch they are about (`branchId`), a guest could not ask to pay cash (`CASH`), and kitchen and bills had no Arabic names.
+Found while writing it down: nobody could add a branch (`/staff/branches`), staff lists could not say which branch they are about (`branchId`), a guest could not ask to pay cash (`CASH`), and kitchen and bills had no Arabic names. "Without onion" could not be ordered: `removedIngredientIds`, with the list of what can be left out in `Product.ingredients`.
 
 Also: the fake data is TypeScript, not JSON files as the design-first rules say, so that prices and halal rules are checked by the compiler.

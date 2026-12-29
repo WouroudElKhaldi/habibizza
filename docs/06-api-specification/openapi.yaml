@@ -10118,6 +10118,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ArtLayer'
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductIngredient"
       required:
       - card
       - description
@@ -10130,6 +10134,7 @@ components:
       - variants
       - groups
       - art
+      - ingredients
     Menu:
       type: object
       additionalProperties: false
@@ -10220,6 +10225,13 @@ components:
           type: string
           format: uuid
           description: Second pizza of a half and half, same size. The dearer half sets the price
+        removedIngredientIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 30
+          description: Left out, for example without onion. The price stays the same (BR-08)
       required:
       - variantId
       - quantity
@@ -10251,6 +10263,13 @@ components:
           - string
           - "null"
           format: uuid
+        removedIngredientIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 30
+          description: Left out, for example without onion. The price stays the same (BR-08)
       required:
       - cartVersion
     Quote:
@@ -10399,6 +10418,19 @@ components:
             - pork
             - alcohol
           description: "Empty: halal by its ingredients"
+        removedIngredientIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        removed:
+          type: array
+          items:
+            type: string
+        removedAr:
+          type: array
+          items:
+            type: string
       required:
       - id
       - productId
@@ -10415,6 +10447,9 @@ components:
       - nameAr
       - otherHalfProductId
       - containsHaram
+      - removedIngredientIds
+      - removed
+      - removedAr
     Cart:
       type: object
       additionalProperties: false
@@ -10855,6 +10890,14 @@ components:
             - pork
             - alcohol
           description: "Empty: halal by its ingredients"
+        removed:
+          type: array
+          items:
+            type: string
+        removedAr:
+          type: array
+          items:
+            type: string
       required:
       - id
       - productName
@@ -10870,6 +10913,8 @@ components:
       - choicesAr
       - allergens
       - containsHaram
+      - removed
+      - removedAr
     Tracking:
       type: object
       additionalProperties: false
@@ -11948,6 +11993,13 @@ components:
                 type: string
                 format: uuid
                 description: Second pizza of a half and half, same size. The dearer half sets the price
+              removedIngredientIds:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+                maxItems: 30
+                description: Left out, for example without onion. The price stays the same (BR-08)
             required:
             - variantId
             - quantity
@@ -12081,11 +12133,16 @@ components:
                 - EXTRA
               isRemoval:
                 type: boolean
+              nameAr:
+                type:
+                - string
+                - "null"
             required:
             - name
             - portion
             - intensity
             - isRemoval
+            - nameAr
         note:
           type:
           - string
@@ -13863,3 +13920,33 @@ components:
       - version
       - floors
       - tables
+    ProductIngredient:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameAr:
+          type:
+          - string
+          - "null"
+        isRemovable:
+          type: boolean
+        dietaryTags:
+          type: array
+          items:
+            type: string
+        allergens:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - name
+      - nameAr
+      - isRemovable
+      - dietaryTags
+      - allergens

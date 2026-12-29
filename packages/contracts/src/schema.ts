@@ -2839,6 +2839,7 @@ export interface components {
             variants: components["schemas"]["Variant"][];
             groups: components["schemas"]["OptionGroup"][];
             art: components["schemas"]["ArtLayer"][];
+            ingredients: components["schemas"]["ProductIngredient"][];
         };
         Menu: {
             /** Format: uuid */
@@ -2881,6 +2882,8 @@ export interface components {
              * @description Second pizza of a half and half, same size. The dearer half sets the price
              */
             otherHalfProductId?: string;
+            /** @description Left out, for example without onion. The price stays the same (BR-08) */
+            removedIngredientIds?: string[];
         };
         CartItemUpdate: {
             quantity?: number;
@@ -2891,6 +2894,8 @@ export interface components {
             cartVersion: number;
             /** Format: uuid */
             otherHalfProductId?: string | null;
+            /** @description Left out, for example without onion. The price stays the same (BR-08) */
+            removedIngredientIds?: string[];
         };
         Quote: {
             /**
@@ -2974,6 +2979,9 @@ export interface components {
             otherHalfProductId: string | null;
             /** @description Empty: halal by its ingredients */
             containsHaram: ("pork" | "alcohol")[];
+            removedIngredientIds: string[];
+            removed: string[];
+            removedAr: string[];
         };
         Cart: {
             /** Format: uuid */
@@ -3151,6 +3159,8 @@ export interface components {
             allergens: string[];
             /** @description Empty: halal by its ingredients */
             containsHaram: ("pork" | "alcohol")[];
+            removed: string[];
+            removedAr: string[];
         };
         Tracking: {
             stage: ("QUEUED" | "OVEN" | "SLICE" | "PACK" | "READY" | "SERVED") | null;
@@ -3533,6 +3543,8 @@ export interface components {
                  * @description Second pizza of a half and half, same size. The dearer half sets the price
                  */
                 otherHalfProductId?: string;
+                /** @description Left out, for example without onion. The price stays the same (BR-08) */
+                removedIngredientIds?: string[];
             }[];
             contact?: {
                 name?: string;
@@ -3575,6 +3587,7 @@ export interface components {
                 /** @enum {string} */
                 intensity: "LIGHT" | "NORMAL" | "EXTRA";
                 isRemoval: boolean;
+                nameAr: string | null;
             }[];
             note: string | null;
             quantity: number;
@@ -4206,6 +4219,15 @@ export interface components {
                 number: string;
                 seats: number;
             }[];
+        };
+        ProductIngredient: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            nameAr: string | null;
+            isRemovable: boolean;
+            dietaryTags: string[];
+            allergens: string[];
         };
     };
     responses: never;

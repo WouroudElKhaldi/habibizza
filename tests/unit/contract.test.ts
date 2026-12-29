@@ -3,7 +3,7 @@ import Ajv2020 from 'ajv/dist/2020'
 import addFormats from 'ajv-formats'
 import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
-import { billOf, guestFloors, ingredient, tableState, whereIs, type Order, type OrderLine, type Payment, type Product, type World } from '@hbz/fixtures'
+import { baseKeys, billOf, guestFloors, ingredient, removable, tableState, uid, whereIs, type Order, type OrderLine, type Payment, type Product, type World } from '@hbz/fixtures'
 import type { Schemas } from '@hbz/contracts'
 import { evening, must } from './help'
 
@@ -24,8 +24,9 @@ const product = (p: Product): Schemas['Product'] => ({
   description: p.description[0], descriptionAr: p.description[1], kind: p.kind, ingredientTags: [], allergens: p.allergens, caloriesKcal: p.kcal, allowsHalves: p.kind === 'PIZZA',
   variants: p.variants.map((v) => ({ id: v.id, code: v.code, name: v.name[0], sizeLabel: v.sizeLabel, priceMinor: v.priceMinor, visualScale: v.visualScale, isDefault: v.isDefault })),
   groups: p.groups.map((g) => ({ id: g.id, name: g.name[0], nameAr: g.name[1], display: g.display, minSelect: g.min, maxSelect: g.max, options: g.options.map((o) => ({ id: o.id, name: o.name[0], nameAr: o.name[1], priceDeltaMinor: o.priceMinor, maxQuantity: 1, iconUrl: null, isDefault: o.isDefault, isAvailable: true, dietaryTags: ingredient(o.key).tags, allergens: ingredient(o.key).allergens })) })), art: [],
+  ingredients: baseKeys(p).map((k) => { const i = ingredient(k); return { id: uid('ingredient:' + k), name: i.name, nameAr: i.nameAr, isRemovable: removable(p).includes(k), dietaryTags: i.tags, allergens: i.allergens } }),
 })
-const orderLine = (l: OrderLine): Schemas['OrderLine'] => ({ id: l.id, productName: l.name[0], variantName: l.variantName[0], choices: l.labels.map((x) => x[0]), quantity: l.qty, unitPriceMinor: l.unitMinor, lineTotalMinor: l.totalMinor, guestName: l.guestName ?? null, kitchenStage: l.stage, productNameAr: l.name[1], variantNameAr: l.variantName[1], choicesAr: l.labels.map((x) => x[1]), allergens: l.allergens, containsHaram: l.haram })
+const orderLine = (l: OrderLine): Schemas['OrderLine'] => ({ id: l.id, productName: l.name[0], variantName: l.variantName[0], choices: l.labels.map((x) => x[0]), quantity: l.qty, unitPriceMinor: l.unitMinor, lineTotalMinor: l.totalMinor, guestName: l.guestName ?? null, kitchenStage: l.stage, productNameAr: l.name[1], variantNameAr: l.variantName[1], choicesAr: l.labels.map((x) => x[1]), allergens: l.allergens, containsHaram: l.haram, removed: l.removed.map((x) => x[0]), removedAr: l.removed.map((x) => x[1]) })
 const bill = (x: World, id: string) => { const b = billOf(x, id); return { currency: b.totals.currency, items: b.items.map((i) => ({ orderItemId: i.lineId, name: i.name[0], guestName: i.guestName ?? null, lineTotalMinor: i.dueMinor, coveredMinor: i.coveredMinor, paidMinor: i.paidMinor })), totals: b.totals, reservedMinor: b.reservedMinor } }
 const enumOf = (schema: string, field: string) => must(doc.components.schemas[schema]?.properties?.[field]?.enum, `${schema}.${field}`)
 
