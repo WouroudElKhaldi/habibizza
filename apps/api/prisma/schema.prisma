@@ -1565,7 +1565,7 @@ model BillShare {
   amountMinor BigInt           @map("amount_minor")
   tipMinor    BigInt           @default(0) @map("tip_minor")
   currency    String           @db.Char(3)
-  /// A LOCKED share returns to DRAFT after this time.
+  /// Nobody paid by then: the share is cancelled and its dishes are free again (BR-45).
   lockedUntil DateTime?        @map("locked_until") @db.Timestamptz(3)
   createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   paidAt      DateTime?        @map("paid_at") @db.Timestamptz(3)

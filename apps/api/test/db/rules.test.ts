@@ -276,3 +276,19 @@ it('jobs and counters: app may use them, a job is not both done and given up', a
   expect((await db.query('DELETE FROM rate_limits')).rowCount).toBe(1)
   await expect(db.query('UPDATE outbox_events SET published_at = now(), failed_at = now() WHERE id = $1', [job])).rejects.toThrow('ck_outbox_end')
 })
+
+describe('a share holds what a dish costs on the bill', () => {
+  /** Two dishes of 10.00 with 11 % tax on top. */
+  const taxed = async () => {
+    const w = await world(), session = await party(w.table)
+    const order = await insert('orders', { branch_id: w.branch, fulfilment: 'DINE_IN', table_session_id: session, round_number: 1, currency: 'USD', currency_exponent: 2, subtotal_minor: 2000, tax_minor: 220, total_minor: 2220, updated_at: now })
+    const dish = (position: number) => insert('order_items', { order_id: order, product_name: 'Margherita', variant_name: 'M', base_price_minor: 1000, unit_price_minor: 1000, quantity: 1, line_total_minor: 1000, position, is_halal: true })
+    return { ...w, order, a: await dish(0), b: await dish(1), share: await insert('bill_shares', { session_id: session, label: 'A', mode: 'BY_ITEM', amount_minor: 2220, currency: 'USD' }) }
+  }
+  const takeOff = (t: Awaited<ReturnType<typeof taxed>>, order_item_id: string, amount_minor: number, type = 'VOID') => insert('order_adjustments', { order_id: t.order, order_item_id, type, amount_minor, reason: 'x', created_by_user_id: t.manager })
+
+  it('allowed: with its tax', async () => { const t = await taxed(); await cover(t.share, t.a, 1110); await cover(t.share, t.b, 1110) })
+  it('refused: one cent more', async () => { const t = await taxed(); await expect(cover(t.share, t.a, 1111)).rejects.toThrow('already covered') })
+  it('refused: a dish that was taken off', async () => { const t = await taxed(); await takeOff(t, t.b, 1110); await expect(cover(t.share, t.b, 1)).rejects.toThrow('taken off the bill') })
+  it('refused: the old price after a gift', async () => { const t = await taxed(); await takeOff(t, t.a, 1000, 'COMP'); await expect(cover(t.share, t.a, 1110)).rejects.toThrow('already covered') })
+})

@@ -10,9 +10,10 @@ The living files are in `apps/api/prisma`. The copies in this folder show the pl
 | `migrations/20261229230000_new_kinds` | Two new values: pay by `WHISH_QR`, call for `CASH` |
 | `migrations/20261229230100_branches_and_tables` | Second round: branch details, floor plans, half and half, Arabic names, and the rules between branches |
 | `migrations/20261229233000_jobs_and_limits` | For the base of the server: retries in `outbox_events`, and `rate_limits` |
+| `migrations/20261229235000_shares_of_the_whole_price` | A guest may pay a dish with its part of tax and service, which is more than the menu price when tax is on top |
 | `grants.sql` | What the users `app`, `migrate` and `report` may do. Runs after every migration |
 
-**Checked on 29 December 2026, on PostgreSQL 18.7, on Windows:** all five migrations run on an empty database, and the second round also on a first-round database that was full of demo orders. `prisma migrate diff` between the database and the schema is empty. All 61 database tests pass. With the triggers and checks of the second round taken out, 17 of them fail; with only the two locks taken out, the two tests with two people at the same moment fail.
+**Checked on 29 December 2026, on PostgreSQL 18.7, on Windows:** all six migrations run on an empty database, and the second round also on a first-round database that was full of demo orders. `prisma migrate diff` between the database and the schema is empty. All 65 database tests pass. With the triggers and checks of the second round taken out, 17 of them fail; with only the two locks taken out, the two tests with two people at the same moment fail.
 **Not checked:** a managed PostgreSQL, and Linux.
 
 ## On your computer, without Docker
