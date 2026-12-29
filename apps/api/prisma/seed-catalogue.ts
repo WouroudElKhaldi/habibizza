@@ -3,6 +3,8 @@ import catalogue from '../../../docs/10-pizza-catalogue/catalogue.json' with { t
 import { seedId, type Db } from './db.ts'
 
 export const slugOf = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+/** The catalogue names a style, not a crust. The chef changes it where it matters. */
+const CRUST = 'classic-hand-tossed'
 const dietary = (tags: string[]) => tags.filter((t) => t !== 'halal-possible')
 
 export async function seedIngredients(db: Db) {
@@ -26,10 +28,10 @@ export async function seedCatalogue(db: Db) {
       id: seedId(`product:${p.slug}`), slug: p.slug, name: p.name, nameAr: p.nameAr, description: p.description, styleKey: p.styleKey, spiceLevel: p.spice,
       dietaryTags: dietary(p.tags), ingredientTags: p.toppings, allergens: p.allergens, allowsHalves: true, isActive: false, sortOrder: p.sortOrder,
     })) })
-    await tx.productIngredient.createMany({ data: missing.flatMap((p) => [...new Set([p.sauce, ...p.toppings])].filter(Boolean).map((key) => {
+    await tx.productIngredient.createMany({ data: missing.flatMap((p) => [...new Set([CRUST, p.sauce, ...p.toppings])].filter(Boolean).map((key) => {
       const ingredientId = idOf.get(key)
       if (!ingredientId) throw new Error(`${p.name} names an unknown ingredient: ${key}`)
-      return { productId: seedId(`product:${p.slug}`), ingredientId, isRemovable: key !== p.sauce }
+      return { productId: seedId(`product:${p.slug}`), ingredientId, isRemovable: key !== p.sauce && key !== CRUST }
     })) })
   })
 }

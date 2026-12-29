@@ -75,7 +75,8 @@ export async function seedDemo(db: Db, now = new Date()) {
     } })
     for (const [i, p] of seedProducts.entries()) {
       const slug = p.slug, productId = seedId(`product:${slug}`)
-      const parts = p.base.split ? [...p.base.split.left, ...p.base.split.right] : [p.base.sauce, ...p.base.cheese, ...p.base.toppings]
+      // With the crust, because gluten and the halal mark depend on it.
+      const parts = [p.base.crust, ...(p.base.split ? [...p.base.split.left, ...p.base.split.right] : [p.base.sauce, ...p.base.cheese, ...p.base.toppings])]
       const data = {
         name: p.name[0], nameAr: p.name[1], description: p.description[0], descriptionAr: p.description[1], kind: p.kind, spiceLevel: p.spice, dietaryTags: p.tags, ingredientTags: p.base.toppings, allergens: p.allergens, allowsHalves: p.kind === 'PIZZA',
         stationId: id(p.base.crust ? 'station:beirut:oven' : 'station:beirut:bar'), caloriesKcal: p.kcal, ratingAverage: p.rating, ratingCount: p.ratings, badge: p.badge?.[0] ?? null, isFeatured: !!p.badge, isActive: true, sortOrder: i,
@@ -83,7 +84,7 @@ export async function seedDemo(db: Db, now = new Date()) {
       // The big catalogue may have brought the same pizza already, switched off.
       const product = await tx.product.upsert({ where: { slug }, create: { id: productId, slug, ...data }, update: data })
       await tx.productIngredient.deleteMany({ where: { productId: product.id } })
-      await tx.productIngredient.createMany({ data: [...new Set(parts)].filter(Boolean).map((key) => ({ productId: product.id, ingredientId: ingredientId(key), isRemovable: key !== p.base.sauce })) })
+      await tx.productIngredient.createMany({ data: [...new Set(parts)].filter(Boolean).map((key) => ({ productId: product.id, ingredientId: ingredientId(key), isRemovable: key !== p.base.crust && (!!p.base.split || key !== p.base.sauce) })) })
       await tx.productVariant.createMany({ data: p.variants.map((v, n) => ({ id: id(`variant:${slug}:${v.code}`), productId: product.id, code: v.code, name: v.name[0], nameAr: v.name[1], sizeLabel: v.sizeLabel, priceMinor: v.priceMinor, visualScale: v.visualScale, isDefault: v.isDefault, sortOrder: n })) })
       await tx.productCategory.create({ data: { productId: product.id, categoryId: id(`category:${p.category}`) } })
       await tx.productCustomizationGroup.createMany({ data: p.groups.map((g, n) => ({ productId: product.id, groupId: id(`group:${groupKey(p, g.key)}`), minSelect: g.min, maxSelect: g.max, sortOrder: n })) })

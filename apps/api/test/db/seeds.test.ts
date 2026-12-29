@@ -48,6 +48,7 @@ describe.concurrent('seeds', () => {
     expect(await read(url, "SELECT b.name, b.is_active AS open, (SELECT count(*)::int FROM dining_tables d WHERE d.branch_id = b.id) AS tables, (SELECT count(*)::int FROM jsonb_path_query(p.floors, '$[*].spots[*].tableId')) AS drawn, (SELECT count(DISTINCT user_id)::int FROM user_roles r WHERE r.branch_id = b.id) AS people FROM branches b JOIN floor_plans p ON p.branch_id = b.id ORDER BY 1")).toEqual([
       { name: 'Beirut', open: true, tables: 12, drawn: 12, people: 6 }, { name: 'Jbeil', open: true, tables: 6, drawn: 6, people: 3 }, { name: 'Tripoli', open: true, tables: 8, drawn: 8, people: 4 },
     ])
+    expect(await read(url, "SELECT p.slug FROM products p WHERE p.kind = 'PIZZA' AND (SELECT count(*) FROM product_ingredients x JOIN ingredients i ON i.id = x.ingredient_id WHERE x.product_id = p.id AND i.kind = 'crust' AND NOT x.is_removable) <> 1")).toEqual([])
     // The halal mark and the allergens follow a changed pizza only if everything that can be added is a known ingredient.
     expect(await read(url, 'SELECT name FROM customization_options WHERE ingredient_id IS NULL')).toEqual([])
     expect((await read(url, "SELECT product_name AS half, other_half_product_name AS other, is_halal AS halal, contains_haram AS because FROM order_items WHERE other_half_product_id IS NOT NULL"))[0]).toEqual({ half: 'Funghi', other: 'Diavola', halal: false, because: ['pork'] })
