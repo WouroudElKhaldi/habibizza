@@ -221,6 +221,8 @@ function payShare(w: World, s: Session, sh: Share, now: number, by: string, cash
 function makeShare(w: World, s: Session, a: { guestId: string; shareId: string; mode: Share['mode']; items?: { lineId: string; splitWith: number }[]; people?: number; amountMinor?: number; method: Share['method']; tipMinor: number }, now: number): Share {
   // A guest changing their mind replaces their own unpaid share; others expire after 10 minutes (BR-45).
   s.shares = s.shares.filter((x) => x.status === 'PAID' || (x.guestId !== a.guestId && now - x.at < 10 * 60_000))
+  // A call for a part that is gone would send the waiter to money nobody owes.
+  w.calls = w.calls.filter((c) => c.done || c.sessionId !== s.id || !c.shareId || s.shares.some((x) => x.id === c.shareId))
   const bill = billOf(w, s.id)
   const free = bill.items.map((i) => ({ lineId: i.lineId, left: i.dueMinor - i.coveredMinor }))
   const open = free.reduce((x, f) => x + f.left, 0)
@@ -417,7 +419,8 @@ function apply(w: World, a: Action, now: number): void {
     case 'cash.take': {
       const d = need(openDrawer(w, a.by), 'NO_OPEN_SHIFT'), rate = w.settings.rate
       const s = a.sessionId ? session(a.sessionId) : undefined
-      const share = s && (s.shares.find((x) => x.id === a.shareId) ?? makeShare(w, s, { guestId: s.guests[0]?.id ?? '', shareId: newId(), mode: 'FULL', method: 'CASH_AT_TABLE', tipMinor: 0 }, now))
+      // A part that was named but is gone is refused. Taking the whole rest instead would mark dishes of others as paid.
+      const share = s && (a.shareId ? need(s.shares.find((x) => x.id === a.shareId)) : makeShare(w, s, { guestId: s.guests[0]?.id ?? '', shareId: newId(), mode: 'FULL', method: 'CASH_AT_TABLE', tipMinor: 0 }, now))
       const o = a.orderId ? order(a.orderId) : undefined
       if (o?.payment.status === 'CAPTURED') stop('ALREADY_PAID')
       if (o && (ended(o) || o.status === 'REFUNDED')) stop('ORDER_STATE_INVALID')

@@ -100,6 +100,14 @@ describe('paying the table', () => {
     expect(later(9)).toBe('NOTHING_LEFT_TO_PAY')
     expect(later(11)).toBe('ACCEPTED')
   })
+  it('a pay window left open since before another guest paid never takes the money of others', () => {
+    const { world, id } = dinner(), by = staffWith(world, 'cashier').id, own = (dish: string) => ({ mode: 'BY_ITEM', items: [{ lineId: item(world, id, dish).lineId, splitWith: 1 }] }) as const
+    const asked = run(world, { type: 'drawer.open', by, float: { USD: 0, LBP: 0 } }, share(id, 'g0', 'old', { ...own('Margherita'), method: 'CASH_AT_TABLE' }), { type: 'call.add', sessionId: id, guestId: 'g0', kind: 'CASH', shareId: 'old' })
+    const later = act(asked, share(id, 'g1', 'new', own('Diavola')), NOW + 11 * 60_000).world
+    expect(later.calls.filter((c) => c.kind === 'CASH')).toEqual([])
+    expect(refusal(later, { type: 'cash.take', by, sessionId: id, shareId: 'old', tendered: { USD: 20_000, LBP: 0 }, changeIn: 'USD' })).toBe('NOT_FOUND')
+    expect(billOf(later, id).paidMinor).toBe(0)
+  })
   it('a voided dish leaves the bill, unless someone is already paying for it', () => {
     const { world, id } = dinner(), by = staffWith(world, 'owner').id, order = must(world.orders[0]), i = item(world, id, 'Fattoush')
     const drop = { type: 'line.void', by, orderId: order.id, lineId: i.lineId, reason: 'Dropped' } as const
