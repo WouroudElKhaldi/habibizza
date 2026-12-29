@@ -7,6 +7,12 @@ allowBuilds:
   esbuild: true
   '@shopify/react-native-skia': true
   '@swc/core': true
+  prisma: true
+  '@prisma/engines': true
+  '@embedded-postgres/windows-x64': true
+  '@embedded-postgres/linux-x64': true
+  '@embedded-postgres/darwin-arm64': true
+  '@embedded-postgres/darwin-x64': true
 overrides:
   react: 19.3.0
   react-dom: 19.3.0

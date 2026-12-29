@@ -10,6 +10,7 @@
     "phone:web": "node scripts/phone-web.mjs",
     "typecheck": "pnpm -r --parallel run typecheck && tsc -p tests/tsconfig.json --noEmit",
     "test": "node scripts/test.mjs",
+    "test:db": "pnpm --filter @hbz/api test:db",
     "e2e": "playwright test",
     "lint": "node scripts/lint.mjs",
     "tokens:gen": "node packages/tokens/generate.mjs",
