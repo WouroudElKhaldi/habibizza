@@ -4,8 +4,8 @@
 // CHECK constraints, partial indexes and triggers live in migrations/0002_constraints.sql.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
   // Node runs our TypeScript directly, so imports must name the .ts file.
   importFileExtension = "ts"
   moduleFormat        = "esm"
@@ -106,6 +106,8 @@ enum ServiceRequestType {
   WATER
   CLEAN
   OTHER
+  /// Come and take cash, for one share of the bill if it is given.
+  CASH
 }
 
 enum ServiceRequestStatus {
@@ -175,6 +177,8 @@ enum PaymentMethod {
   CASH_AT_TABLE
   WHISH
   ONLINE_CARD
+  /// The owner's own QR code. Staff confirm by hand that the money came.
+  WHISH_QR
 }
 
 enum PaymentStatus {
@@ -448,6 +452,7 @@ model Address {
 model Restaurant {
   id               String   @id @db.Uuid
   name             String   @db.VarChar(80)
+  nameAr           String?  @map("name_ar") @db.VarChar(80)
   tagline          String?  @db.VarChar(120)
   supportEmail     String   @map("support_email") @db.VarChar(254)
   supportPhone     String   @map("support_phone") @db.VarChar(16)
@@ -462,8 +467,6 @@ model Restaurant {
   cashCurrency     String?  @map("cash_currency") @db.Char(3)
   /// Dine-in service charge in basis points.
   serviceChargeBps Int      @default(0) @map("service_charge_bps")
-  /// Minutes a PENDING order may wait before automatic rejection.
-  acceptTimeoutMin Int      @default(10) @map("accept_timeout_min") @db.SmallInt
   termsUrl         String   @map("terms_url") @db.VarChar(300)
   privacyUrl       String   @map("privacy_url") @db.VarChar(300)
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -477,8 +480,11 @@ model Branch {
   id                String                         @id @db.Uuid
   restaurantId      String                         @map("restaurant_id") @db.Uuid
   name              String                         @db.VarChar(80)
+  nameAr            String?                        @map("name_ar") @db.VarChar(80)
   phone             String                         @db.VarChar(16)
+  email             String?                        @db.VarChar(254)
   addressLine       String                         @map("address_line") @db.VarChar(200)
+  addressLineAr     String?                        @map("address_line_ar") @db.VarChar(200)
   city              String                         @db.VarChar(80)
   latitude          Decimal                        @db.Decimal(9, 6)
   longitude         Decimal                        @db.Decimal(9, 6)
@@ -492,7 +498,16 @@ model Branch {
   /// Staff switch to stop new orders immediately.
   isPaused          Boolean                        @default(false) @map("is_paused")
   prepMinutes       Int                            @default(15) @map("prep_minutes") @db.SmallInt
-  isActive          Boolean                        @default(true) @map("is_active")
+  /// Delivery is a circle around the branch (ADR-023) while it has no delivery_zones.
+  deliveryKm        Decimal                        @default(5) @map("delivery_km") @db.Decimal(5, 2)
+  deliveryFeeMinor  BigInt                         @default(0) @map("delivery_fee_minor")
+  minOrderMinor     BigInt                         @default(0) @map("min_order_minor")
+  /// Above this, cash on delivery is refused (BR-35).
+  codLimitMinor     BigInt                         @default(10000) @map("cod_limit_minor")
+  /// Minutes a PENDING order may wait before automatic rejection (BR-31).
+  acceptTimeoutMin  Int                            @default(10) @map("accept_timeout_min") @db.SmallInt
+  /// A new branch is hidden until the owner shows it. The last active one cannot be hidden.
+  isActive          Boolean                        @default(false) @map("is_active")
   createdAt         DateTime                       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime                       @updatedAt @map("updated_at") @db.Timestamptz(3)
   restaurant        Restaurant                     @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
@@ -510,6 +525,7 @@ model Branch {
   cashShifts        CashShift[]
   staffShifts       StaffShift[]
   ingredientStock   BranchIngredientAvailability[]
+  floorPlan         FloorPlan?
 
   @@index([restaurantId])
   @@map("branches")
@@ -599,49 +615,51 @@ model ProductCategory {
 
 /// Something on the menu. Prices live on variants.
 model Product {
-  id             String                      @id @db.Uuid
-  slug           String                      @unique @db.VarChar(80)
-  name           String                      @db.VarChar(80)
-  nameAr         String?                     @map("name_ar") @db.VarChar(80)
-  description    String                      @db.VarChar(600)
-  descriptionAr  String?                     @map("description_ar") @db.VarChar(600)
-  kind           ProductKind                 @default(PIZZA)
+  id               String                      @id @db.Uuid
+  slug             String                      @unique @db.VarChar(80)
+  name             String                      @db.VarChar(80)
+  nameAr           String?                     @map("name_ar") @db.VarChar(80)
+  description      String                      @db.VarChar(600)
+  descriptionAr    String?                     @map("description_ar") @db.VarChar(600)
+  kind             ProductKind                 @default(PIZZA)
   /// Pizza tradition, for example lebanese, neapolitan, detroit. Matches the catalogue.
-  styleKey       String?                     @map("style_key") @db.VarChar(40)
+  styleKey         String?                     @map("style_key") @db.VarChar(40)
   /// 0 none, 3 very hot.
-  spiceLevel     Int                         @default(0) @map("spice_level") @db.SmallInt
+  spiceLevel       Int                         @default(0) @map("spice_level") @db.SmallInt
   /// halal, vegetarian, vegan, contains-pork, contains-alcohol.
-  dietaryTags    String[]                    @map("dietary_tags") @db.VarChar(30)
+  dietaryTags      String[]                    @map("dietary_tags") @db.VarChar(30)
   /// Kitchen screen that prepares it.
-  stationId      String?                     @map("station_id") @db.Uuid
-  allowsHalves   Boolean                     @default(false) @map("allows_halves")
+  stationId        String?                     @map("station_id") @db.Uuid
+  allowsHalves     Boolean                     @default(false) @map("allows_halves")
   /// Short ingredient chips shown on the card, in order.
-  ingredientTags String[]                    @map("ingredient_tags") @db.VarChar(40)
+  ingredientTags   String[]                    @map("ingredient_tags") @db.VarChar(40)
   /// Tab label on the card, for example Spicy or New.
-  badge          String?                     @db.VarChar(20)
-  caloriesKcal   Int?                        @map("calories_kcal") @db.SmallInt
-  allergens      String[]                    @db.VarChar(40)
-  isFeatured     Boolean                     @default(false) @map("is_featured")
-  isActive       Boolean                     @default(true) @map("is_active")
-  sortOrder      Int                         @default(0) @map("sort_order") @db.SmallInt
+  badge            String?                     @db.VarChar(20)
+  caloriesKcal     Int?                        @map("calories_kcal") @db.SmallInt
+  allergens        String[]                    @db.VarChar(40)
+  isFeatured       Boolean                     @default(false) @map("is_featured")
+  isActive         Boolean                     @default(true) @map("is_active")
+  sortOrder        Int                         @default(0) @map("sort_order") @db.SmallInt
   /// Maintained by a job from published reviews.
-  ratingAverage  Decimal?                    @map("rating_average") @db.Decimal(2, 1)
-  ratingCount    Int                         @default(0) @map("rating_count")
-  createdAt      DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deletedAt      DateTime?                   @map("deleted_at") @db.Timestamptz(3)
-  categories     ProductCategory[]
-  images         ProductImage[]
-  variants       ProductVariant[]
-  groups         ProductCustomizationGroup[]
-  availability   BranchProductAvailability[]
-  cartItems      CartItem[]
-  orderItems     OrderItem[]
-  favorites      Favorite[]
-  reviews        Review[]
-  recentlyViewed RecentlyViewed[]
-  station        KitchenStation?             @relation(fields: [stationId], references: [id], onDelete: SetNull)
-  ingredients    ProductIngredient[]
+  ratingAverage    Decimal?                    @map("rating_average") @db.Decimal(2, 1)
+  ratingCount      Int                         @default(0) @map("rating_count")
+  createdAt        DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?                   @map("deleted_at") @db.Timestamptz(3)
+  categories       ProductCategory[]
+  images           ProductImage[]
+  variants         ProductVariant[]
+  groups           ProductCustomizationGroup[]
+  availability     BranchProductAvailability[]
+  cartItems        CartItem[]
+  cartOtherHalves  CartItem[]                  @relation("CartOtherHalf")
+  orderItems       OrderItem[]
+  orderOtherHalves OrderItem[]                 @relation("OrderOtherHalf")
+  favorites        Favorite[]
+  reviews          Review[]
+  recentlyViewed   RecentlyViewed[]
+  station          KitchenStation?             @relation(fields: [stationId], references: [id], onDelete: SetNull)
+  ingredients      ProductIngredient[]
 
   @@index([stationId])
   @@index([isActive, deletedAt, sortOrder])
@@ -674,6 +692,7 @@ model ProductVariant {
   productId   String      @map("product_id") @db.Uuid
   code        String      @db.VarChar(10)
   name        String      @db.VarChar(40)
+  nameAr      String?     @map("name_ar") @db.VarChar(40)
   sizeLabel   String?     @map("size_label") @db.VarChar(20)
   priceMinor  BigInt      @map("price_minor")
   /// Pizza scale on the menu relative to M = 1.00.
@@ -797,27 +816,33 @@ model Cart {
 
 /// One line. Stores choices, never prices.
 model CartItem {
-  id               String                  @id @db.Uuid
-  cartId           String                  @map("cart_id") @db.Uuid
-  productId        String                  @map("product_id") @db.Uuid
-  variantId        String                  @map("variant_id") @db.Uuid
-  quantity         Int                     @db.SmallInt
-  note             String?                 @db.VarChar(140)
+  id                   String                  @id @db.Uuid
+  cartId               String                  @map("cart_id") @db.Uuid
+  productId            String                  @map("product_id") @db.Uuid
+  variantId            String                  @map("variant_id") @db.Uuid
+  /// The second pizza of a half and half. The higher size price counts (BR-04).
+  otherHalfProductId   String?                 @map("other_half_product_id") @db.Uuid
+  /// Ingredients the guest does not want. The price stays the same (BR-08).
+  removedIngredientIds String[]                @map("removed_ingredient_ids") @db.Uuid
+  quantity             Int                     @db.SmallInt
+  note                 String?                 @db.VarChar(140)
   /// Who added it at a shared table.
-  tableGuestId     String?                 @map("table_guest_id") @db.Uuid
-  /// SHA-256 of guest, product, variant, sorted options with portion and intensity, and note. Same value = same line.
-  configurationKey String                  @map("configuration_key") @db.Char(64)
-  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
-  cart             Cart                    @relation(fields: [cartId], references: [id], onDelete: Cascade)
-  product          Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
-  variant          ProductVariant          @relation(fields: [variantId], references: [id], onDelete: Cascade)
-  tableGuest       TableGuest?             @relation(fields: [tableGuestId], references: [id], onDelete: SetNull)
-  customizations   CartItemCustomization[]
+  tableGuestId         String?                 @map("table_guest_id") @db.Uuid
+  /// SHA-256 of guest, product, other half, variant, sorted removed ingredients, sorted options with portion and intensity, and note. Same value = same line.
+  configurationKey     String                  @map("configuration_key") @db.Char(64)
+  createdAt            DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  cart                 Cart                    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product              Product                 @relation(fields: [productId], references: [id], onDelete: Cascade)
+  otherHalfProduct     Product?                @relation("CartOtherHalf", fields: [otherHalfProductId], references: [id], onDelete: Cascade)
+  variant              ProductVariant          @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  tableGuest           TableGuest?             @relation(fields: [tableGuestId], references: [id], onDelete: SetNull)
+  customizations       CartItemCustomization[]
 
   @@unique([cartId, configurationKey])
   @@index([tableGuestId])
   @@index([productId])
   @@index([variantId])
+  @@index([otherHalfProductId])
   @@map("cart_items")
 }
 
@@ -976,42 +1001,59 @@ model Order {
 
 /// Order line with a full copy of names and prices.
 model OrderItem {
-  id             String                   @id @db.Uuid
-  orderId        String                   @map("order_id") @db.Uuid
+  id                     String                   @id @db.Uuid
+  orderId                String                   @map("order_id") @db.Uuid
   /// Link for reordering only. Never used for display or totals.
-  productId      String?                  @map("product_id") @db.Uuid
-  variantId      String?                  @map("variant_id") @db.Uuid
-  productName    String                   @map("product_name") @db.VarChar(80)
-  variantName    String                   @map("variant_name") @db.VarChar(40)
-  imageKey       String?                  @map("image_key") @db.VarChar(300)
-  basePriceMinor BigInt                   @map("base_price_minor")
+  productId              String?                  @map("product_id") @db.Uuid
+  variantId              String?                  @map("variant_id") @db.Uuid
+  productName            String                   @map("product_name") @db.VarChar(80)
+  productNameAr          String?                  @map("product_name_ar") @db.VarChar(80)
+  variantName            String                   @map("variant_name") @db.VarChar(40)
+  variantNameAr          String?                  @map("variant_name_ar") @db.VarChar(40)
+  /// Second pizza of a half and half: link for reordering, and its name at that time.
+  otherHalfProductId     String?                  @map("other_half_product_id") @db.Uuid
+  otherHalfProductName   String?                  @map("other_half_product_name") @db.VarChar(80)
+  otherHalfProductNameAr String?                  @map("other_half_product_name_ar") @db.VarChar(80)
+  /// What the guest did not want, for the kitchen.
+  removedNames           String[]                 @map("removed_names") @db.VarChar(80)
+  removedNamesAr         String[]                 @map("removed_names_ar") @db.VarChar(80)
+  /// Of the dish as it was ordered, with everything added and taken off.
+  allergens              String[]                 @db.VarChar(40)
+  /// No default on purpose: whoever writes an order must work it out.
+  isHalal                Boolean                  @map("is_halal")
+  /// pork, alcohol, or both. Not halal without a reason means: nobody wrote it down.
+  containsHaram          String[]                 @map("contains_haram") @db.VarChar(10)
+  imageKey               String?                  @map("image_key") @db.VarChar(300)
+  basePriceMinor         BigInt                   @map("base_price_minor")
   /// Base plus all option deltas, for one unit.
-  unitPriceMinor BigInt                   @map("unit_price_minor")
-  quantity       Int                      @db.SmallInt
-  lineTotalMinor BigInt                   @map("line_total_minor")
-  note           String?                  @db.VarChar(140)
-  position       Int                      @db.SmallInt
+  unitPriceMinor         BigInt                   @map("unit_price_minor")
+  quantity               Int                      @db.SmallInt
+  lineTotalMinor         BigInt                   @map("line_total_minor")
+  note                   String?                  @db.VarChar(140)
+  position               Int                      @db.SmallInt
   /// Who ordered it at a shared table. Used for the split bill.
-  tableGuestId   String?                  @map("table_guest_id") @db.Uuid
+  tableGuestId           String?                  @map("table_guest_id") @db.Uuid
   /// Copy of the guest name.
-  guestName      String?                  @map("guest_name") @db.VarChar(40)
-  stationId      String?                  @map("station_id") @db.Uuid
-  kitchenStage   KitchenStage             @default(QUEUED) @map("kitchen_stage")
-  stageChangedAt DateTime?                @map("stage_changed_at") @db.Timestamptz(3)
-  order          Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  product        Product?                 @relation(fields: [productId], references: [id], onDelete: SetNull)
-  variant        ProductVariant?          @relation(fields: [variantId], references: [id], onDelete: SetNull)
-  tableGuest     TableGuest?              @relation(fields: [tableGuestId], references: [id], onDelete: SetNull)
-  station        KitchenStation?          @relation(fields: [stationId], references: [id], onDelete: SetNull)
-  customizations OrderItemCustomization[]
-  adjustments    OrderAdjustment[]
-  shares         BillShareItem[]
+  guestName              String?                  @map("guest_name") @db.VarChar(40)
+  stationId              String?                  @map("station_id") @db.Uuid
+  kitchenStage           KitchenStage             @default(QUEUED) @map("kitchen_stage")
+  stageChangedAt         DateTime?                @map("stage_changed_at") @db.Timestamptz(3)
+  order                  Order                    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  product                Product?                 @relation(fields: [productId], references: [id], onDelete: SetNull)
+  otherHalfProduct       Product?                 @relation("OrderOtherHalf", fields: [otherHalfProductId], references: [id], onDelete: SetNull)
+  variant                ProductVariant?          @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  tableGuest             TableGuest?              @relation(fields: [tableGuestId], references: [id], onDelete: SetNull)
+  station                KitchenStation?          @relation(fields: [stationId], references: [id], onDelete: SetNull)
+  customizations         OrderItemCustomization[]
+  adjustments            OrderAdjustment[]
+  shares                 BillShareItem[]
 
   @@unique([orderId, position])
   @@index([tableGuestId])
   @@index([stationId, kitchenStage])
   @@index([productId])
   @@index([variantId])
+  @@index([otherHalfProductId])
   @@map("order_items")
 }
 
@@ -1021,7 +1063,9 @@ model OrderItemCustomization {
   orderItemId     String               @map("order_item_id") @db.Uuid
   optionId        String?              @map("option_id") @db.Uuid
   groupName       String               @map("group_name") @db.VarChar(60)
+  groupNameAr     String?              @map("group_name_ar") @db.VarChar(80)
   optionName      String               @map("option_name") @db.VarChar(60)
+  optionNameAr    String?              @map("option_name_ar") @db.VarChar(80)
   priceDeltaMinor BigInt               @map("price_delta_minor")
   quantity        Int                  @default(1) @db.SmallInt
   portion         Portion              @default(WHOLE)
@@ -1243,6 +1287,8 @@ model AuditLog {
   actorType   ActorType @map("actor_type")
   /// Plain value, not a foreign key, so the log outlives the user.
   actorUserId String?   @map("actor_user_id") @db.Uuid
+  /// Empty for what counts in every branch. A plain value too.
+  branchId    String?   @map("branch_id") @db.Uuid
   action      String    @db.VarChar(80)
   entityType  String    @map("entity_type") @db.VarChar(40)
   entityId    String?   @map("entity_id") @db.VarChar(80)
@@ -1255,6 +1301,7 @@ model AuditLog {
   @@index([entityType, entityId, createdAt])
   @@index([actorUserId, createdAt])
   @@index([createdAt])
+  @@index([branchId, createdAt])
   @@map("audit_logs")
 }
 
@@ -1412,18 +1459,28 @@ model DiningTable {
   id       String         @id @db.Uuid
   branchId String         @map("branch_id") @db.Uuid
   number   String         @db.VarChar(10)
-  area     String?        @db.VarChar(40)
   seats    Int            @db.SmallInt
   /// Random value inside the QR link. Replacing it disables old prints.
   qrToken  String         @unique @map("qr_token") @db.VarChar(43)
-  /// Position on the floor plan.
-  layout   Json?          @db.JsonB
   isActive Boolean        @default(true) @map("is_active")
   branch   Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
   sessions TableSession[]
 
   @@unique([branchId, number])
   @@map("dining_tables")
+}
+
+/// The drawing of a branch, saved whole (ADR-024). Shape: Floor and Spot in packages/fixtures/src/floor.ts.
+model FloorPlan {
+  branchId        String   @id @map("branch_id") @db.Uuid
+  /// Each save is one higher than the version that was opened, or the database refuses it.
+  version         Int      @default(1)
+  floors          Json     @db.JsonB
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
+  branch          Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("floor_plans")
 }
 
 /// One party at one table, from first scan to paid.
@@ -1478,25 +1535,26 @@ model TableGuest {
 
 /// What one payer pays from the table bill.
 model BillShare {
-  id          String          @id @db.Uuid
-  sessionId   String          @map("session_id") @db.Uuid
+  id          String           @id @db.Uuid
+  sessionId   String           @map("session_id") @db.Uuid
   /// Payer. Null when staff take the payment for the table.
-  guestId     String?         @map("guest_id") @db.Uuid
-  label       String          @db.VarChar(60)
+  guestId     String?          @map("guest_id") @db.Uuid
+  label       String           @db.VarChar(60)
   mode        SplitMode
-  status      BillShareStatus @default(DRAFT)
+  status      BillShareStatus  @default(DRAFT)
   /// Share of items, service charge and tax, after discounts.
-  amountMinor BigInt          @map("amount_minor")
-  tipMinor    BigInt          @default(0) @map("tip_minor")
-  currency    String          @db.Char(3)
+  amountMinor BigInt           @map("amount_minor")
+  tipMinor    BigInt           @default(0) @map("tip_minor")
+  currency    String           @db.Char(3)
   /// A LOCKED share returns to DRAFT after this time.
-  lockedUntil DateTime?       @map("locked_until") @db.Timestamptz(3)
-  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
-  paidAt      DateTime?       @map("paid_at") @db.Timestamptz(3)
-  session     TableSession    @relation(fields: [sessionId], references: [id], onDelete: Restrict)
-  guest       TableGuest?     @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  lockedUntil DateTime?        @map("locked_until") @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  paidAt      DateTime?        @map("paid_at") @db.Timestamptz(3)
+  session     TableSession     @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  guest       TableGuest?      @relation(fields: [guestId], references: [id], onDelete: SetNull)
   items       BillShareItem[]
   payments    Payment[]
+  requests    ServiceRequest[]
 
   @@index([sessionId, status])
   @@index([guestId])
@@ -1540,14 +1598,18 @@ model ServiceRequest {
   id              String               @id @db.Uuid
   sessionId       String               @map("session_id") @db.Uuid
   type            ServiceRequestType
+  /// Only for CASH, and only a share of the same party.
+  shareId         String?              @map("share_id") @db.Uuid
   status          ServiceRequestStatus @default(OPEN)
   note            String?              @db.VarChar(140)
   handledByUserId String?              @map("handled_by_user_id") @db.Uuid
   createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
   handledAt       DateTime?            @map("handled_at") @db.Timestamptz(3)
   session         TableSession         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  share           BillShare?           @relation(fields: [shareId], references: [id], onDelete: SetNull)
 
   @@index([sessionId, status])
+  @@index([shareId])
   @@map("service_requests")
 }
 

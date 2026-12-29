@@ -19,13 +19,14 @@ export const permissions = [
   ['customers.read', 'Business', 'See customers'], ['audit.read', 'Business', 'See who changed what'], ['support.manage', 'Business', 'Answer problems and reviews'],
 ] as const
 
-/** From the owner's answers in docs/OPEN-DECISIONS.md and BR-35. Tax, currency and hours have their own columns. */
+/** From the owner's answers in docs/OPEN-DECISIONS.md and BR-35. Tax and currency are columns of the restaurant; hours, delivery and the cash limit of a branch. */
 export const settings = {
-  'orders.cashOnDeliveryLimitMinor': 10_000,
   'orders.refusedDeliveriesBeforeOnlineOnly': 2,
   'tables.payAt': 'END',
   'kitchen.printAt': 'PAYMENT',
   'signIn.codeChannel': 'EMAIL',
+  /** What the owner's own Whish QR code says. Empty: that way to pay is off. */
+  'payments.whishQrText': '',
 }
 
 export async function seedBase(db: Db) {
