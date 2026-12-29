@@ -1,0 +1,69 @@
+// Is a branch open, when does it open next, and which one brings the pizza (ADR-023, ADR-027).
+
+/** `closesMin` may pass 1440: then it closes after midnight, and the time belongs to the day on which it opened. */
+export type Hours = { dayOfWeek: number; opensMin: number; closesMin: number }
+/** A holiday, or other hours on one day. `date` is the local day, 2027-01-31. */
+export type SpecialDay = { date: string; isClosed: boolean; opensMin: number | null; closesMin: number | null }
+export type Place = { latitude: number; longitude: number }
+export type BranchFacts = Place & {
+  id: string
+  isActive: boolean
+  isPaused: boolean
+  acceptsDelivery: boolean
+  deliveryKm: number
+  /** IANA name, for example Asia/Beirut. */
+  timezone: string
+  hours: readonly Hours[]
+  specialDays: readonly SpecialDay[]
+}
+
+const MINUTE = 60_000, DAY = 1440 * MINUTE
+/** A holiday longer than this shows no next opening. */
+const DAYS_AHEAD = 31
+
+const clocks = new Map<string, Intl.DateTimeFormat>()
+/** What the clock on the wall shows, written as if it were UTC, so that it can be counted with. */
+function wall(at: number, timezone: string): number {
+  let clock = clocks.get(timezone)
+  if (!clock) clocks.set(timezone, clock = new Intl.DateTimeFormat('en-US', { timeZone: timezone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }))
+  const p = Object.fromEntries(clock.formatToParts(at).map((x) => [x.type, Number(x.value)]))
+  return Date.UTC(p['year'] ?? 0, (p['month'] ?? 1) - 1, p['day'] ?? 1, p['hour'] ?? 0, p['minute'] ?? 0)
+}
+/** The moment when the clock on the wall shows this. When clocks change, a time can come twice, or never: then it is the moment of the change. */
+function moment(shown: number, timezone: string, twice: 'first' | 'last'): number {
+  const tries = [shown - DAY, shown + DAY].map((near) => shown - (wall(near, timezone) - near)), real = tries.filter((t) => wall(t, timezone) === shown)
+  return real.length && twice === 'first' ? Math.min(...real) : Math.max(...(real.length ? real : tries))
+}
+
+/** Every time it is open, from the day before `now`. */
+function* openings(b: BranchFacts, now: Date): Generator<{ from: number; to: number }> {
+  const today = Math.floor(wall(now.getTime(), b.timezone) / DAY) * DAY
+  for (let n = -1; n <= DAYS_AHEAD; n++) {
+    const day = today + n * DAY, date = new Date(day).toISOString().slice(0, 10), special = b.specialDays.find((s) => s.date === date)
+    const hours = !special ? b.hours.filter((h) => h.dayOfWeek === new Date(day).getUTCDay()) : special.isClosed || special.opensMin === null || special.closesMin === null ? [] : [{ opensMin: special.opensMin, closesMin: special.closesMin }]
+    for (const h of hours.toSorted((x, y) => x.opensMin - y.opensMin)) yield { from: moment(day + h.opensMin * MINUTE, b.timezone, 'first'), to: moment(day + h.closesMin * MINUTE, b.timezone, 'last') }
+  }
+}
+/** By its hours, also for a time in the future that somebody wants to order for. A pause is for now only. */
+export function hasHours(b: BranchFacts, at: Date): boolean {
+  for (const o of openings(b, at)) { if (o.from > at.getTime()) return false; if (at.getTime() < o.to) return true }
+  return false
+}
+export const isOpen = (b: BranchFacts, now: Date) => b.isActive && !b.isPaused && hasHours(b, now)
+/** Empty when it is open, when nobody knows because staff paused it, or when it stays closed for a month. */
+export function nextOpening(b: BranchFacts, now: Date): Date | null {
+  if (!b.isActive || b.isPaused || hasHours(b, now)) return null
+  for (const o of openings(b, now)) if (o.from > now.getTime()) return new Date(o.from)
+  return null
+}
+
+const radians = (degrees: number) => (degrees * Math.PI) / 180
+/** In a straight line over the globe. */
+export function distanceKm(a: Place, b: Place): number {
+  const h = Math.sin(radians(b.latitude - a.latitude) / 2) ** 2 + Math.cos(radians(a.latitude)) * Math.cos(radians(b.latitude)) * Math.sin(radians(b.longitude - a.longitude) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+/** The nearest branch that reaches this place, or none. Whether it is open now is asked after that, so that the guest hears which one is closed. */
+export function branchFor<T extends Pick<BranchFacts, 'id' | 'isActive' | 'acceptsDelivery' | 'deliveryKm' | 'latitude' | 'longitude'>>(branches: readonly T[], to: Place): T | undefined {
+  return branches.filter((b) => b.isActive && b.acceptsDelivery).map((b) => ({ b, km: distanceKm(b, to) })).filter((x) => x.km <= x.b.deliveryKm).toSorted((x, y) => x.km - y.km || (x.b.id < y.b.id ? -1 : 1))[0]?.b
+}
