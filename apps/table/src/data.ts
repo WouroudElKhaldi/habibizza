@@ -1,0 +1,23 @@
+import type { Text } from '@hbz/shared'
+import { billOf, lineAvailable, priceOf, quoteLines, visibleProducts, type Line, type Pick, type Product, type World } from '@hbz/fixtures'
+
+/** The one place that touches the shared price and menu helpers, so a change there is a change in one file here. */
+export const menuOf = (w: World): Product[] => (w.demo.screen === 'empty' ? [] : visibleProducts(w))
+export const plainPick = (p: Product): Pick => ({ productId: p.id, size: (p.variants.find((v) => v.isDefault) ?? p.variants[0])?.code ?? 'ONE', choices: [], removed: [] })
+export const pickPrice = (w: World, pick: Pick): number => priceOf(w, pick)
+export const pickAvailable = (w: World, pick: Pick) => lineAvailable(w, pick).length === 0
+/** The demo switch "sold out" shows the state on the first two dishes without touching real stock. */
+export const unavailable = (w: World, p: Product) => !pickAvailable(w, plainPick(p)) || (w.demo.screen === 'soldout' && menuOf(w).slice(0, 2).some((x) => x.id === p.id))
+export const basketQuote = (w: World, lines: Line[]) => quoteLines(w, lines, { fulfilment: 'DINE_IN' })
+/** `openMinor`: neither paid nor being paid by someone, so this is what a guest can still take. */
+export function sessionBill(w: World, sessionId: string) {
+  const bill = billOf(w, sessionId)
+  const lines = new Map(w.orders.filter((o) => o.sessionId === sessionId).flatMap((o) => o.lines).map((l) => [l.id, l]))
+  const items = bill.items.map((i) => { const l = lines.get(i.lineId); return l ? { ...i, name: dishName(w, l) } : i })
+  return { ...bill, items, openMinor: Math.max(0, bill.remainingMinor - bill.reservedMinor) }
+}
+/** A half-and-half carries both names. */
+export function dishName(w: World, line: { name: Text; pick: Pick }): Text {
+  const other = w.products.find((p) => p.id === line.pick.other)
+  return other ? [`${line.name[0]} + ${other.name[0]}`, `${line.name[1]} + ${other.name[1]}`] : line.name
+}
