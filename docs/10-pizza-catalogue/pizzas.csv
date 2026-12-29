@@ -1,0 +1,196 @@
+﻿name,name_ar,region,style,sauce,toppings,spice_0_3,tags,allergens
+Margherita,مارغريتا,Italian,neapolitan,San Marzano crushed,Fior di latte; Fresh basil,0,halal-possible; vegetarian,dairy; gluten
+Margherita di bufala,مارغريتا بوفالا,Italian,neapolitan,San Marzano crushed,Buffalo mozzarella; Fresh basil,0,halal-possible; vegetarian,dairy; gluten
+Marinara,مارينارا,Italian,neapolitan,San Marzano crushed,Roasted garlic; Oregano,0,halal-possible; vegan,gluten
+Diavola,ديافولا,Italian,neapolitan,San Marzano crushed,Mozzarella; Spicy salami; Chili oil,2,contains-pork,dairy; gluten
+Napoletana with anchovy,نابوليتانا,Italian,romana-tonda,Tomato sauce,Mozzarella; Anchovies; Capers; Oregano,0,halal-possible,dairy; fish; gluten
+Capricciosa,كابريتشوزا,Italian,romana-tonda,Tomato sauce,Mozzarella; Cooked ham; Mushrooms; Artichoke; Black olives,0,contains-pork,dairy; gluten
+Quattro stagioni,الفصول الأربعة,Italian,romana-tonda,Tomato sauce,Mozzarella; Cooked ham; Mushrooms; Artichoke; Black olives,0,contains-pork,dairy; gluten
+Quattro formaggi,أربع أجبان,Italian,neapolitan,Garlic olive oil,Mozzarella; Gorgonzola; Fontina; Parmesan,0,halal-possible,dairy; gluten
+Funghi,فطر,Italian,neapolitan,Tomato sauce,Mozzarella; Mushrooms; Oregano,0,halal-possible; vegetarian,dairy; gluten
+Prosciutto e funghi,بروشوتو وفطر,Italian,neapolitan,Tomato sauce,Mozzarella; Cooked ham; Mushrooms,0,contains-pork,dairy; gluten
+Prosciutto e rucola,بروشوتو وجرجير,Italian,neapolitan,Tomato sauce,Mozzarella; Prosciutto crudo; Rocket; Parmesan,0,contains-pork,dairy; gluten
+"Bresaola, rocket and parmesan",بريزاولا وجرجير,Italian,romana-tonda,Garlic olive oil,Mozzarella; Bresaola; Rocket; Parmesan,0,halal-possible,dairy; gluten
+Ortolana,أورتولانا,Italian,neapolitan,Tomato sauce,Mozzarella; Aubergine; Courgette; Roasted red pepper,0,halal-possible; vegetarian,dairy; gluten
+Parmigiana,بارميجانا,Italian,neapolitan,San Marzano crushed,Mozzarella; Aubergine; Parmesan; Fresh basil,0,halal-possible,dairy; gluten
+Salsiccia e friarielli,سجق وبروكولي,Italian,neapolitan,Garlic olive oil,Provola affumicata; Italian sausage; Broccoli,1,contains-pork,dairy; gluten
+Nduja and honey,ندويا وعسل,Italian,neapolitan,San Marzano crushed,Fior di latte; Nduja; Honey,3,contains-pork,dairy; gluten
+Carbonara pizza,كاربونارا,Italian,neapolitan,White cream sauce,Mozzarella; Guanciale; Egg; Pecorino,0,contains-pork,dairy; egg; gluten
+Cacio e pepe,كاتشو إي بيبي,Italian,al-taglio,White cream sauce,Pecorino; Mozzarella,0,halal-possible,dairy; gluten
+Amatriciana,أماتريتشانا,Italian,romana-tonda,Tomato sauce,Mozzarella; Guanciale; Pecorino,1,contains-pork,dairy; gluten
+Tartufo,كمأة,Italian,neapolitan,Truffle cream,Fior di latte; Porcini; Truffle,0,halal-possible; vegetarian,dairy; gluten
+Burrata e pomodorini,بوراتا وطماطم كرزية,Italian,neapolitan,Basil pesto,Burrata; Cherry tomato; Fresh basil,0,halal-possible; vegetarian,dairy; gluten; nuts
+Mortadella and pistachio,مرتديلا وفستق,Italian,neapolitan,Garlic olive oil,Burrata; Mortadella with pistachio; Pistachio,0,contains-pork,dairy; gluten; nuts
+Tonno e cipolla,تونا وبصل,Italian,romana-tonda,Tomato sauce,Mozzarella; Tuna; Red onion,0,halal-possible,dairy; fish; gluten
+Frutti di mare,فواكه البحر,Italian,neapolitan,San Marzano crushed,Shrimp; Calamari; Mussels; Parsley,1,halal-possible,gluten; shellfish
+Patate e rosmarino,بطاطا وإكليل الجبل,Italian,al-taglio,Garlic olive oil,Potato slices; Rosemary; Provola affumicata,0,halal-possible; vegetarian,dairy; gluten
+Gorgonzola e pere,غورغونزولا وإجاص,Italian,pinsa,Garlic olive oil,Gorgonzola; Mozzarella; Pear; Walnuts,0,halal-possible; vegetarian,dairy; gluten; nuts
+Fichi e prosciutto,تين وبروشوتو,Italian,pinsa,Garlic olive oil,Goat cheese; Fig; Prosciutto crudo,0,contains-pork,dairy; gluten
+Sfincione palermitano,سفينتشوني,Italian,sfincione,Tomato sauce,Anchovies; Caramelised onion; Pecorino; Oregano,0,halal-possible,fish; gluten
+Montanara,مونتانارا مقلية,Italian,fritta,San Marzano crushed,Provola affumicata; Fresh basil,0,halal-possible; vegetarian,dairy; gluten
+Calzone classico,كالزوني,Italian,calzone,Tomato sauce,Ricotta; Mozzarella; Cooked ham,0,contains-pork,dairy; gluten
+Focaccia genovese,فوكاشيا,Italian,focaccia,Garlic olive oil,Rosemary,0,halal-possible; vegan,gluten
+New York cheese,نيويورك بالجبنة,American,new-york,Tomato sauce,Mozzarella; Oregano,0,halal-possible; vegetarian,dairy; gluten
+Pepperoni,بيبروني,American,new-york,Tomato sauce,Mozzarella; Beef pepperoni,1,halal-possible,dairy; gluten
+Supreme,سوبريم,American,greek-pan,Tomato sauce,Mozzarella; Beef pepperoni; Ground beef; Green pepper; Red onion; Mushrooms; Black olives,0,halal-possible,dairy; gluten
+Meat lovers,عشاق اللحوم,American,greek-pan,Tomato sauce,Mozzarella; Beef pepperoni; Ground beef; Beef bacon; Turkey ham,0,halal-possible,dairy; gluten
+Hawaiian,هاواي,American,new-york,Tomato sauce,Mozzarella; Turkey ham; Pineapple,0,halal-possible,dairy; gluten
+BBQ chicken,دجاج باربكيو,American,california,Barbecue,Mozzarella; Barbecue chicken; Red onion; Coriander,0,halal-possible,dairy; gluten; mustard
+Buffalo chicken,دجاج بافلو,American,new-york,Buffalo hot sauce,Mozzarella; Buffalo chicken; Blue cheese,2,halal-possible,dairy; gluten
+Chicken bacon ranch,دجاج رانش وبيكون,American,new-york,Ranch,Mozzarella; Grilled chicken; Beef bacon,0,halal-possible,dairy; egg; gluten
+Philly cheesesteak,فيلي ستيك,American,new-york,White cream sauce,Provolone; Philly beef; Green pepper; Caramelised onion,0,halal-possible,dairy; gluten
+Cheeseburger,تشيز برغر,American,greek-pan,Honey mustard,Cheddar; Ground beef; Pickles; Red onion; Fresh tomato,0,halal-possible,dairy; gluten; mustard
+White clam,محار أبيض,American,new-haven,Garlic olive oil,Clams; Pecorino; Oregano,0,halal-possible,gluten; shellfish
+Detroit red top,ديترويت,American,detroit,Tomato sauce,Brick cheese; Beef pepperoni,1,halal-possible,dairy; gluten
+Chicago deep dish sausage,شيكاغو,American,chicago-deep,San Marzano crushed,Mozzarella; Italian sausage; Parmesan,0,contains-pork,dairy; gluten
+St. Louis deluxe,سانت لويس,American,st-louis,Tomato sauce,Provel; Beef pepperoni; Green pepper,0,halal-possible,dairy; gluten
+Hot honey pepperoni,بيبروني وعسل حار,American,detroit,Tomato sauce,Mozzarella; Beef pepperoni; Hot honey,2,halal-possible,dairy; gluten
+Vodka sauce pie,صلصة الفودكا,American,grandma,Vodka sauce,Fior di latte; Fresh basil,0,contains-alcohol; vegetarian,dairy; gluten
+Spinach and artichoke,سبانخ وأرضي شوكي,American,california,Alfredo,Mozzarella; Spinach; Artichoke,0,halal-possible; vegetarian,dairy; gluten
+Smoked salmon and capers,سلمون مدخن,American,california,Creme fraiche,Smoked salmon; Red onion; Capers,0,halal-possible,dairy; fish; gluten
+Breakfast pizza,بيتزا الفطور,American,new-york,White cream sauce,Cheddar; Egg; Beef bacon; Potato slices,0,halal-possible,dairy; egg; gluten
+Mac and cheese,ماك أند تشيز,American,greek-pan,White cream sauce,Cheddar; Mac and cheese,0,halal-possible; vegetarian,dairy; gluten
+Dill pickle,مخلل,American,chicago-tavern,Ranch,Mozzarella; Pickles,0,halal-possible; vegetarian,dairy; egg; gluten
+Smoked brisket,بريسكت مدخن,American,greek-pan,Barbecue,Cheddar; Smoked brisket; Crispy onion,0,halal-possible,dairy; gluten; mustard
+Garden veggie,خضار,American,new-york,Tomato sauce,Mozzarella; Green pepper; Mushrooms; Red onion; Black olives; Fresh tomato,0,halal-possible; vegetarian,dairy; gluten
+Kale and squash,كيل وقرع,American,california,Pumpkin cream,Goat cheese; Kale; Butternut squash; Walnuts,0,halal-possible; vegetarian,dairy; gluten; nuts
+Mexicana,مكسيكية,Mexican and Latin,mexican,Salsa roja,Mozzarella; Ground beef; Jalapeño; Red onion; Sweetcorn; Black beans,2,halal-possible,dairy; gluten
+Taco pizza,تاكو,Mexican and Latin,quad-cities,Refried beans,Cheddar; Ground beef; Fresh tomato; Crushed chips,1,halal-possible,dairy; gluten
+Al pastor,ال باستور,Mexican and Latin,mexican,Salsa roja,Oaxaca; Al pastor pork; Pineapple; Coriander,2,contains-pork,dairy; gluten
+Chicken tinga,دجاج تينغا,Mexican and Latin,mexican,Chipotle cream,Oaxaca; Chicken tinga; Red onion; Queso fresco,2,halal-possible,dairy; gluten
+Birria,بيريا,Mexican and Latin,mexican,Salsa roja,Oaxaca; Birria beef; Coriander; Red onion,2,halal-possible,dairy; gluten
+Carne asada,كارني أسادا,Mexican and Latin,mexican,Salsa verde,Oaxaca; Carne asada; Avocado; Cotija,1,halal-possible,dairy; gluten
+Mole chicken,دجاج موليه,Mexican and Latin,mexican,Mole,Oaxaca; Grilled chicken; Sesame seeds,1,halal-possible,dairy; gluten; nuts; sesame
+Elote street corn,ذرة مكسيكية,Mexican and Latin,mexican,Chipotle cream,Oaxaca; Sweetcorn; Cotija; Tajin; Coriander,1,halal-possible; vegetarian,dairy; gluten
+Chorizo and jalapeño,تشوريزو وهالبينو,Mexican and Latin,mexican,Tomato sauce,Pepper jack; Chorizo beef; Jalapeño,3,halal-possible,dairy; gluten
+Nopales veggie tlayuda,تلايودا بالصبار,Mexican and Latin,mexican,Refried beans,Oaxaca; Nopales; Avocado; Coriander,1,halal-possible; vegetarian,dairy; gluten
+Fajita chicken,فاهيتا دجاج,Mexican and Latin,mexican,Salsa roja,Mozzarella; Grilled chicken; Green pepper; Roasted red pepper; Red onion,1,halal-possible,dairy; gluten
+Fugazzeta,فوغازيتا,Mexican and Latin,fugazza,Garlic olive oil,Mozzarella; Caramelised onion; Oregano,0,halal-possible; vegetarian,dairy; gluten
+Argentine muzzarella,موزاريلا أرجنتينية,Mexican and Latin,al-molde,Tomato sauce,Mozzarella; Green olives; Oregano,0,halal-possible; vegetarian,dairy; gluten
+Chimichurri steak,ستيك تشيميتشوري,Mexican and Latin,parrilla,Chimichurri,Provolone; Steak strips; Red onion,1,halal-possible,dairy; gluten
+Frango com catupiry,دجاج كاتوبيري,Mexican and Latin,brazilian,Tomato sauce,Requeijao catupiry; Grilled chicken; Sweetcorn,0,halal-possible,dairy; gluten
+Portuguesa,برتغالية برازيلية,Mexican and Latin,brazilian,Tomato sauce,Mozzarella; Turkey ham; Egg; Red onion; Green peas; Black olives,0,halal-possible,dairy; egg; gluten
+Tarte flambée,تارت فلامبيه,European,flammkuchen,Creme fraiche,Pork bacon; Red onion,0,contains-pork,dairy; gluten
+Tartiflette,تارتيفليت,European,flammkuchen,Creme fraiche,Reblochon; Potato slices; Pork bacon; Caramelised onion,0,contains-pork,dairy; gluten
+Raclette,راكليت,European,flammkuchen,White cream sauce,Raclette; Potato slices; Pickles,0,halal-possible; vegetarian,dairy; gluten
+Chèvre miel,جبنة ماعز وعسل,European,flammkuchen,Creme fraiche,Goat cheese; Honey; Walnuts; Rocket,0,halal-possible; vegetarian,dairy; gluten; nuts
+Pissaladière,بيسالادير,European,pissaladiere,Garlic olive oil,Caramelised onion; Anchovies; Black olives,0,halal-possible,fish; gluten
+Coca de recapte,كوكا,European,coca,Garlic olive oil,Aubergine; Roasted red pepper; Red onion; Sardines,0,halal-possible,fish; gluten
+Greek,يونانية,European,greek-pan,Tomato sauce,Feta; Mozzarella; Kalamata olives; Red onion; Green pepper; Oregano,0,halal-possible; vegetarian,dairy; gluten
+Gyros,جيروس,European,greek-pan,White cream sauce,Feta; Kebab doner; Red onion; Fresh tomato,0,halal-possible,dairy; gluten
+Swedish kebab pizza,كباب سويدية,European,swedish,Tomato sauce,Mozzarella; Kebab doner; Red onion; Pepperoncini,1,halal-possible,dairy; gluten
+Swedish banana curry,موز وكاري,European,swedish,Tomato sauce,Mozzarella; Turkey ham; Banana; Curry sauce; Peanuts,1,halal-possible,dairy; gluten; peanut
+Magyaros,مجرية,European,langos,Tomato sauce,Mozzarella; Spicy salami; Pork bacon; Red onion; Fresh chili,2,contains-pork,dairy; gluten
+Lángos,لانغوش,European,langos,Creme fraiche,Emmental; Roasted garlic,0,halal-possible; vegetarian,dairy; gluten
+Zapiekanka,زابيكانكا,European,zapiekanka,Tomato sauce,Mushrooms; Emmental; Spring onion,0,halal-possible; vegetarian,dairy; gluten
+Khachapuri adjaruli,خاتشابوري,European,khachapuri,Garlic olive oil,Mozzarella; Feta; Egg,0,halal-possible; vegetarian,dairy; egg; gluten
+Tuna and sweetcorn,تونا وذرة,European,new-york,Tomato sauce,Mozzarella; Tuna; Sweetcorn; Red onion,0,halal-possible,dairy; fish; gluten
+Spargel,هليون,European,flammkuchen,Creme fraiche,Asparagus; Turkey ham; Gruyere,0,halal-possible,dairy; gluten
+Full English,فطور إنكليزي,European,new-york,Tomato sauce,Cheddar; Egg; Beef bacon; Mushrooms; Hot dog slices,0,halal-possible,dairy; egg; gluten
+Manoushe zaatar,منقوشة زعتر,Arabic and Middle Eastern,manakish,Zaatar and olive oil,Sesame seeds,0,halal-possible; vegan,gluten; sesame
+Zaatar and vegetables,زعتر وخضار,Arabic and Middle Eastern,manakish,Zaatar and olive oil,Fresh tomato; Mint; Green olives,0,halal-possible; vegan,gluten; sesame
+Akkawi cheese manoushe,منقوشة جبنة عكاوي,Arabic and Middle Eastern,manakish,Garlic olive oil,Akkawi; Mozzarella; Nigella seeds,0,halal-possible; vegetarian,dairy; gluten
+"Cocktail: half zaatar, half cheese",كوكتيل زعتر وجبنة,Arabic and Middle Eastern,manakish,Zaatar and olive oil,Akkawi; Mozzarella,0,halal-possible; vegetarian,dairy; gluten; sesame
+Kishk manoushe,منقوشة كشك,Arabic and Middle Eastern,manakish,Kishk,Fresh tomato; Red onion; Sesame seeds; Walnuts,0,halal-possible; vegetarian,dairy; gluten; nuts; sesame
+Muhammara and cheese,محمرة وجبنة,Arabic and Middle Eastern,manakish,Muhammara,Akkawi; Walnuts; Pomegranate molasses,1,halal-possible; vegetarian,dairy; gluten; nuts
+"Labneh, olives and mint",لبنة وزيتون ونعنع,Arabic and Middle Eastern,manakish,Labneh base,Green olives; Mint; Fresh tomato,0,halal-possible; vegetarian,dairy; gluten
+Shanklish,شنكليش,Arabic and Middle Eastern,manakish,Garlic olive oil,Shanklish; Fresh tomato; Red onion; Aleppo pepper,1,halal-possible; vegetarian,dairy; gluten
+Kashkaval and turkey ham,قشقوان وحبش,Arabic and Middle Eastern,manakish,Tomato sauce,Kashkaval; Turkey ham,0,halal-possible,dairy; gluten
+"Halloumi, tomato and mint",حلوم وطماطم ونعنع,Arabic and Middle Eastern,manakish,Tomato sauce,Halloumi; Cherry tomato; Mint,0,halal-possible; vegetarian,dairy; gluten
+Sujuk and cheese,سجق وجبنة,Arabic and Middle Eastern,manakish,Tomato sauce,Mozzarella; Sujuk; Fresh tomato,2,halal-possible,dairy; gluten
+Sujuk and egg,سجق وبيض,Arabic and Middle Eastern,manakish,Tomato sauce,Akkawi; Sujuk; Egg,2,halal-possible,dairy; egg; gluten
+Makanek and pomegranate,مقانق ودبس رمان,Arabic and Middle Eastern,manakish,Pomegranate molasses,Mozzarella; Makanek; Pine nuts,1,halal-possible,dairy; gluten; nuts
+Awarma and egg,قاورما وبيض,Arabic and Middle Eastern,saj,Garlic olive oil,Awarma; Egg,0,halal-possible,egg; gluten
+Basterma and kashkaval,بسطرمة وقشقوان,Arabic and Middle Eastern,pide,Tomato sauce,Kashkaval; Basterma; Egg,1,halal-possible,dairy; egg; gluten
+Lahm bi ajin,لحم بعجين,Arabic and Middle Eastern,lahm-bi-ajin,Pomegranate molasses,Lahm bi ajin mince; Pine nuts; Lemon,1,halal-possible,gluten; nuts
+Armenian lahmajoun,لحم بعجين أرمني,Arabic and Middle Eastern,lahmacun,Tomato sauce,Minced lamb; Parsley; Aleppo pepper; Lemon,1,halal-possible,gluten
+Sfiha baalbakiye,صفيحة بعلبكية,Arabic and Middle Eastern,sfiha,Pomegranate molasses,Minced lamb; Pine nuts; Red onion,0,halal-possible,gluten; nuts
+Spinach fatayer,فطاير سبانخ,Arabic and Middle Eastern,fatayer,Garlic olive oil,Spinach; Sumac; Red onion; Pine nuts,0,halal-possible; vegan,gluten; nuts
+Shish taouk with toum,شيش طاووق وتوم,Arabic and Middle Eastern,gulf,Toum garlic sauce,Mozzarella; Shish taouk; Pickles,0,halal-possible,dairy; gluten
+Chicken shawarma,شاورما دجاج,Arabic and Middle Eastern,gulf,Toum garlic sauce,Mozzarella; Chicken shawarma; Pickles; French fries,0,halal-possible,dairy; gluten
+Beef shawarma tarator,شاورما لحمة وطراطور,Arabic and Middle Eastern,gulf,Tahini tarator,Mozzarella; Beef shawarma; Pickled turnip; Parsley; Sumac,0,halal-possible,dairy; gluten; sesame
+Kafta and tahini,كفتة وطحينة,Arabic and Middle Eastern,manakish,Tahini tarator,Kafta; Fresh tomato; Parsley; Pine nuts,0,halal-possible,gluten; nuts; sesame
+Musakhan,مسخن,Arabic and Middle Eastern,musakhan,Garlic olive oil,Grilled chicken; Caramelised onion; Sumac; Almonds,0,halal-possible,gluten; nuts
+Falafel and tarator,فلافل وطراطور,Arabic and Middle Eastern,manakish,Hummus base,Falafel; Pickled turnip; Fresh tomato; Tahini tarator,0,halal-possible; vegan,gluten; sesame
+Moussaka batinjan,مسقعة باذنجان,Arabic and Middle Eastern,manakish,Tomato sauce,Aubergine; Chickpeas; Roasted garlic,0,halal-possible; vegan,gluten
+Batata harra,بطاطا حرة,Arabic and Middle Eastern,manakish,Shatta,Mozzarella; Potato slices; Coriander; Roasted garlic,3,halal-possible; vegetarian,dairy; gluten
+Fattoush pizza,فتوش,Arabic and Middle Eastern,saj,Garlic olive oil,Baladi white cheese; Purslane; Cherry tomato; Sumac; Pomegranate molasses,0,halal-possible; vegetarian,dairy; gluten
+Egyptian mixed feteer,فطير مشكل,Arabic and Middle Eastern,feteer,Tomato sauce,Roumy; Mozzarella; Egyptian sausage; Basterma; Green pepper; Black olives,1,halal-possible,dairy; gluten
+Kiri and basterma feteer,فطير كيري وبسطرمة,Arabic and Middle Eastern,feteer,Garlic olive oil,Kiri cream cheese; Basterma; Mozzarella,0,halal-possible,dairy; gluten
+Hawawshi pizza,حواوشي,Arabic and Middle Eastern,hawawshi,Shatta,Ground beef; Green pepper; Red onion; Mozzarella,2,halal-possible,dairy; gluten
+Alexandrian liver,كبدة إسكندراني,Arabic and Middle Eastern,hawawshi,Tahini tarator,Beef liver; Green pepper; Fresh chili,2,halal-possible,gluten; sesame
+Saudi crispy chicken ranch,دجاج كرسبي رانش,Arabic and Middle Eastern,gulf,Ranch,Mozzarella; Crispy chicken; Jalapeño,1,halal-possible,dairy; egg; gluten
+Dynamite shrimp,ديناميت شرمب,Arabic and Middle Eastern,gulf,Kewpie mayonnaise,Mozzarella; Shrimp; Sweet chili; Spring onion,2,halal-possible,dairy; egg; gluten; shellfish
+Kabsa chicken,كبسة دجاج,Arabic and Middle Eastern,gulf,Tomato sauce,Mozzarella; Grilled chicken; Seven spice; Almonds,1,halal-possible,dairy; gluten; nuts
+Mandi lamb,مندي لحم,Arabic and Middle Eastern,yemeni,Tomato sauce,Mozzarella; Boiled lamb; Crispy onion; Shatta,1,halal-possible,dairy; gluten
+Iraqi kebab and amba,كباب عراقي وعمبة,Arabic and Middle Eastern,iraqi,Amba,Minced lamb; Red onion; Parsley,1,halal-possible,gluten
+Tunisian harissa tuna,تونسية تونا وهريسة,Arabic and Middle Eastern,maghreb,Harissa,Mozzarella; Tuna; Egg; Black olives,3,halal-possible,dairy; egg; fish; gluten
+Algerian carré,كاري جزائرية,Arabic and Middle Eastern,maghreb,Tomato sauce,Emmental; Black olives; Anchovies,0,halal-possible,dairy; fish; gluten
+Moroccan merguez,مرقاز مغربي,Arabic and Middle Eastern,maghreb,Harissa,Mozzarella; Merguez; Roasted red pepper; Egg,3,halal-possible,dairy; egg; gluten
+Moroccan kefta tagine,طاجين كفتة,Arabic and Middle Eastern,maghreb,Tomato sauce,Kafta; Egg; Coriander,1,halal-possible,egg; gluten
+Turkish pide kıymalı,بيده باللحم,Arabic and Middle Eastern,pide,Tomato sauce,Minced lamb; Green pepper; Kashkaval,1,halal-possible,dairy; gluten
+Persian special,إيرانية,Arabic and Middle Eastern,persian,Tomato sauce,Mozzarella; Ground beef; Hot dog slices; Green pepper; Mushrooms,0,halal-possible,dairy; gluten
+Levantine breakfast,ترويقة لبنانية,Arabic and Middle Eastern,saj,Labneh base,Egg; Zaatar; Fresh tomato; Green olives; Mint,0,halal-possible; vegetarian,dairy; egg; gluten; sesame
+Akkoub and labneh,عكوب ولبنة,Arabic and Middle Eastern,saj,Labneh base,Akkoub; Roasted garlic; Pine nuts,0,halal-possible; vegetarian,dairy; gluten; nuts
+Chicken tikka,دجاج تكا,Asian and Pacific,indian,Tikka masala,Mozzarella; Chicken tikka; Red onion; Coriander,2,halal-possible,dairy; gluten
+Butter chicken,دجاج بالزبدة,Asian and Pacific,naanza,Butter chicken sauce,Mozzarella; Chicken tikka; Coriander,1,halal-possible,dairy; gluten
+Tandoori paneer,بانير تندوري,Asian and Pacific,naanza,Tikka masala,Paneer; Green pepper; Red onion; Mint,2,halal-possible; vegetarian,dairy; gluten
+Biryani,برياني,Asian and Pacific,indian,Biryani masala,Mozzarella; Grilled chicken; Crispy onion; Mint,2,halal-possible,dairy; gluten
+Teriyaki chicken mayo,ترياكي ومايونيز,Asian and Pacific,japanese,Teriyaki,Mozzarella; Grilled chicken; Kewpie mayonnaise; Seaweed; Sweetcorn,0,halal-possible,dairy; egg; gluten; soy
+Mayo corn,مايونيز وذرة,Asian and Pacific,japanese,Kewpie mayonnaise,Mozzarella; Sweetcorn,0,halal-possible; vegetarian,dairy; egg; gluten
+Okonomiyaki,أوكونومياكي,Asian and Pacific,okonomiyaki,Okonomi sauce,Shrimp; Kewpie mayonnaise; Bonito flakes; Spring onion,0,halal-possible,egg; fish; gluten; shellfish; soy
+Unagi,أنقليس,Asian and Pacific,japanese,Teriyaki,Mozzarella; Eel; Seaweed; Sesame seeds,0,halal-possible,dairy; fish; gluten; sesame; soy
+Bulgogi,بولغوغي,Asian and Pacific,korean,Gochujang,Mozzarella; Bulgogi; Spring onion; Sesame seeds,1,halal-possible,dairy; gluten; sesame; soy
+Sweet potato gold,بطاطا حلوة,Asian and Pacific,korean,White cream sauce,Mozzarella; Sweet potato; Turkey ham; Sweetcorn,0,halal-possible,dairy; gluten
+Kimchi,كيمتشي,Asian and Pacific,korean,Gochujang,Mozzarella; Kimchi; Beef bacon,3,halal-possible,dairy; fish; gluten; soy
+Peking duck,بط بكين,Asian and Pacific,scallion,Hoisin,Mozzarella; Roast duck; Spring onion,0,halal-possible,dairy; gluten; soy
+Thai satay chicken,دجاج ساتيه,Asian and Pacific,california,Peanut satay,Mozzarella; Grilled chicken; Peanuts; Coriander,1,halal-possible,dairy; gluten; peanut; soy
+Bánh tráng nướng,رقائق أرز فيتنامية,Asian and Pacific,banh-trang,Sweet chili,Egg; Shrimp; Spring onion,1,halal-possible,egg; gluten; shellfish
+Aussie,أسترالية,Asian and Pacific,australian,Barbecue,Mozzarella; Egg; Beef bacon,0,halal-possible,dairy; egg; gluten; mustard
+Garlic prawn,قريدس بالثوم,Asian and Pacific,australian,White cream sauce,Mozzarella; Garlic shrimp; Parsley,0,halal-possible,dairy; gluten; shellfish
+Nutella and strawberry,نوتيلا وفراولة,Sweet,dessert,Chocolate hazelnut spread,Strawberry; Icing sugar,0,halal-possible; vegetarian,dairy; gluten; nuts
+"Nutella, banana and hazelnut",نوتيلا وموز,Sweet,dessert,Chocolate hazelnut spread,Banana; Almonds,0,halal-possible; vegetarian,dairy; gluten; nuts
+Dubai chocolate kunafa,شوكولا دبي وكنافة,Sweet,dessert,Pistachio cream,Dubai kunafa pistachio; Nutella drizzle,0,halal-possible; vegetarian,dairy; gluten; nuts; sesame
+Kunafa pizza,كنافة,Sweet,dessert,Honey,Nabulsi; Kunafa threads; Ashta cream; Pistachio,0,halal-possible; vegetarian,dairy; gluten; nuts
+"Ashta, honey and pistachio",قشطة وعسل وفستق,Sweet,dessert,Honey,Ashta cream; Banana; Pistachio; Rose petals,0,halal-possible; vegetarian,dairy; gluten; nuts
+Halva and tahini,حلاوة وطحينة,Sweet,dessert,Tahini tarator,Halva; Dates; Sesame seeds,0,halal-possible; vegan,gluten; nuts; sesame
+Sweet feteer,فطير بالسكر والقشطة,Sweet,feteer,Honey,Ashta cream; Icing sugar,0,halal-possible; vegetarian,dairy; gluten
+Lotus,لوتس,Sweet,dessert,Lotus biscuit spread,Lotus crumbs; Mascarpone,0,halal-possible; vegetarian,dairy; gluten; soy
+S'mores,سمورز,Sweet,dessert,Chocolate hazelnut spread,Marshmallow; Lotus crumbs,0,religious-review,dairy; gluten; nuts; soy
+Apple crumble,تفاح وقرفة,Sweet,dessert,Caramel,Apple; Cinnamon sugar; Vanilla ice cream,0,halal-possible; vegetarian,dairy; gluten
+Brigadeiro,بريغاديرو,Sweet,brazilian,Chocolate hazelnut spread,Condensed milk; Strawberry,0,halal-possible; vegetarian,dairy; gluten; nuts
+Dates and mascarpone,تمر وماسكاربوني,Sweet,dessert,Caramel,Mascarpone; Dates; Walnuts,0,halal-possible; vegetarian,dairy; gluten; nuts
+"Black squid ink, caviar and 24k gold",حبر وكافيار وذهب,Craziest,,Squid ink sauce,Blue cheese; Truffle; Caviar; Edible gold,,halal-possible,dairy; fish; gluten; shellfish
+Reindeer,لحم الرنة,Craziest,,Creme fraiche,Reindeer; Porcini; Lingonberry,,halal-possible,dairy; gluten
+Banana curry with peanuts,موز وكاري وفول سوداني,Craziest,,Curry sauce,Banana; Turkey ham; Peanuts; Mozzarella,,halal-possible,dairy; gluten; peanut
+Kiwi,كيوي,Craziest,,Tomato sauce,Kiwi; Mozzarella; Turkey ham,,halal-possible,dairy; gluten
+Durian,دوريان,Craziest,,White cream sauce,Durian; Mozzarella,,halal-possible; vegetarian,dairy; gluten
+Crocodile curry,تمساح بالكاري,Craziest,,Curry sauce,Crocodile; Mozzarella; Coriander,,religious-review,dairy; gluten
+Peppered kangaroo,كنغر بالفلفل,Craziest,,Tomato sauce,Kangaroo; Roasted red pepper; Mozzarella,,halal-possible,dairy; gluten
+Haggis,هاغيس,Craziest,,Tomato sauce,Haggis; Cheddar,,halal-possible,dairy; gluten
+Snails and garlic butter,حلزون بالثوم,Craziest,,Garlic olive oil,Escargot; Parsley; Emmental,,religious-review,dairy; gluten
+Crickets,صراصير,Craziest,,Salsa roja,Crickets; Avocado; Oaxaca,,religious-review,dairy; gluten
+Crown crust of mini burgers,تاج البرغر,Craziest,,Tomato sauce,Mini burgers; Cheddar; Fresh tomato,,halal-possible,dairy; gluten; sesame
+Chicken nugget crown,تاج الناغتس,Craziest,,Ranch,Crispy chicken; Mozzarella,,halal-possible,dairy; egg; gluten
+Hundreds of cheeses,مئات الأجبان,Craziest,,Creme fraiche,Mozzarella; Brie; Camembert; Gruyere; Reblochon; Goat cheese; Blue cheese,,halal-possible; vegetarian,dairy; gluten
+Calskrove: burger and fries inside a calzone,كالسكروفه,Craziest,,Tomato sauce,Mini burgers; French fries; Mozzarella,,halal-possible,dairy; gluten; sesame
+Spaghetti on pizza,معكرونة على بيتزا,Craziest,,Tomato sauce,Spaghetti; Mozzarella; Pineapple,,halal-possible; vegetarian,dairy; gluten
+Stroganoff and fries,ستروغانوف وبطاطا,Craziest,,White cream sauce,Steak strips; Mushrooms; French fries; Mozzarella,,halal-possible,dairy; gluten
+Green pea,بازلا,Craziest,,Tomato sauce,Green peas; Mozzarella; Egg,,halal-possible; vegetarian,dairy; egg; gluten
+Dubai chocolate,شوكولا دبي,Craziest,,Pistachio cream,Dubai kunafa pistachio,,halal-possible; vegetarian,dairy; gluten; nuts; sesame
+Tuna and banana,تونا وموز,Craziest,,Tomato sauce,Tuna; Banana; Mozzarella,,halal-possible,dairy; fish; gluten
+Mochi crust,عجينة موتشي,Craziest,,Kewpie mayonnaise,Sweetcorn; Mozzarella; Seaweed,,halal-possible; vegetarian,dairy; egg; gluten
+Shrimp cookie crust with blueberries,قريدس وعجينة كوكيز,Craziest,,Tomato sauce,Shrimp; Sweetcorn; Mozzarella,,halal-possible,dairy; gluten; shellfish
+"Fried chicken base, no dough",قاعدة دجاج بلا عجين,Craziest,,Tomato sauce,Beef pepperoni; Mozzarella,,halal-possible,dairy
+Volcano with molten cheese crater,بركان الجبنة,Craziest,,Spicy arrabbiata,Cheddar; Jalapeño; Sujuk,,halal-possible,dairy; gluten
+Pizza cone,كوز بيتزا,Craziest,,Tomato sauce,Mozzarella; Beef pepperoni,,halal-possible,dairy; gluten
+"Pizza cake, five layers",كيكة بيتزا,Craziest,,Tomato sauce,Mozzarella; Beef pepperoni; Mushrooms,,halal-possible,dairy; gluten
+"Half savoury, half dessert",نصف مالح نصف حلو,Craziest,,Tomato sauce,Mozzarella; Fresh basil; Strawberry,,halal-possible; vegetarian,dairy; gluten
+Kibbeh-crown sfiha,تاج الكبة,Craziest,,Pomegranate molasses,Minced lamb; Pine nuts; Akkawi,,halal-possible,dairy; gluten; nuts
+Mansaf,منسف,Craziest,,Shakriyeh yogurt sauce,Boiled lamb; Almonds; Parsley,,halal-possible,dairy; gluten; nuts
+Fatteh,فتة,Craziest,,Tahini tarator,Chickpeas; Labneh balls; Pine nuts; Crushed chips,,halal-possible; vegetarian,dairy; gluten; nuts; sesame
+Knefeh bil jibn in a sesame crust,كنافة بجبن بالكعك,Craziest,,Honey,Nabulsi; Kunafa threads; Pistachio,,halal-possible; vegetarian,dairy; gluten; nuts
+Purple beetroot and shanklish,شمندر وشنكليش,Craziest,,Beetroot sauce,Shanklish; Walnuts; Mint,,halal-possible; vegetarian,dairy; gluten; nuts
+Flaming Hot chips,تشيبس حار,Craziest,,Buffalo hot sauce,Crushed chips; Jalapeño; Mozzarella,,halal-possible; vegetarian,dairy; gluten
+"Watermelon and halloumi, no dough",بطيخ وحلوم بلا عجين,Craziest,,Balsamic glaze,Watermelon; Halloumi; Mint,,halal-possible; vegetarian,dairy
+Sour gummy candy,سكاكر,Craziest,,Condensed milk,Gummy candy; Mascarpone,,religious-review,dairy; gluten

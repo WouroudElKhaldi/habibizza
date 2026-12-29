@@ -1,0 +1,8359 @@
+{
+ "schemaVersion": 1,
+ "styles": [
+  {
+   "key": "neapolitan",
+   "name": "Neapolitan",
+   "origin": "Italy, Naples",
+   "description": "Round, soft centre, tall charred rim, about 90 s at 450 °C"
+  },
+  {
+   "key": "romana-tonda",
+   "name": "Roman round (scrocchiarella)",
+   "origin": "Italy, Rome",
+   "description": "Very thin, crisp to the rim"
+  },
+  {
+   "key": "al-taglio",
+   "name": "Pizza al taglio / in teglia",
+   "origin": "Italy, Rome",
+   "description": "Rectangular, airy, sold by the cut"
+  },
+  {
+   "key": "pinsa",
+   "name": "Pinsa romana",
+   "origin": "Italy, Rome",
+   "description": "Oval, wheat-rice-soy dough, very light"
+  },
+  {
+   "key": "sfincione",
+   "name": "Sfincione (Sicilian)",
+   "origin": "Italy, Palermo",
+   "description": "Thick, spongy, breadcrumbs on top"
+  },
+  {
+   "key": "padellino",
+   "name": "Padellino (Turin pan)",
+   "origin": "Italy, Turin",
+   "description": "Small, tall pan pizza"
+  },
+  {
+   "key": "fritta",
+   "name": "Pizza fritta / montanara",
+   "origin": "Italy, Naples",
+   "description": "Fried dough"
+  },
+  {
+   "key": "calzone",
+   "name": "Calzone / panzerotto",
+   "origin": "Italy, south",
+   "description": "Folded and sealed"
+  },
+  {
+   "key": "focaccia",
+   "name": "Focaccia and pizza bianca",
+   "origin": "Italy, Liguria and Rome",
+   "description": "Oil bread, light topping"
+  },
+  {
+   "key": "pizza-metro",
+   "name": "Pizza al metro",
+   "origin": "Italy, Sorrento",
+   "description": "Sold by the metre"
+  },
+  {
+   "key": "new-york",
+   "name": "New York",
+   "origin": "USA",
+   "description": "Large, foldable slice"
+  },
+  {
+   "key": "detroit",
+   "name": "Detroit",
+   "origin": "USA",
+   "description": "Rectangular, crisp cheese edge, sauce on top"
+  },
+  {
+   "key": "chicago-deep",
+   "name": "Chicago deep dish",
+   "origin": "USA",
+   "description": "Pie-like, sauce on top"
+  },
+  {
+   "key": "chicago-stuffed",
+   "name": "Chicago stuffed",
+   "origin": "USA",
+   "description": "Second dough layer"
+  },
+  {
+   "key": "chicago-tavern",
+   "name": "Chicago tavern",
+   "origin": "USA",
+   "description": "Cracker thin, square cut"
+  },
+  {
+   "key": "new-haven",
+   "name": "New Haven apizza",
+   "origin": "USA",
+   "description": "Oblong, charred"
+  },
+  {
+   "key": "st-louis",
+   "name": "St. Louis",
+   "origin": "USA",
+   "description": "Cracker crust, Provel"
+  },
+  {
+   "key": "california",
+   "name": "California",
+   "origin": "USA",
+   "description": "Gourmet toppings"
+  },
+  {
+   "key": "grandma",
+   "name": "Grandma pie",
+   "origin": "USA",
+   "description": "Thin square pan"
+  },
+  {
+   "key": "greek-pan",
+   "name": "New England Greek",
+   "origin": "USA",
+   "description": "Oiled round pan"
+  },
+  {
+   "key": "quad-cities",
+   "name": "Quad Cities",
+   "origin": "USA",
+   "description": "Malt dough, cut in strips"
+  },
+  {
+   "key": "ohio-valley",
+   "name": "Ohio Valley",
+   "origin": "USA",
+   "description": "Cold cheese added after baking"
+  },
+  {
+   "key": "colorado",
+   "name": "Colorado mountain pie",
+   "origin": "USA",
+   "description": "Rolled edge, served with honey"
+  },
+  {
+   "key": "trenton",
+   "name": "Trenton tomato pie",
+   "origin": "USA",
+   "description": "Cheese first, tomato on top"
+  },
+  {
+   "key": "altoona",
+   "name": "Altoona",
+   "origin": "USA",
+   "description": "Pan pizza with sliced cheese"
+  },
+  {
+   "key": "windsor",
+   "name": "Windsor",
+   "origin": "Canada",
+   "description": "Canned mushrooms, shredded pepperoni"
+  },
+  {
+   "key": "mexican",
+   "name": "Mexican-style and tlayuda",
+   "origin": "Mexico",
+   "description": "Beans or salsa base; tlayuda is a large crisp tortilla"
+  },
+  {
+   "key": "fugazza",
+   "name": "Fugazza and fugazzeta",
+   "origin": "Argentina",
+   "description": "Thick, sweet onion, no tomato"
+  },
+  {
+   "key": "al-molde",
+   "name": "Argentine al molde",
+   "origin": "Argentina",
+   "description": "Thick pan, a lot of cheese"
+  },
+  {
+   "key": "parrilla",
+   "name": "Pizza a la parrilla",
+   "origin": "Argentina and Uruguay",
+   "description": "Grilled"
+  },
+  {
+   "key": "brazilian",
+   "name": "Brazilian rodizio",
+   "origin": "Brazil",
+   "description": "Endless toppings, sweet pizzas"
+  },
+  {
+   "key": "flammkuchen",
+   "name": "Flammkuchen / tarte flambée",
+   "origin": "France and Germany",
+   "description": "Very thin, crème fraîche, onion"
+  },
+  {
+   "key": "pissaladiere",
+   "name": "Pissaladière",
+   "origin": "France, Nice",
+   "description": "Onion, anchovy, olive"
+  },
+  {
+   "key": "coca",
+   "name": "Coca",
+   "origin": "Spain",
+   "description": "Oval flatbread, sweet or savoury"
+  },
+  {
+   "key": "swedish",
+   "name": "Swedish pizza",
+   "origin": "Sweden",
+   "description": "Kebab, curry-banana, cabbage salad"
+  },
+  {
+   "key": "langos",
+   "name": "Lángos",
+   "origin": "Hungary",
+   "description": "Fried, soured cream, cheese"
+  },
+  {
+   "key": "zapiekanka",
+   "name": "Zapiekanka",
+   "origin": "Poland",
+   "description": "Open baguette"
+  },
+  {
+   "key": "khachapuri",
+   "name": "Khachapuri",
+   "origin": "Georgia",
+   "description": "Cheese boat with egg"
+  },
+  {
+   "key": "manakish",
+   "name": "Manakish",
+   "origin": "Lebanon and the Levant",
+   "description": "Flatbread, zaatar, cheese or meat"
+  },
+  {
+   "key": "lahm-bi-ajin",
+   "name": "Lahm bi ajin",
+   "origin": "Lebanon and Syria",
+   "description": "Thin spiced minced meat"
+  },
+  {
+   "key": "sfiha",
+   "name": "Sfiha baalbakiye",
+   "origin": "Lebanon, Baalbek",
+   "description": "Small open meat pies"
+  },
+  {
+   "key": "saj",
+   "name": "Saj",
+   "origin": "Lebanon",
+   "description": "Paper-thin on a dome griddle"
+  },
+  {
+   "key": "fatayer",
+   "name": "Fatayer",
+   "origin": "Levant",
+   "description": "Closed triangles or boats"
+  },
+  {
+   "key": "feteer",
+   "name": "Feteer meshaltet",
+   "origin": "Egypt",
+   "description": "Buttery layers, savoury or sweet"
+  },
+  {
+   "key": "hawawshi",
+   "name": "Hawawshi",
+   "origin": "Egypt",
+   "description": "Spiced meat baked inside bread"
+  },
+  {
+   "key": "musakhan",
+   "name": "Musakhan",
+   "origin": "Palestine",
+   "description": "Taboon bread, sumac chicken, onion"
+  },
+  {
+   "key": "gulf",
+   "name": "Gulf style",
+   "origin": "Saudi Arabia, UAE, Kuwait",
+   "description": "Stuffed edges, ranch, crispy chicken"
+  },
+  {
+   "key": "iraqi",
+   "name": "Iraqi khubz pizza",
+   "origin": "Iraq",
+   "description": "Laffa or samoon base"
+  },
+  {
+   "key": "yemeni",
+   "name": "Yemeni",
+   "origin": "Yemen",
+   "description": "Malooga or mutabbaq-style layers"
+  },
+  {
+   "key": "maghreb",
+   "name": "Maghreb carré and mhadjeb",
+   "origin": "Algeria, Tunisia, Morocco",
+   "description": "Square street pizza, harissa, tuna"
+  },
+  {
+   "key": "lahmacun",
+   "name": "Lahmacun",
+   "origin": "Türkiye and Armenia",
+   "description": "Thin, minced meat, lemon"
+  },
+  {
+   "key": "pide",
+   "name": "Pide",
+   "origin": "Türkiye",
+   "description": "Boat shape"
+  },
+  {
+   "key": "persian",
+   "name": "Persian pizza",
+   "origin": "Iran",
+   "description": "Thick, heavy cheese, ketchup"
+  },
+  {
+   "key": "indian",
+   "name": "Indian style",
+   "origin": "India",
+   "description": "Tikka, paneer, masala"
+  },
+  {
+   "key": "naanza",
+   "name": "Naan pizza",
+   "origin": "Pakistan and India",
+   "description": "Naan base"
+  },
+  {
+   "key": "japanese",
+   "name": "Japanese",
+   "origin": "Japan",
+   "description": "Mayo, corn, seafood"
+  },
+  {
+   "key": "okonomiyaki",
+   "name": "Okonomiyaki pizza",
+   "origin": "Japan",
+   "description": "Savoury pancake base"
+  },
+  {
+   "key": "korean",
+   "name": "Korean",
+   "origin": "South Korea",
+   "description": "Sweet potato, bulgogi"
+  },
+  {
+   "key": "scallion",
+   "name": "Chinese scallion pie (cong you bing)",
+   "origin": "China",
+   "description": "Layered scallion flatbread"
+  },
+  {
+   "key": "filipino",
+   "name": "Filipino",
+   "origin": "Philippines",
+   "description": "Sweet sauce, hot dog, longganisa"
+  },
+  {
+   "key": "banh-trang",
+   "name": "Bánh tráng nướng",
+   "origin": "Vietnam",
+   "description": "Grilled rice paper"
+  },
+  {
+   "key": "australian",
+   "name": "Australian",
+   "origin": "Australia",
+   "description": "Egg and bacon, game meats"
+  },
+  {
+   "key": "dessert",
+   "name": "Dessert pizza",
+   "origin": "Everywhere",
+   "description": "Sweet base"
+  }
+ ],
+ "ingredients": [
+  {
+   "key": "classic-hand-tossed",
+   "name": "Classic hand-tossed",
+   "nameAr": "عجينة كلاسيك",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "thin-and-crispy",
+   "name": "Thin and crispy",
+   "nameAr": "رقيقة ومقرمشة",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "neapolitan-soft",
+   "name": "Neapolitan soft",
+   "nameAr": "نابولي طرية",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "thick-pan",
+   "name": "Thick pan",
+   "nameAr": "عجينة سميكة",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "cracker-thin",
+   "name": "Cracker thin",
+   "nameAr": "رقيقة جدًا",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "sourdough",
+   "name": "Sourdough",
+   "nameAr": "عجينة مخمرة طبيعيًا",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "whole-wheat",
+   "name": "Whole wheat",
+   "nameAr": "قمح كامل",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "saj-bread",
+   "name": "Saj bread",
+   "nameAr": "خبز صاج",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "manakish-dough",
+   "name": "Manakish dough",
+   "nameAr": "عجينة مناقيش",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "fatayer-dough",
+   "name": "Fatayer dough",
+   "nameAr": "عجينة فطاير",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "feteer-layers",
+   "name": "Feteer layers",
+   "nameAr": "فطير مشلتت",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "pide-boat-dough",
+   "name": "Pide boat dough",
+   "nameAr": "عجينة بيده",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "puff-pastry",
+   "name": "Puff pastry",
+   "nameAr": "عجينة مورقة",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "gluten-free",
+   "name": "Gluten-free",
+   "nameAr": "بدون غلوتين",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "cauliflower",
+   "name": "Cauliflower",
+   "nameAr": "قاعدة قرنبيط",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "egg"
+   ]
+  },
+  {
+   "key": "chicken-crust",
+   "name": "Chicken crust",
+   "nameAr": "قاعدة دجاج",
+   "kind": "crust",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg"
+   ]
+  },
+  {
+   "key": "potato-rosti",
+   "name": "Potato rosti",
+   "nameAr": "قاعدة بطاطا",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "mochi-rice-dough",
+   "name": "Mochi rice dough",
+   "nameAr": "عجينة موتشي",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "charcoal-black-dough",
+   "name": "Charcoal black dough",
+   "nameAr": "عجينة سوداء بالفحم",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "squid-ink-dough",
+   "name": "Squid ink dough",
+   "nameAr": "عجينة بحبر الحبار",
+   "kind": "crust",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "shellfish"
+   ]
+  },
+  {
+   "key": "beetroot-pink-dough",
+   "name": "Beetroot pink dough",
+   "nameAr": "عجينة وردية بالشمندر",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "turmeric-golden-dough",
+   "name": "Turmeric golden dough",
+   "nameAr": "عجينة ذهبية بالكركم",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "zaatar-crust",
+   "name": "Zaatar crust",
+   "nameAr": "عجينة بالزعتر",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "key": "cookie-base",
+   "name": "Cookie base",
+   "nameAr": "قاعدة كوكيز",
+   "kind": "crust",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "key": "plain-edge",
+   "name": "Plain edge",
+   "nameAr": "حواف عادية",
+   "kind": "edge",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "mozzarella-stuffed-edge",
+   "name": "Mozzarella stuffed edge",
+   "nameAr": "حواف محشوة موزاريلا",
+   "kind": "edge",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "cheddar-stuffed-edge",
+   "name": "Cheddar stuffed edge",
+   "nameAr": "حواف محشوة شيدر",
+   "kind": "edge",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "kiri-cream-cheese-edge",
+   "name": "Kiri cream cheese edge",
+   "nameAr": "حواف كيري",
+   "kind": "edge",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "labneh-stuffed-edge",
+   "name": "Labneh stuffed edge",
+   "nameAr": "حواف لبنة",
+   "kind": "edge",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "halloumi-stuffed-edge",
+   "name": "Halloumi stuffed edge",
+   "nameAr": "حواف حلوم",
+   "kind": "edge",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "hot-dog-edge",
+   "name": "Hot dog edge",
+   "nameAr": "حواف هوت دوغ",
+   "kind": "edge",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "sujuk-stuffed-edge",
+   "name": "Sujuk stuffed edge",
+   "nameAr": "حواف سجق",
+   "kind": "edge",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "kibbeh-bites-edge",
+   "name": "Kibbeh bites edge",
+   "nameAr": "حواف كبة",
+   "kind": "edge",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "key": "mini-burger-crown-edge",
+   "name": "Mini burger crown edge",
+   "nameAr": "حواف تاج البرغر",
+   "kind": "edge",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "key": "chicken-nugget-crown-edge",
+   "name": "Chicken nugget crown edge",
+   "nameAr": "حواف ناغتس دجاج",
+   "kind": "edge",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "garlic-butter-knots-edge",
+   "name": "Garlic butter knots edge",
+   "nameAr": "حواف عقد الثوم والزبدة",
+   "kind": "edge",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "sesame-edge",
+   "name": "Sesame edge",
+   "nameAr": "حواف سمسم",
+   "kind": "edge",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "key": "chocolate-hazelnut-edge",
+   "name": "Chocolate hazelnut edge",
+   "nameAr": "حواف شوكولا بندق",
+   "kind": "edge",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "key": "parmesan-crisp-edge",
+   "name": "Parmesan crisp edge",
+   "nameAr": "حواف بارميزان مقرمشة",
+   "kind": "edge",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "tomato-sauce",
+   "name": "Tomato sauce",
+   "nameAr": "صلصة طماطم",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "san-marzano-crushed",
+   "name": "San Marzano crushed",
+   "nameAr": "طماطم سان مارزانو",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "spicy-arrabbiata",
+   "name": "Spicy arrabbiata",
+   "nameAr": "أرابياتا حارة",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "garlic-olive-oil",
+   "name": "Garlic olive oil",
+   "nameAr": "زيت زيتون وثوم",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "white-cream-sauce",
+   "name": "White cream sauce",
+   "nameAr": "صلصة بيضاء",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "alfredo",
+   "name": "Alfredo",
+   "nameAr": "ألفريدو",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "basil-pesto",
+   "name": "Basil pesto",
+   "nameAr": "بيستو ريحان",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "key": "sun-dried-tomato-pesto",
+   "name": "Sun-dried tomato pesto",
+   "nameAr": "بيستو طماطم مجففة",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "key": "truffle-cream",
+   "name": "Truffle cream",
+   "nameAr": "كريمة الكمأة",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "barbecue",
+   "name": "Barbecue",
+   "nameAr": "باربكيو",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "mustard"
+   ]
+  },
+  {
+   "key": "buffalo-hot-sauce",
+   "name": "Buffalo hot sauce",
+   "nameAr": "بافلو حار",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "ranch",
+   "name": "Ranch",
+   "nameAr": "رانش",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "egg"
+   ]
+  },
+  {
+   "key": "vodka-sauce",
+   "name": "Vodka sauce",
+   "nameAr": "صلصة الفودكا",
+   "kind": "sauce",
+   "tags": [
+    "contains-alcohol",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "toum-garlic-sauce",
+   "name": "Toum garlic sauce",
+   "nameAr": "توم",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "tahini-tarator",
+   "name": "Tahini tarator",
+   "nameAr": "طراطور طحينة",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "sesame"
+   ]
+  },
+  {
+   "key": "labneh-base",
+   "name": "Labneh base",
+   "nameAr": "لبنة",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "muhammara",
+   "name": "Muhammara",
+   "nameAr": "محمرة",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "key": "hummus-base",
+   "name": "Hummus base",
+   "nameAr": "حمص",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "sesame"
+   ]
+  },
+  {
+   "key": "pomegranate-molasses",
+   "name": "Pomegranate molasses",
+   "nameAr": "دبس الرمان",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "zaatar-and-olive-oil",
+   "name": "Zaatar and olive oil",
+   "nameAr": "زعتر وزيت",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "sesame"
+   ]
+  },
+  {
+   "key": "shatta",
+   "name": "Shatta",
+   "nameAr": "شطة",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "harissa",
+   "name": "Harissa",
+   "nameAr": "هريسة",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "shakriyeh-yogurt-sauce",
+   "name": "Shakriyeh yogurt sauce",
+   "nameAr": "لبن مطبوخ",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "biryani-masala",
+   "name": "Biryani masala",
+   "nameAr": "بهارات برياني",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "tikka-masala",
+   "name": "Tikka masala",
+   "nameAr": "تكا ماسالا",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "butter-chicken-sauce",
+   "name": "Butter chicken sauce",
+   "nameAr": "صلصة الدجاج بالزبدة",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "curry-sauce",
+   "name": "Curry sauce",
+   "nameAr": "كاري",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "amba",
+   "name": "Amba",
+   "nameAr": "عمبة",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "kishk",
+   "name": "Kishk",
+   "nameAr": "كشك",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "refried-beans",
+   "name": "Refried beans",
+   "nameAr": "فاصوليا مهروسة",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "salsa-roja",
+   "name": "Salsa roja",
+   "nameAr": "صلصة حمراء مكسيكية",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "salsa-verde",
+   "name": "Salsa verde",
+   "nameAr": "صلصة خضراء مكسيكية",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "mole",
+   "name": "Mole",
+   "nameAr": "موليه",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "nuts"
+   ]
+  },
+  {
+   "key": "guacamole",
+   "name": "Guacamole",
+   "nameAr": "غواكامولي",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "chipotle-cream",
+   "name": "Chipotle cream",
+   "nameAr": "كريمة تشيبوتلي",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "chimichurri",
+   "name": "Chimichurri",
+   "nameAr": "تشيميتشوري",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "peri-peri",
+   "name": "Peri peri",
+   "nameAr": "بيري بيري",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "teriyaki",
+   "name": "Teriyaki",
+   "nameAr": "ترياكي",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "key": "okonomi-sauce",
+   "name": "Okonomi sauce",
+   "nameAr": "أوكونومي",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "key": "kewpie-mayonnaise",
+   "name": "Kewpie mayonnaise",
+   "nameAr": "مايونيز ياباني",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "egg"
+   ]
+  },
+  {
+   "key": "gochujang",
+   "name": "Gochujang",
+   "nameAr": "غوتشوجانغ",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "key": "peanut-satay",
+   "name": "Peanut satay",
+   "nameAr": "صلصة الفول السوداني",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "peanut",
+    "soy"
+   ]
+  },
+  {
+   "key": "hoisin",
+   "name": "Hoisin",
+   "nameAr": "هويسين",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "key": "sweet-chili",
+   "name": "Sweet chili",
+   "nameAr": "سويت تشيلي",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "squid-ink-sauce",
+   "name": "Squid ink sauce",
+   "nameAr": "صلصة حبر الحبار",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "shellfish"
+   ]
+  },
+  {
+   "key": "creme-fraiche",
+   "name": "Creme fraiche",
+   "nameAr": "كريم فريش",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "honey-mustard",
+   "name": "Honey mustard",
+   "nameAr": "عسل وخردل",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "mustard"
+   ]
+  },
+  {
+   "key": "hot-honey",
+   "name": "Hot honey",
+   "nameAr": "عسل حار",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "balsamic-glaze",
+   "name": "Balsamic glaze",
+   "nameAr": "دبس البلسميك",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "beetroot-sauce",
+   "name": "Beetroot sauce",
+   "nameAr": "صلصة الشمندر",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pumpkin-cream",
+   "name": "Pumpkin cream",
+   "nameAr": "كريمة القرع",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "chocolate-hazelnut-spread",
+   "name": "Chocolate hazelnut spread",
+   "nameAr": "شوكولا بندق",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "key": "pistachio-cream",
+   "name": "Pistachio cream",
+   "nameAr": "كريمة الفستق",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "key": "lotus-biscuit-spread",
+   "name": "Lotus biscuit spread",
+   "nameAr": "كريمة اللوتس",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "key": "caramel",
+   "name": "Caramel",
+   "nameAr": "كراميل",
+   "kind": "sauce",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "mozzarella",
+   "name": "Mozzarella",
+   "nameAr": "موزاريلا",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "fior-di-latte",
+   "name": "Fior di latte",
+   "nameAr": "فيور دي لاتيه",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "buffalo-mozzarella",
+   "name": "Buffalo mozzarella",
+   "nameAr": "موزاريلا جاموس",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "burrata",
+   "name": "Burrata",
+   "nameAr": "بوراتا",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "provolone",
+   "name": "Provolone",
+   "nameAr": "بروفولوني",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "provola-affumicata",
+   "name": "Provola affumicata",
+   "nameAr": "بروفولا مدخنة",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "parmesan",
+   "name": "Parmesan",
+   "nameAr": "بارميزان",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pecorino",
+   "name": "Pecorino",
+   "nameAr": "بيكورينو",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "gorgonzola",
+   "name": "Gorgonzola",
+   "nameAr": "غورغونزولا",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "ricotta",
+   "name": "Ricotta",
+   "nameAr": "ريكوتا",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "mascarpone",
+   "name": "Mascarpone",
+   "nameAr": "ماسكاربوني",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "fontina",
+   "name": "Fontina",
+   "nameAr": "فونتينا",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "cheddar",
+   "name": "Cheddar",
+   "nameAr": "شيدر",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "goat-cheese",
+   "name": "Goat cheese",
+   "nameAr": "جبنة ماعز",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "feta",
+   "name": "Feta",
+   "nameAr": "فيتا",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "brie",
+   "name": "Brie",
+   "nameAr": "بري",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "camembert",
+   "name": "Camembert",
+   "nameAr": "كاممبير",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "reblochon",
+   "name": "Reblochon",
+   "nameAr": "ريبلوشون",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "raclette",
+   "name": "Raclette",
+   "nameAr": "راكليت",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "emmental",
+   "name": "Emmental",
+   "nameAr": "إيمنتال",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "gruyere",
+   "name": "Gruyere",
+   "nameAr": "غرويير",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "blue-cheese",
+   "name": "Blue cheese",
+   "nameAr": "جبنة زرقاء",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "halloumi",
+   "name": "Halloumi",
+   "nameAr": "حلوم",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "akkawi",
+   "name": "Akkawi",
+   "nameAr": "عكاوي",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "nabulsi",
+   "name": "Nabulsi",
+   "nameAr": "نابلسية",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "majdouleh",
+   "name": "Majdouleh",
+   "nameAr": "مجدولة",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "kashkaval",
+   "name": "Kashkaval",
+   "nameAr": "قشقوان",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "shanklish",
+   "name": "Shanklish",
+   "nameAr": "شنكليش",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "labneh-balls",
+   "name": "Labneh balls",
+   "nameAr": "لبنة مدعبلة",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "ackawi-and-mozzarella-mix",
+   "name": "Ackawi and mozzarella mix",
+   "nameAr": "خليط عكاوي وموزاريلا",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "kiri-cream-cheese",
+   "name": "Kiri cream cheese",
+   "nameAr": "كيري",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "roumy",
+   "name": "Roumy",
+   "nameAr": "جبنة رومي",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "baladi-white-cheese",
+   "name": "Baladi white cheese",
+   "nameAr": "جبنة بلدية",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "oaxaca",
+   "name": "Oaxaca",
+   "nameAr": "واهاكا",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "queso-fresco",
+   "name": "Queso fresco",
+   "nameAr": "كيزو فريسكو",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "cotija",
+   "name": "Cotija",
+   "nameAr": "كوتيخا",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "pepper-jack",
+   "name": "Pepper jack",
+   "nameAr": "بيبر جاك",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "brick-cheese",
+   "name": "Brick cheese",
+   "nameAr": "جبنة بريك",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "provel",
+   "name": "Provel",
+   "nameAr": "بروفيل",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "requeijao-catupiry",
+   "name": "Requeijao catupiry",
+   "nameAr": "كاتوبيري",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "paneer",
+   "name": "Paneer",
+   "nameAr": "بانير",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "american-cheese-slices",
+   "name": "American cheese slices",
+   "nameAr": "جبنة شرائح",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "vegan-mozzarella",
+   "name": "Vegan mozzarella",
+   "nameAr": "موزاريلا نباتية",
+   "kind": "cheese",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "beef-pepperoni",
+   "name": "Beef pepperoni",
+   "nameAr": "بيبروني بقري",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pork-pepperoni",
+   "name": "Pork pepperoni",
+   "nameAr": "بيبروني خنزير",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "spicy-salami",
+   "name": "Spicy salami",
+   "nameAr": "سلامي حار",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "prosciutto-crudo",
+   "name": "Prosciutto crudo",
+   "nameAr": "بروشوتو",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "cooked-ham",
+   "name": "Cooked ham",
+   "nameAr": "جامبون خنزير",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "turkey-ham",
+   "name": "Turkey ham",
+   "nameAr": "حبش مدخن",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "bresaola",
+   "name": "Bresaola",
+   "nameAr": "بريزاولا بقري",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "beef-bacon",
+   "name": "Beef bacon",
+   "nameAr": "بيكون بقري",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pork-bacon",
+   "name": "Pork bacon",
+   "nameAr": "بيكون خنزير",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "guanciale",
+   "name": "Guanciale",
+   "nameAr": "غوانتشالي",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "nduja",
+   "name": "Nduja",
+   "nameAr": "ندويا",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "mortadella-with-pistachio",
+   "name": "Mortadella with pistachio",
+   "nameAr": "مرتديلا بالفستق",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "nuts"
+   ]
+  },
+  {
+   "key": "beef-mortadella",
+   "name": "Beef mortadella",
+   "nameAr": "مرتديلا بقري",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "italian-sausage",
+   "name": "Italian sausage",
+   "nameAr": "سجق إيطالي",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "speck",
+   "name": "Speck",
+   "nameAr": "سبيك",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "porchetta",
+   "name": "Porchetta",
+   "nameAr": "بوركيتا",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "meatballs",
+   "name": "Meatballs",
+   "nameAr": "كرات لحم",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "key": "ground-beef",
+   "name": "Ground beef",
+   "nameAr": "لحم مفروم",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "steak-strips",
+   "name": "Steak strips",
+   "nameAr": "شرائح ستيك",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "philly-beef",
+   "name": "Philly beef",
+   "nameAr": "لحم فيلي",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pulled-beef",
+   "name": "Pulled beef",
+   "nameAr": "لحم بقري مفتت",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pulled-pork",
+   "name": "Pulled pork",
+   "nameAr": "لحم خنزير مفتت",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "smoked-brisket",
+   "name": "Smoked brisket",
+   "nameAr": "بريسكت مدخن",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "grilled-chicken",
+   "name": "Grilled chicken",
+   "nameAr": "دجاج مشوي",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "crispy-chicken",
+   "name": "Crispy chicken",
+   "nameAr": "دجاج مقرمش",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "buffalo-chicken",
+   "name": "Buffalo chicken",
+   "nameAr": "دجاج بافلو",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "chicken-tikka",
+   "name": "Chicken tikka",
+   "nameAr": "دجاج تكا",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "barbecue-chicken",
+   "name": "Barbecue chicken",
+   "nameAr": "دجاج باربكيو",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "shish-taouk",
+   "name": "Shish taouk",
+   "nameAr": "شيش طاووق",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "chicken-shawarma",
+   "name": "Chicken shawarma",
+   "nameAr": "شاورما دجاج",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "beef-shawarma",
+   "name": "Beef shawarma",
+   "nameAr": "شاورما لحم",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "sesame"
+   ]
+  },
+  {
+   "key": "kafta",
+   "name": "Kafta",
+   "nameAr": "كفتة",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "lahm-bi-ajin-mince",
+   "name": "Lahm bi ajin mince",
+   "nameAr": "لحمة بعجين",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "awarma",
+   "name": "Awarma",
+   "nameAr": "قاورما",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "sujuk",
+   "name": "Sujuk",
+   "nameAr": "سجق",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "makanek",
+   "name": "Makanek",
+   "nameAr": "مقانق",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "nuts"
+   ]
+  },
+  {
+   "key": "basterma",
+   "name": "Basterma",
+   "nameAr": "بسطرمة",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "kibbeh-nayyeh-spiced-lamb",
+   "name": "Kibbeh nayyeh spiced lamb",
+   "nameAr": "كبة",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "minced-lamb",
+   "name": "Minced lamb",
+   "nameAr": "لحم غنم مفروم",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "merguez",
+   "name": "Merguez",
+   "nameAr": "مرقاز",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "kebab-doner",
+   "name": "Kebab doner",
+   "nameAr": "كباب دونر",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "egyptian-sausage",
+   "name": "Egyptian sausage",
+   "nameAr": "سجق مصري",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "roast-duck",
+   "name": "Roast duck",
+   "nameAr": "بط مشوي",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "key": "beef-tongue",
+   "name": "Beef tongue",
+   "nameAr": "لسانات",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "boiled-lamb",
+   "name": "Boiled lamb",
+   "nameAr": "لحم غنم مسلوق",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "chorizo-beef",
+   "name": "Chorizo beef",
+   "nameAr": "تشوريزو بقري",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "chorizo-pork",
+   "name": "Chorizo pork",
+   "nameAr": "تشوريزو خنزير",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "al-pastor-pork",
+   "name": "Al pastor pork",
+   "nameAr": "ال باستور",
+   "kind": "meat",
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "carne-asada",
+   "name": "Carne asada",
+   "nameAr": "كارني أسادا",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "chicken-tinga",
+   "name": "Chicken tinga",
+   "nameAr": "دجاج تينغا",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "birria-beef",
+   "name": "Birria beef",
+   "nameAr": "بيريا بقري",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "bulgogi",
+   "name": "Bulgogi",
+   "nameAr": "بولغوغي",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "sesame",
+    "soy"
+   ]
+  },
+  {
+   "key": "kalbi-short-rib",
+   "name": "Kalbi short rib",
+   "nameAr": "ضلوع كالبي",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "sesame",
+    "soy"
+   ]
+  },
+  {
+   "key": "hot-dog-slices",
+   "name": "Hot dog slices",
+   "nameAr": "هوت دوغ",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "beef-liver",
+   "name": "Beef liver",
+   "nameAr": "كبدة",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "mini-burgers",
+   "name": "Mini burgers",
+   "nameAr": "برغر صغير",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "key": "reindeer",
+   "name": "Reindeer",
+   "nameAr": "رنة",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "kangaroo",
+   "name": "Kangaroo",
+   "nameAr": "كنغر",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "crocodile",
+   "name": "Crocodile",
+   "nameAr": "تمساح",
+   "kind": "meat",
+   "tags": [
+    "religious-review"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "haggis",
+   "name": "Haggis",
+   "nameAr": "هاغيس",
+   "kind": "meat",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "escargot",
+   "name": "Escargot",
+   "nameAr": "حلزون",
+   "kind": "meat",
+   "tags": [
+    "religious-review"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "anchovies",
+   "name": "Anchovies",
+   "nameAr": "أنشوفة",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish"
+   ]
+  },
+  {
+   "key": "tuna",
+   "name": "Tuna",
+   "nameAr": "تونا",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish"
+   ]
+  },
+  {
+   "key": "smoked-salmon",
+   "name": "Smoked salmon",
+   "nameAr": "سلمون مدخن",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish"
+   ]
+  },
+  {
+   "key": "shrimp",
+   "name": "Shrimp",
+   "nameAr": "قريدس",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "shellfish"
+   ]
+  },
+  {
+   "key": "garlic-shrimp",
+   "name": "Garlic shrimp",
+   "nameAr": "قريدس بالثوم",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "shellfish"
+   ]
+  },
+  {
+   "key": "clams",
+   "name": "Clams",
+   "nameAr": "محار",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "shellfish"
+   ]
+  },
+  {
+   "key": "mussels",
+   "name": "Mussels",
+   "nameAr": "بلح البحر",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "shellfish"
+   ]
+  },
+  {
+   "key": "calamari",
+   "name": "Calamari",
+   "nameAr": "كالاماري",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "shellfish"
+   ]
+  },
+  {
+   "key": "octopus",
+   "name": "Octopus",
+   "nameAr": "أخطبوط",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "shellfish"
+   ]
+  },
+  {
+   "key": "crab-sticks",
+   "name": "Crab sticks",
+   "nameAr": "كراب",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "egg",
+    "fish",
+    "shellfish"
+   ]
+  },
+  {
+   "key": "eel",
+   "name": "Eel",
+   "nameAr": "أنقليس",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish",
+    "soy"
+   ]
+  },
+  {
+   "key": "sardines",
+   "name": "Sardines",
+   "nameAr": "سردين",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish"
+   ]
+  },
+  {
+   "key": "bonito-flakes",
+   "name": "Bonito flakes",
+   "nameAr": "رقائق البونيتو",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish"
+   ]
+  },
+  {
+   "key": "caviar",
+   "name": "Caviar",
+   "nameAr": "كافيار",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish"
+   ]
+  },
+  {
+   "key": "lobster",
+   "name": "Lobster",
+   "nameAr": "كركند",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "shellfish"
+   ]
+  },
+  {
+   "key": "bottarga",
+   "name": "Bottarga",
+   "nameAr": "بطارخ",
+   "kind": "seafood",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish"
+   ]
+  },
+  {
+   "key": "mushrooms",
+   "name": "Mushrooms",
+   "nameAr": "فطر",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "porcini",
+   "name": "Porcini",
+   "nameAr": "فطر بورشيني",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "truffle",
+   "name": "Truffle",
+   "nameAr": "كمأة",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "green-pepper",
+   "name": "Green pepper",
+   "nameAr": "فليفلة خضراء",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "roasted-red-pepper",
+   "name": "Roasted red pepper",
+   "nameAr": "فليفلة مشوية",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "red-onion",
+   "name": "Red onion",
+   "nameAr": "بصل أحمر",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "caramelised-onion",
+   "name": "Caramelised onion",
+   "nameAr": "بصل مكرمل",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "spring-onion",
+   "name": "Spring onion",
+   "nameAr": "بصل أخضر",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "black-olives",
+   "name": "Black olives",
+   "nameAr": "زيتون أسود",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "green-olives",
+   "name": "Green olives",
+   "nameAr": "زيتون أخضر",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "kalamata-olives",
+   "name": "Kalamata olives",
+   "nameAr": "زيتون كالاماتا",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "cherry-tomato",
+   "name": "Cherry tomato",
+   "nameAr": "طماطم كرزية",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "sun-dried-tomato",
+   "name": "Sun-dried tomato",
+   "nameAr": "طماطم مجففة",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "fresh-tomato",
+   "name": "Fresh tomato",
+   "nameAr": "طماطم طازجة",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "sweetcorn",
+   "name": "Sweetcorn",
+   "nameAr": "ذرة",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "jalapeno",
+   "name": "Jalapeño",
+   "nameAr": "هالبينو",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "fresh-chili",
+   "name": "Fresh chili",
+   "nameAr": "فلفل حار",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pepperoncini",
+   "name": "Pepperoncini",
+   "nameAr": "فلفل مخلل",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "artichoke",
+   "name": "Artichoke",
+   "nameAr": "أرضي شوكي",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "aubergine",
+   "name": "Aubergine",
+   "nameAr": "باذنجان",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "courgette",
+   "name": "Courgette",
+   "nameAr": "كوسا",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "spinach",
+   "name": "Spinach",
+   "nameAr": "سبانخ",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "kale",
+   "name": "Kale",
+   "nameAr": "كيل",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "broccoli",
+   "name": "Broccoli",
+   "nameAr": "بروكولي",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "asparagus",
+   "name": "Asparagus",
+   "nameAr": "هليون",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "potato-slices",
+   "name": "Potato slices",
+   "nameAr": "شرائح بطاطا",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "french-fries",
+   "name": "French fries",
+   "nameAr": "بطاطا مقلية",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "sweet-potato",
+   "name": "Sweet potato",
+   "nameAr": "بطاطا حلوة",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "capers",
+   "name": "Capers",
+   "nameAr": "كبر",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pickles",
+   "name": "Pickles",
+   "nameAr": "مخلل خيار",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pickled-turnip",
+   "name": "Pickled turnip",
+   "nameAr": "لفت مخلل",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "roasted-garlic",
+   "name": "Roasted garlic",
+   "nameAr": "ثوم مشوي",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "butternut-squash",
+   "name": "Butternut squash",
+   "nameAr": "قرع",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "cauliflower-florets",
+   "name": "Cauliflower florets",
+   "nameAr": "زهرة",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "beetroot",
+   "name": "Beetroot",
+   "nameAr": "شمندر",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "black-beans",
+   "name": "Black beans",
+   "nameAr": "فاصوليا سوداء",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "green-peas",
+   "name": "Green peas",
+   "nameAr": "بازلا",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "chickpeas",
+   "name": "Chickpeas",
+   "nameAr": "حمص حب",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "akkoub",
+   "name": "Akkoub",
+   "nameAr": "عكوب",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "purslane",
+   "name": "Purslane",
+   "nameAr": "بقلة",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "kimchi",
+   "name": "Kimchi",
+   "nameAr": "كيمتشي",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish"
+   ]
+  },
+  {
+   "key": "seaweed",
+   "name": "Seaweed",
+   "nameAr": "أعشاب بحرية",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "avocado",
+   "name": "Avocado",
+   "nameAr": "أفوكادو",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "egg",
+   "name": "Egg",
+   "nameAr": "بيض",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "egg"
+   ]
+  },
+  {
+   "key": "falafel",
+   "name": "Falafel",
+   "nameAr": "فلافل",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "sesame"
+   ]
+  },
+  {
+   "key": "hearts-of-palm",
+   "name": "Hearts of palm",
+   "nameAr": "قلوب النخيل",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "sauerkraut",
+   "name": "Sauerkraut",
+   "nameAr": "ملفوف مخلل",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "spaghetti",
+   "name": "Spaghetti",
+   "nameAr": "معكرونة",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "mac-and-cheese",
+   "name": "Mac and cheese",
+   "nameAr": "ماك أند تشيز",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "nopales",
+   "name": "Nopales",
+   "nameAr": "صبار مكسيكي",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "crispy-onion",
+   "name": "Crispy onion",
+   "nameAr": "بصل مقرمش",
+   "kind": "vegetable",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "key": "pineapple",
+   "name": "Pineapple",
+   "nameAr": "أناناس",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "fig",
+   "name": "Fig",
+   "nameAr": "تين",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pear",
+   "name": "Pear",
+   "nameAr": "إجاص",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "apple",
+   "name": "Apple",
+   "nameAr": "تفاح",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "banana",
+   "name": "Banana",
+   "nameAr": "موز",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "dates",
+   "name": "Dates",
+   "nameAr": "تمر",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pomegranate-seeds",
+   "name": "Pomegranate seeds",
+   "nameAr": "حب الرمان",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "mango",
+   "name": "Mango",
+   "nameAr": "مانغو",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "strawberry",
+   "name": "Strawberry",
+   "nameAr": "فراولة",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "peach",
+   "name": "Peach",
+   "nameAr": "دراق",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "grapes",
+   "name": "Grapes",
+   "nameAr": "عنب",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "kiwi",
+   "name": "Kiwi",
+   "nameAr": "كيوي",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "durian",
+   "name": "Durian",
+   "nameAr": "دوريان",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "lingonberry",
+   "name": "Lingonberry",
+   "nameAr": "عنب بري",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "watermelon",
+   "name": "Watermelon",
+   "nameAr": "بطيخ",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "orange-zest",
+   "name": "Orange zest",
+   "nameAr": "برش برتقال",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "lemon",
+   "name": "Lemon",
+   "nameAr": "ليمون",
+   "kind": "fruit",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "fresh-basil",
+   "name": "Fresh basil",
+   "nameAr": "ريحان",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "oregano",
+   "name": "Oregano",
+   "nameAr": "أوريغانو",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "rocket",
+   "name": "Rocket",
+   "nameAr": "جرجير",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "rosemary",
+   "name": "Rosemary",
+   "nameAr": "إكليل الجبل",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "parsley",
+   "name": "Parsley",
+   "nameAr": "بقدونس",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "coriander",
+   "name": "Coriander",
+   "nameAr": "كزبرة",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "mint",
+   "name": "Mint",
+   "nameAr": "نعنع",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "zaatar",
+   "name": "Zaatar",
+   "nameAr": "زعتر",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "sesame"
+   ]
+  },
+  {
+   "key": "sumac",
+   "name": "Sumac",
+   "nameAr": "سماق",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "aleppo-pepper",
+   "name": "Aleppo pepper",
+   "nameAr": "فلفل حلبي",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "seven-spice",
+   "name": "Seven spice",
+   "nameAr": "سبع بهارات",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "dukkah",
+   "name": "Dukkah",
+   "nameAr": "دقة",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "nuts",
+    "sesame"
+   ]
+  },
+  {
+   "key": "chili-flakes",
+   "name": "Chili flakes",
+   "nameAr": "شطة مجروشة",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "pine-nuts",
+   "name": "Pine nuts",
+   "nameAr": "صنوبر",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "nuts"
+   ]
+  },
+  {
+   "key": "walnuts",
+   "name": "Walnuts",
+   "nameAr": "جوز",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "nuts"
+   ]
+  },
+  {
+   "key": "pistachio",
+   "name": "Pistachio",
+   "nameAr": "فستق حلبي",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "nuts"
+   ]
+  },
+  {
+   "key": "almonds",
+   "name": "Almonds",
+   "nameAr": "لوز",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "nuts"
+   ]
+  },
+  {
+   "key": "peanuts",
+   "name": "Peanuts",
+   "nameAr": "فول سوداني",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "peanut"
+   ]
+  },
+  {
+   "key": "sesame-seeds",
+   "name": "Sesame seeds",
+   "nameAr": "سمسم",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "sesame"
+   ]
+  },
+  {
+   "key": "nigella-seeds",
+   "name": "Nigella seeds",
+   "nameAr": "حبة البركة",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "honey",
+   "name": "Honey",
+   "nameAr": "عسل",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "truffle-oil",
+   "name": "Truffle oil",
+   "nameAr": "زيت الكمأة",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "chili-oil",
+   "name": "Chili oil",
+   "nameAr": "زيت حار",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "tajin",
+   "name": "Tajin",
+   "nameAr": "تاهين",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "edible-gold",
+   "name": "Edible gold",
+   "nameAr": "ذهب للأكل",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "crickets",
+   "name": "Crickets",
+   "nameAr": "صراصير",
+   "kind": "finish",
+   "tags": [
+    "religious-review"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "popcorn",
+   "name": "Popcorn",
+   "nameAr": "بوشار",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "crushed-chips",
+   "name": "Crushed chips",
+   "nameAr": "تشيبس",
+   "kind": "finish",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "fried-chicken-skin",
+   "name": "Fried chicken skin",
+   "nameAr": "جلد دجاج مقرمش",
+   "kind": "finish",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "nutella-drizzle",
+   "name": "Nutella drizzle",
+   "nameAr": "نوتيلا",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "key": "dubai-kunafa-pistachio",
+   "name": "Dubai kunafa pistachio",
+   "nameAr": "كنافة وفستق دبي",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts",
+    "sesame"
+   ]
+  },
+  {
+   "key": "kunafa-threads",
+   "name": "Kunafa threads",
+   "nameAr": "كنافة",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "key": "ashta-cream",
+   "name": "Ashta cream",
+   "nameAr": "قشطة",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "halva",
+   "name": "Halva",
+   "nameAr": "حلاوة",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "nuts",
+    "sesame"
+   ]
+  },
+  {
+   "key": "marshmallow",
+   "name": "Marshmallow",
+   "nameAr": "مارشميلو",
+   "kind": "sweet",
+   "tags": [
+    "religious-review"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "brownie-pieces",
+   "name": "Brownie pieces",
+   "nameAr": "براوني",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "key": "oreo-crumbs",
+   "name": "Oreo crumbs",
+   "nameAr": "أوريو",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "key": "lotus-crumbs",
+   "name": "Lotus crumbs",
+   "nameAr": "لوتس",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "key": "condensed-milk",
+   "name": "Condensed milk",
+   "nameAr": "حليب مكثف",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "cinnamon-sugar",
+   "name": "Cinnamon sugar",
+   "nameAr": "سكر وقرفة",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "icing-sugar",
+   "name": "Icing sugar",
+   "nameAr": "سكر ناعم",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "vanilla-ice-cream",
+   "name": "Vanilla ice cream",
+   "nameAr": "بوظة فانيلا",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "key": "gummy-candy",
+   "name": "Gummy candy",
+   "nameAr": "سكاكر",
+   "kind": "sweet",
+   "tags": [
+    "religious-review"
+   ],
+   "allergens": []
+  },
+  {
+   "key": "rose-petals",
+   "name": "Rose petals",
+   "nameAr": "ورد",
+   "kind": "sweet",
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": []
+  }
+ ],
+ "pizzas": [
+  {
+   "name": "Margherita",
+   "nameAr": "مارغريتا",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "san-marzano-crushed",
+   "toppings": [
+    "fior-di-latte",
+    "fresh-basil"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Margherita di bufala",
+   "nameAr": "مارغريتا بوفالا",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "san-marzano-crushed",
+   "toppings": [
+    "buffalo-mozzarella",
+    "fresh-basil"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Marinara",
+   "nameAr": "مارينارا",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "san-marzano-crushed",
+   "toppings": [
+    "roasted-garlic",
+    "oregano"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "name": "Diavola",
+   "nameAr": "ديافولا",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "san-marzano-crushed",
+   "toppings": [
+    "mozzarella",
+    "spicy-salami",
+    "chili-oil"
+   ],
+   "spice": 2,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Napoletana with anchovy",
+   "nameAr": "نابوليتانا",
+   "region": "Italian",
+   "style": "romana-tonda",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "anchovies",
+    "capers",
+    "oregano"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "fish",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Capricciosa",
+   "nameAr": "كابريتشوزا",
+   "region": "Italian",
+   "style": "romana-tonda",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "cooked-ham",
+    "mushrooms",
+    "artichoke",
+    "black-olives"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Quattro stagioni",
+   "nameAr": "الفصول الأربعة",
+   "region": "Italian",
+   "style": "romana-tonda",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "cooked-ham",
+    "mushrooms",
+    "artichoke",
+    "black-olives"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Quattro formaggi",
+   "nameAr": "أربع أجبان",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "mozzarella",
+    "gorgonzola",
+    "fontina",
+    "parmesan"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Funghi",
+   "nameAr": "فطر",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "mushrooms",
+    "oregano"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Prosciutto e funghi",
+   "nameAr": "بروشوتو وفطر",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "cooked-ham",
+    "mushrooms"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Prosciutto e rucola",
+   "nameAr": "بروشوتو وجرجير",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "prosciutto-crudo",
+    "rocket",
+    "parmesan"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Bresaola, rocket and parmesan",
+   "nameAr": "بريزاولا وجرجير",
+   "region": "Italian",
+   "style": "romana-tonda",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "mozzarella",
+    "bresaola",
+    "rocket",
+    "parmesan"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Ortolana",
+   "nameAr": "أورتولانا",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "aubergine",
+    "courgette",
+    "roasted-red-pepper"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Parmigiana",
+   "nameAr": "بارميجانا",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "san-marzano-crushed",
+   "toppings": [
+    "mozzarella",
+    "aubergine",
+    "parmesan",
+    "fresh-basil"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Salsiccia e friarielli",
+   "nameAr": "سجق وبروكولي",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "provola-affumicata",
+    "italian-sausage",
+    "broccoli"
+   ],
+   "spice": 1,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Nduja and honey",
+   "nameAr": "ندويا وعسل",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "san-marzano-crushed",
+   "toppings": [
+    "fior-di-latte",
+    "nduja",
+    "honey"
+   ],
+   "spice": 3,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Carbonara pizza",
+   "nameAr": "كاربونارا",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "white-cream-sauce",
+   "toppings": [
+    "mozzarella",
+    "guanciale",
+    "egg",
+    "pecorino"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Cacio e pepe",
+   "nameAr": "كاتشو إي بيبي",
+   "region": "Italian",
+   "style": "al-taglio",
+   "sauce": "white-cream-sauce",
+   "toppings": [
+    "pecorino",
+    "mozzarella"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Amatriciana",
+   "nameAr": "أماتريتشانا",
+   "region": "Italian",
+   "style": "romana-tonda",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "guanciale",
+    "pecorino"
+   ],
+   "spice": 1,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Tartufo",
+   "nameAr": "كمأة",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "truffle-cream",
+   "toppings": [
+    "fior-di-latte",
+    "porcini",
+    "truffle"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Burrata e pomodorini",
+   "nameAr": "بوراتا وطماطم كرزية",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "basil-pesto",
+   "toppings": [
+    "burrata",
+    "cherry-tomato",
+    "fresh-basil"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Mortadella and pistachio",
+   "nameAr": "مرتديلا وفستق",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "burrata",
+    "mortadella-with-pistachio",
+    "pistachio"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Tonno e cipolla",
+   "nameAr": "تونا وبصل",
+   "region": "Italian",
+   "style": "romana-tonda",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "tuna",
+    "red-onion"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "fish",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Frutti di mare",
+   "nameAr": "فواكه البحر",
+   "region": "Italian",
+   "style": "neapolitan",
+   "sauce": "san-marzano-crushed",
+   "toppings": [
+    "shrimp",
+    "calamari",
+    "mussels",
+    "parsley"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "shellfish"
+   ]
+  },
+  {
+   "name": "Patate e rosmarino",
+   "nameAr": "بطاطا وإكليل الجبل",
+   "region": "Italian",
+   "style": "al-taglio",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "potato-slices",
+    "rosemary",
+    "provola-affumicata"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Gorgonzola e pere",
+   "nameAr": "غورغونزولا وإجاص",
+   "region": "Italian",
+   "style": "pinsa",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "gorgonzola",
+    "mozzarella",
+    "pear",
+    "walnuts"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Fichi e prosciutto",
+   "nameAr": "تين وبروشوتو",
+   "region": "Italian",
+   "style": "pinsa",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "goat-cheese",
+    "fig",
+    "prosciutto-crudo"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Sfincione palermitano",
+   "nameAr": "سفينتشوني",
+   "region": "Italian",
+   "style": "sfincione",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "anchovies",
+    "caramelised-onion",
+    "pecorino",
+    "oregano"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Montanara",
+   "nameAr": "مونتانارا مقلية",
+   "region": "Italian",
+   "style": "fritta",
+   "sauce": "san-marzano-crushed",
+   "toppings": [
+    "provola-affumicata",
+    "fresh-basil"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Calzone classico",
+   "nameAr": "كالزوني",
+   "region": "Italian",
+   "style": "calzone",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "ricotta",
+    "mozzarella",
+    "cooked-ham"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Focaccia genovese",
+   "nameAr": "فوكاشيا",
+   "region": "Italian",
+   "style": "focaccia",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "rosemary"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "name": "New York cheese",
+   "nameAr": "نيويورك بالجبنة",
+   "region": "American",
+   "style": "new-york",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "oregano"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Pepperoni",
+   "nameAr": "بيبروني",
+   "region": "American",
+   "style": "new-york",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "beef-pepperoni"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Supreme",
+   "nameAr": "سوبريم",
+   "region": "American",
+   "style": "greek-pan",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "beef-pepperoni",
+    "ground-beef",
+    "green-pepper",
+    "red-onion",
+    "mushrooms",
+    "black-olives"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Meat lovers",
+   "nameAr": "عشاق اللحوم",
+   "region": "American",
+   "style": "greek-pan",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "beef-pepperoni",
+    "ground-beef",
+    "beef-bacon",
+    "turkey-ham"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Hawaiian",
+   "nameAr": "هاواي",
+   "region": "American",
+   "style": "new-york",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "turkey-ham",
+    "pineapple"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "BBQ chicken",
+   "nameAr": "دجاج باربكيو",
+   "region": "American",
+   "style": "california",
+   "sauce": "barbecue",
+   "toppings": [
+    "mozzarella",
+    "barbecue-chicken",
+    "red-onion",
+    "coriander"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "mustard"
+   ]
+  },
+  {
+   "name": "Buffalo chicken",
+   "nameAr": "دجاج بافلو",
+   "region": "American",
+   "style": "new-york",
+   "sauce": "buffalo-hot-sauce",
+   "toppings": [
+    "mozzarella",
+    "buffalo-chicken",
+    "blue-cheese"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Chicken bacon ranch",
+   "nameAr": "دجاج رانش وبيكون",
+   "region": "American",
+   "style": "new-york",
+   "sauce": "ranch",
+   "toppings": [
+    "mozzarella",
+    "grilled-chicken",
+    "beef-bacon"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Philly cheesesteak",
+   "nameAr": "فيلي ستيك",
+   "region": "American",
+   "style": "new-york",
+   "sauce": "white-cream-sauce",
+   "toppings": [
+    "provolone",
+    "philly-beef",
+    "green-pepper",
+    "caramelised-onion"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Cheeseburger",
+   "nameAr": "تشيز برغر",
+   "region": "American",
+   "style": "greek-pan",
+   "sauce": "honey-mustard",
+   "toppings": [
+    "cheddar",
+    "ground-beef",
+    "pickles",
+    "red-onion",
+    "fresh-tomato"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "mustard"
+   ]
+  },
+  {
+   "name": "White clam",
+   "nameAr": "محار أبيض",
+   "region": "American",
+   "style": "new-haven",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "clams",
+    "pecorino",
+    "oregano"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "shellfish"
+   ]
+  },
+  {
+   "name": "Detroit red top",
+   "nameAr": "ديترويت",
+   "region": "American",
+   "style": "detroit",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "brick-cheese",
+    "beef-pepperoni"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Chicago deep dish sausage",
+   "nameAr": "شيكاغو",
+   "region": "American",
+   "style": "chicago-deep",
+   "sauce": "san-marzano-crushed",
+   "toppings": [
+    "mozzarella",
+    "italian-sausage",
+    "parmesan"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "St. Louis deluxe",
+   "nameAr": "سانت لويس",
+   "region": "American",
+   "style": "st-louis",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "provel",
+    "beef-pepperoni",
+    "green-pepper"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Hot honey pepperoni",
+   "nameAr": "بيبروني وعسل حار",
+   "region": "American",
+   "style": "detroit",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "beef-pepperoni",
+    "hot-honey"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Vodka sauce pie",
+   "nameAr": "صلصة الفودكا",
+   "region": "American",
+   "style": "grandma",
+   "sauce": "vodka-sauce",
+   "toppings": [
+    "fior-di-latte",
+    "fresh-basil"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-alcohol",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Spinach and artichoke",
+   "nameAr": "سبانخ وأرضي شوكي",
+   "region": "American",
+   "style": "california",
+   "sauce": "alfredo",
+   "toppings": [
+    "mozzarella",
+    "spinach",
+    "artichoke"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Smoked salmon and capers",
+   "nameAr": "سلمون مدخن",
+   "region": "American",
+   "style": "california",
+   "sauce": "creme-fraiche",
+   "toppings": [
+    "smoked-salmon",
+    "red-onion",
+    "capers"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "fish",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Breakfast pizza",
+   "nameAr": "بيتزا الفطور",
+   "region": "American",
+   "style": "new-york",
+   "sauce": "white-cream-sauce",
+   "toppings": [
+    "cheddar",
+    "egg",
+    "beef-bacon",
+    "potato-slices"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Mac and cheese",
+   "nameAr": "ماك أند تشيز",
+   "region": "American",
+   "style": "greek-pan",
+   "sauce": "white-cream-sauce",
+   "toppings": [
+    "cheddar",
+    "mac-and-cheese"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Dill pickle",
+   "nameAr": "مخلل",
+   "region": "American",
+   "style": "chicago-tavern",
+   "sauce": "ranch",
+   "toppings": [
+    "mozzarella",
+    "pickles"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Smoked brisket",
+   "nameAr": "بريسكت مدخن",
+   "region": "American",
+   "style": "greek-pan",
+   "sauce": "barbecue",
+   "toppings": [
+    "cheddar",
+    "smoked-brisket",
+    "crispy-onion"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "mustard"
+   ]
+  },
+  {
+   "name": "Garden veggie",
+   "nameAr": "خضار",
+   "region": "American",
+   "style": "new-york",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "green-pepper",
+    "mushrooms",
+    "red-onion",
+    "black-olives",
+    "fresh-tomato"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Kale and squash",
+   "nameAr": "كيل وقرع",
+   "region": "American",
+   "style": "california",
+   "sauce": "pumpkin-cream",
+   "toppings": [
+    "goat-cheese",
+    "kale",
+    "butternut-squash",
+    "walnuts"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Mexicana",
+   "nameAr": "مكسيكية",
+   "region": "Mexican and Latin",
+   "style": "mexican",
+   "sauce": "salsa-roja",
+   "toppings": [
+    "mozzarella",
+    "ground-beef",
+    "jalapeno",
+    "red-onion",
+    "sweetcorn",
+    "black-beans"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Taco pizza",
+   "nameAr": "تاكو",
+   "region": "Mexican and Latin",
+   "style": "quad-cities",
+   "sauce": "refried-beans",
+   "toppings": [
+    "cheddar",
+    "ground-beef",
+    "fresh-tomato",
+    "crushed-chips"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Al pastor",
+   "nameAr": "ال باستور",
+   "region": "Mexican and Latin",
+   "style": "mexican",
+   "sauce": "salsa-roja",
+   "toppings": [
+    "oaxaca",
+    "al-pastor-pork",
+    "pineapple",
+    "coriander"
+   ],
+   "spice": 2,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Chicken tinga",
+   "nameAr": "دجاج تينغا",
+   "region": "Mexican and Latin",
+   "style": "mexican",
+   "sauce": "chipotle-cream",
+   "toppings": [
+    "oaxaca",
+    "chicken-tinga",
+    "red-onion",
+    "queso-fresco"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Birria",
+   "nameAr": "بيريا",
+   "region": "Mexican and Latin",
+   "style": "mexican",
+   "sauce": "salsa-roja",
+   "toppings": [
+    "oaxaca",
+    "birria-beef",
+    "coriander",
+    "red-onion"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Carne asada",
+   "nameAr": "كارني أسادا",
+   "region": "Mexican and Latin",
+   "style": "mexican",
+   "sauce": "salsa-verde",
+   "toppings": [
+    "oaxaca",
+    "carne-asada",
+    "avocado",
+    "cotija"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Mole chicken",
+   "nameAr": "دجاج موليه",
+   "region": "Mexican and Latin",
+   "style": "mexican",
+   "sauce": "mole",
+   "toppings": [
+    "oaxaca",
+    "grilled-chicken",
+    "sesame-seeds"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Elote street corn",
+   "nameAr": "ذرة مكسيكية",
+   "region": "Mexican and Latin",
+   "style": "mexican",
+   "sauce": "chipotle-cream",
+   "toppings": [
+    "oaxaca",
+    "sweetcorn",
+    "cotija",
+    "tajin",
+    "coriander"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Chorizo and jalapeño",
+   "nameAr": "تشوريزو وهالبينو",
+   "region": "Mexican and Latin",
+   "style": "mexican",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "pepper-jack",
+    "chorizo-beef",
+    "jalapeno"
+   ],
+   "spice": 3,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Nopales veggie tlayuda",
+   "nameAr": "تلايودا بالصبار",
+   "region": "Mexican and Latin",
+   "style": "mexican",
+   "sauce": "refried-beans",
+   "toppings": [
+    "oaxaca",
+    "nopales",
+    "avocado",
+    "coriander"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Fajita chicken",
+   "nameAr": "فاهيتا دجاج",
+   "region": "Mexican and Latin",
+   "style": "mexican",
+   "sauce": "salsa-roja",
+   "toppings": [
+    "mozzarella",
+    "grilled-chicken",
+    "green-pepper",
+    "roasted-red-pepper",
+    "red-onion"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Fugazzeta",
+   "nameAr": "فوغازيتا",
+   "region": "Mexican and Latin",
+   "style": "fugazza",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "mozzarella",
+    "caramelised-onion",
+    "oregano"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Argentine muzzarella",
+   "nameAr": "موزاريلا أرجنتينية",
+   "region": "Mexican and Latin",
+   "style": "al-molde",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "green-olives",
+    "oregano"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Chimichurri steak",
+   "nameAr": "ستيك تشيميتشوري",
+   "region": "Mexican and Latin",
+   "style": "parrilla",
+   "sauce": "chimichurri",
+   "toppings": [
+    "provolone",
+    "steak-strips",
+    "red-onion"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Frango com catupiry",
+   "nameAr": "دجاج كاتوبيري",
+   "region": "Mexican and Latin",
+   "style": "brazilian",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "requeijao-catupiry",
+    "grilled-chicken",
+    "sweetcorn"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Portuguesa",
+   "nameAr": "برتغالية برازيلية",
+   "region": "Mexican and Latin",
+   "style": "brazilian",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "turkey-ham",
+    "egg",
+    "red-onion",
+    "green-peas",
+    "black-olives"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Tarte flambée",
+   "nameAr": "تارت فلامبيه",
+   "region": "European",
+   "style": "flammkuchen",
+   "sauce": "creme-fraiche",
+   "toppings": [
+    "pork-bacon",
+    "red-onion"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Tartiflette",
+   "nameAr": "تارتيفليت",
+   "region": "European",
+   "style": "flammkuchen",
+   "sauce": "creme-fraiche",
+   "toppings": [
+    "reblochon",
+    "potato-slices",
+    "pork-bacon",
+    "caramelised-onion"
+   ],
+   "spice": 0,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Raclette",
+   "nameAr": "راكليت",
+   "region": "European",
+   "style": "flammkuchen",
+   "sauce": "white-cream-sauce",
+   "toppings": [
+    "raclette",
+    "potato-slices",
+    "pickles"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Chèvre miel",
+   "nameAr": "جبنة ماعز وعسل",
+   "region": "European",
+   "style": "flammkuchen",
+   "sauce": "creme-fraiche",
+   "toppings": [
+    "goat-cheese",
+    "honey",
+    "walnuts",
+    "rocket"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Pissaladière",
+   "nameAr": "بيسالادير",
+   "region": "European",
+   "style": "pissaladiere",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "caramelised-onion",
+    "anchovies",
+    "black-olives"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Coca de recapte",
+   "nameAr": "كوكا",
+   "region": "European",
+   "style": "coca",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "aubergine",
+    "roasted-red-pepper",
+    "red-onion",
+    "sardines"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "fish",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Greek",
+   "nameAr": "يونانية",
+   "region": "European",
+   "style": "greek-pan",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "feta",
+    "mozzarella",
+    "kalamata-olives",
+    "red-onion",
+    "green-pepper",
+    "oregano"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Gyros",
+   "nameAr": "جيروس",
+   "region": "European",
+   "style": "greek-pan",
+   "sauce": "white-cream-sauce",
+   "toppings": [
+    "feta",
+    "kebab-doner",
+    "red-onion",
+    "fresh-tomato"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Swedish kebab pizza",
+   "nameAr": "كباب سويدية",
+   "region": "European",
+   "style": "swedish",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "kebab-doner",
+    "red-onion",
+    "pepperoncini"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Swedish banana curry",
+   "nameAr": "موز وكاري",
+   "region": "European",
+   "style": "swedish",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "turkey-ham",
+    "banana",
+    "curry-sauce",
+    "peanuts"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "peanut"
+   ]
+  },
+  {
+   "name": "Magyaros",
+   "nameAr": "مجرية",
+   "region": "European",
+   "style": "langos",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "spicy-salami",
+    "pork-bacon",
+    "red-onion",
+    "fresh-chili"
+   ],
+   "spice": 2,
+   "tags": [
+    "contains-pork"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Lángos",
+   "nameAr": "لانغوش",
+   "region": "European",
+   "style": "langos",
+   "sauce": "creme-fraiche",
+   "toppings": [
+    "emmental",
+    "roasted-garlic"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Zapiekanka",
+   "nameAr": "زابيكانكا",
+   "region": "European",
+   "style": "zapiekanka",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mushrooms",
+    "emmental",
+    "spring-onion"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Khachapuri adjaruli",
+   "nameAr": "خاتشابوري",
+   "region": "European",
+   "style": "khachapuri",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "mozzarella",
+    "feta",
+    "egg"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Tuna and sweetcorn",
+   "nameAr": "تونا وذرة",
+   "region": "European",
+   "style": "new-york",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "tuna",
+    "sweetcorn",
+    "red-onion"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "fish",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Spargel",
+   "nameAr": "هليون",
+   "region": "European",
+   "style": "flammkuchen",
+   "sauce": "creme-fraiche",
+   "toppings": [
+    "asparagus",
+    "turkey-ham",
+    "gruyere"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Full English",
+   "nameAr": "فطور إنكليزي",
+   "region": "European",
+   "style": "new-york",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "cheddar",
+    "egg",
+    "beef-bacon",
+    "mushrooms",
+    "hot-dog-slices"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Manoushe zaatar",
+   "nameAr": "منقوشة زعتر",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "zaatar-and-olive-oil",
+   "toppings": [
+    "sesame-seeds"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Zaatar and vegetables",
+   "nameAr": "زعتر وخضار",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "zaatar-and-olive-oil",
+   "toppings": [
+    "fresh-tomato",
+    "mint",
+    "green-olives"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Akkawi cheese manoushe",
+   "nameAr": "منقوشة جبنة عكاوي",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "akkawi",
+    "mozzarella",
+    "nigella-seeds"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Cocktail: half zaatar, half cheese",
+   "nameAr": "كوكتيل زعتر وجبنة",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "zaatar-and-olive-oil",
+   "toppings": [
+    "akkawi",
+    "mozzarella"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Kishk manoushe",
+   "nameAr": "منقوشة كشك",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "kishk",
+   "toppings": [
+    "fresh-tomato",
+    "red-onion",
+    "sesame-seeds",
+    "walnuts"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Muhammara and cheese",
+   "nameAr": "محمرة وجبنة",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "muhammara",
+   "toppings": [
+    "akkawi",
+    "walnuts",
+    "pomegranate-molasses"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Labneh, olives and mint",
+   "nameAr": "لبنة وزيتون ونعنع",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "labneh-base",
+   "toppings": [
+    "green-olives",
+    "mint",
+    "fresh-tomato"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Shanklish",
+   "nameAr": "شنكليش",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "shanklish",
+    "fresh-tomato",
+    "red-onion",
+    "aleppo-pepper"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Kashkaval and turkey ham",
+   "nameAr": "قشقوان وحبش",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "kashkaval",
+    "turkey-ham"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Halloumi, tomato and mint",
+   "nameAr": "حلوم وطماطم ونعنع",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "halloumi",
+    "cherry-tomato",
+    "mint"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Sujuk and cheese",
+   "nameAr": "سجق وجبنة",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "sujuk",
+    "fresh-tomato"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Sujuk and egg",
+   "nameAr": "سجق وبيض",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "akkawi",
+    "sujuk",
+    "egg"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Makanek and pomegranate",
+   "nameAr": "مقانق ودبس رمان",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "pomegranate-molasses",
+   "toppings": [
+    "mozzarella",
+    "makanek",
+    "pine-nuts"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Awarma and egg",
+   "nameAr": "قاورما وبيض",
+   "region": "Arabic and Middle Eastern",
+   "style": "saj",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "awarma",
+    "egg"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Basterma and kashkaval",
+   "nameAr": "بسطرمة وقشقوان",
+   "region": "Arabic and Middle Eastern",
+   "style": "pide",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "kashkaval",
+    "basterma",
+    "egg"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Lahm bi ajin",
+   "nameAr": "لحم بعجين",
+   "region": "Arabic and Middle Eastern",
+   "style": "lahm-bi-ajin",
+   "sauce": "pomegranate-molasses",
+   "toppings": [
+    "lahm-bi-ajin-mince",
+    "pine-nuts",
+    "lemon"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Armenian lahmajoun",
+   "nameAr": "لحم بعجين أرمني",
+   "region": "Arabic and Middle Eastern",
+   "style": "lahmacun",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "minced-lamb",
+    "parsley",
+    "aleppo-pepper",
+    "lemon"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "name": "Sfiha baalbakiye",
+   "nameAr": "صفيحة بعلبكية",
+   "region": "Arabic and Middle Eastern",
+   "style": "sfiha",
+   "sauce": "pomegranate-molasses",
+   "toppings": [
+    "minced-lamb",
+    "pine-nuts",
+    "red-onion"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Spinach fatayer",
+   "nameAr": "فطاير سبانخ",
+   "region": "Arabic and Middle Eastern",
+   "style": "fatayer",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "spinach",
+    "sumac",
+    "red-onion",
+    "pine-nuts"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Shish taouk with toum",
+   "nameAr": "شيش طاووق وتوم",
+   "region": "Arabic and Middle Eastern",
+   "style": "gulf",
+   "sauce": "toum-garlic-sauce",
+   "toppings": [
+    "mozzarella",
+    "shish-taouk",
+    "pickles"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Chicken shawarma",
+   "nameAr": "شاورما دجاج",
+   "region": "Arabic and Middle Eastern",
+   "style": "gulf",
+   "sauce": "toum-garlic-sauce",
+   "toppings": [
+    "mozzarella",
+    "chicken-shawarma",
+    "pickles",
+    "french-fries"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Beef shawarma tarator",
+   "nameAr": "شاورما لحمة وطراطور",
+   "region": "Arabic and Middle Eastern",
+   "style": "gulf",
+   "sauce": "tahini-tarator",
+   "toppings": [
+    "mozzarella",
+    "beef-shawarma",
+    "pickled-turnip",
+    "parsley",
+    "sumac"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Kafta and tahini",
+   "nameAr": "كفتة وطحينة",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "tahini-tarator",
+   "toppings": [
+    "kafta",
+    "fresh-tomato",
+    "parsley",
+    "pine-nuts"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "nuts",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Musakhan",
+   "nameAr": "مسخن",
+   "region": "Arabic and Middle Eastern",
+   "style": "musakhan",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "grilled-chicken",
+    "caramelised-onion",
+    "sumac",
+    "almonds"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Falafel and tarator",
+   "nameAr": "فلافل وطراطور",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "hummus-base",
+   "toppings": [
+    "falafel",
+    "pickled-turnip",
+    "fresh-tomato",
+    "tahini-tarator"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Moussaka batinjan",
+   "nameAr": "مسقعة باذنجان",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "aubergine",
+    "chickpeas",
+    "roasted-garlic"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "name": "Batata harra",
+   "nameAr": "بطاطا حرة",
+   "region": "Arabic and Middle Eastern",
+   "style": "manakish",
+   "sauce": "shatta",
+   "toppings": [
+    "mozzarella",
+    "potato-slices",
+    "coriander",
+    "roasted-garlic"
+   ],
+   "spice": 3,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Fattoush pizza",
+   "nameAr": "فتوش",
+   "region": "Arabic and Middle Eastern",
+   "style": "saj",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "baladi-white-cheese",
+    "purslane",
+    "cherry-tomato",
+    "sumac",
+    "pomegranate-molasses"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Egyptian mixed feteer",
+   "nameAr": "فطير مشكل",
+   "region": "Arabic and Middle Eastern",
+   "style": "feteer",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "roumy",
+    "mozzarella",
+    "egyptian-sausage",
+    "basterma",
+    "green-pepper",
+    "black-olives"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Kiri and basterma feteer",
+   "nameAr": "فطير كيري وبسطرمة",
+   "region": "Arabic and Middle Eastern",
+   "style": "feteer",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "kiri-cream-cheese",
+    "basterma",
+    "mozzarella"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Hawawshi pizza",
+   "nameAr": "حواوشي",
+   "region": "Arabic and Middle Eastern",
+   "style": "hawawshi",
+   "sauce": "shatta",
+   "toppings": [
+    "ground-beef",
+    "green-pepper",
+    "red-onion",
+    "mozzarella"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Alexandrian liver",
+   "nameAr": "كبدة إسكندراني",
+   "region": "Arabic and Middle Eastern",
+   "style": "hawawshi",
+   "sauce": "tahini-tarator",
+   "toppings": [
+    "beef-liver",
+    "green-pepper",
+    "fresh-chili"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Saudi crispy chicken ranch",
+   "nameAr": "دجاج كرسبي رانش",
+   "region": "Arabic and Middle Eastern",
+   "style": "gulf",
+   "sauce": "ranch",
+   "toppings": [
+    "mozzarella",
+    "crispy-chicken",
+    "jalapeno"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Dynamite shrimp",
+   "nameAr": "ديناميت شرمب",
+   "region": "Arabic and Middle Eastern",
+   "style": "gulf",
+   "sauce": "kewpie-mayonnaise",
+   "toppings": [
+    "mozzarella",
+    "shrimp",
+    "sweet-chili",
+    "spring-onion"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten",
+    "shellfish"
+   ]
+  },
+  {
+   "name": "Kabsa chicken",
+   "nameAr": "كبسة دجاج",
+   "region": "Arabic and Middle Eastern",
+   "style": "gulf",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "grilled-chicken",
+    "seven-spice",
+    "almonds"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Mandi lamb",
+   "nameAr": "مندي لحم",
+   "region": "Arabic and Middle Eastern",
+   "style": "yemeni",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "boiled-lamb",
+    "crispy-onion",
+    "shatta"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Iraqi kebab and amba",
+   "nameAr": "كباب عراقي وعمبة",
+   "region": "Arabic and Middle Eastern",
+   "style": "iraqi",
+   "sauce": "amba",
+   "toppings": [
+    "minced-lamb",
+    "red-onion",
+    "parsley"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "name": "Tunisian harissa tuna",
+   "nameAr": "تونسية تونا وهريسة",
+   "region": "Arabic and Middle Eastern",
+   "style": "maghreb",
+   "sauce": "harissa",
+   "toppings": [
+    "mozzarella",
+    "tuna",
+    "egg",
+    "black-olives"
+   ],
+   "spice": 3,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "fish",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Algerian carré",
+   "nameAr": "كاري جزائرية",
+   "region": "Arabic and Middle Eastern",
+   "style": "maghreb",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "emmental",
+    "black-olives",
+    "anchovies"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "fish",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Moroccan merguez",
+   "nameAr": "مرقاز مغربي",
+   "region": "Arabic and Middle Eastern",
+   "style": "maghreb",
+   "sauce": "harissa",
+   "toppings": [
+    "mozzarella",
+    "merguez",
+    "roasted-red-pepper",
+    "egg"
+   ],
+   "spice": 3,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Moroccan kefta tagine",
+   "nameAr": "طاجين كفتة",
+   "region": "Arabic and Middle Eastern",
+   "style": "maghreb",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "kafta",
+    "egg",
+    "coriander"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Turkish pide kıymalı",
+   "nameAr": "بيده باللحم",
+   "region": "Arabic and Middle Eastern",
+   "style": "pide",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "minced-lamb",
+    "green-pepper",
+    "kashkaval"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Persian special",
+   "nameAr": "إيرانية",
+   "region": "Arabic and Middle Eastern",
+   "style": "persian",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "ground-beef",
+    "hot-dog-slices",
+    "green-pepper",
+    "mushrooms"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Levantine breakfast",
+   "nameAr": "ترويقة لبنانية",
+   "region": "Arabic and Middle Eastern",
+   "style": "saj",
+   "sauce": "labneh-base",
+   "toppings": [
+    "egg",
+    "zaatar",
+    "fresh-tomato",
+    "green-olives",
+    "mint"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Akkoub and labneh",
+   "nameAr": "عكوب ولبنة",
+   "region": "Arabic and Middle Eastern",
+   "style": "saj",
+   "sauce": "labneh-base",
+   "toppings": [
+    "akkoub",
+    "roasted-garlic",
+    "pine-nuts"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Chicken tikka",
+   "nameAr": "دجاج تكا",
+   "region": "Asian and Pacific",
+   "style": "indian",
+   "sauce": "tikka-masala",
+   "toppings": [
+    "mozzarella",
+    "chicken-tikka",
+    "red-onion",
+    "coriander"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Butter chicken",
+   "nameAr": "دجاج بالزبدة",
+   "region": "Asian and Pacific",
+   "style": "naanza",
+   "sauce": "butter-chicken-sauce",
+   "toppings": [
+    "mozzarella",
+    "chicken-tikka",
+    "coriander"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Tandoori paneer",
+   "nameAr": "بانير تندوري",
+   "region": "Asian and Pacific",
+   "style": "naanza",
+   "sauce": "tikka-masala",
+   "toppings": [
+    "paneer",
+    "green-pepper",
+    "red-onion",
+    "mint"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Biryani",
+   "nameAr": "برياني",
+   "region": "Asian and Pacific",
+   "style": "indian",
+   "sauce": "biryani-masala",
+   "toppings": [
+    "mozzarella",
+    "grilled-chicken",
+    "crispy-onion",
+    "mint"
+   ],
+   "spice": 2,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Teriyaki chicken mayo",
+   "nameAr": "ترياكي ومايونيز",
+   "region": "Asian and Pacific",
+   "style": "japanese",
+   "sauce": "teriyaki",
+   "toppings": [
+    "mozzarella",
+    "grilled-chicken",
+    "kewpie-mayonnaise",
+    "seaweed",
+    "sweetcorn"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "name": "Mayo corn",
+   "nameAr": "مايونيز وذرة",
+   "region": "Asian and Pacific",
+   "style": "japanese",
+   "sauce": "kewpie-mayonnaise",
+   "toppings": [
+    "mozzarella",
+    "sweetcorn"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Okonomiyaki",
+   "nameAr": "أوكونومياكي",
+   "region": "Asian and Pacific",
+   "style": "okonomiyaki",
+   "sauce": "okonomi-sauce",
+   "toppings": [
+    "shrimp",
+    "kewpie-mayonnaise",
+    "bonito-flakes",
+    "spring-onion"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "egg",
+    "fish",
+    "gluten",
+    "shellfish",
+    "soy"
+   ]
+  },
+  {
+   "name": "Unagi",
+   "nameAr": "أنقليس",
+   "region": "Asian and Pacific",
+   "style": "japanese",
+   "sauce": "teriyaki",
+   "toppings": [
+    "mozzarella",
+    "eel",
+    "seaweed",
+    "sesame-seeds"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "fish",
+    "gluten",
+    "sesame",
+    "soy"
+   ]
+  },
+  {
+   "name": "Bulgogi",
+   "nameAr": "بولغوغي",
+   "region": "Asian and Pacific",
+   "style": "korean",
+   "sauce": "gochujang",
+   "toppings": [
+    "mozzarella",
+    "bulgogi",
+    "spring-onion",
+    "sesame-seeds"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "sesame",
+    "soy"
+   ]
+  },
+  {
+   "name": "Sweet potato gold",
+   "nameAr": "بطاطا حلوة",
+   "region": "Asian and Pacific",
+   "style": "korean",
+   "sauce": "white-cream-sauce",
+   "toppings": [
+    "mozzarella",
+    "sweet-potato",
+    "turkey-ham",
+    "sweetcorn"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Kimchi",
+   "nameAr": "كيمتشي",
+   "region": "Asian and Pacific",
+   "style": "korean",
+   "sauce": "gochujang",
+   "toppings": [
+    "mozzarella",
+    "kimchi",
+    "beef-bacon"
+   ],
+   "spice": 3,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "fish",
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "name": "Peking duck",
+   "nameAr": "بط بكين",
+   "region": "Asian and Pacific",
+   "style": "scallion",
+   "sauce": "hoisin",
+   "toppings": [
+    "mozzarella",
+    "roast-duck",
+    "spring-onion"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "name": "Thai satay chicken",
+   "nameAr": "دجاج ساتيه",
+   "region": "Asian and Pacific",
+   "style": "california",
+   "sauce": "peanut-satay",
+   "toppings": [
+    "mozzarella",
+    "grilled-chicken",
+    "peanuts",
+    "coriander"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "peanut",
+    "soy"
+   ]
+  },
+  {
+   "name": "Bánh tráng nướng",
+   "nameAr": "رقائق أرز فيتنامية",
+   "region": "Asian and Pacific",
+   "style": "banh-trang",
+   "sauce": "sweet-chili",
+   "toppings": [
+    "egg",
+    "shrimp",
+    "spring-onion"
+   ],
+   "spice": 1,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "egg",
+    "gluten",
+    "shellfish"
+   ]
+  },
+  {
+   "name": "Aussie",
+   "nameAr": "أسترالية",
+   "region": "Asian and Pacific",
+   "style": "australian",
+   "sauce": "barbecue",
+   "toppings": [
+    "mozzarella",
+    "egg",
+    "beef-bacon"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten",
+    "mustard"
+   ]
+  },
+  {
+   "name": "Garlic prawn",
+   "nameAr": "قريدس بالثوم",
+   "region": "Asian and Pacific",
+   "style": "australian",
+   "sauce": "white-cream-sauce",
+   "toppings": [
+    "mozzarella",
+    "garlic-shrimp",
+    "parsley"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "shellfish"
+   ]
+  },
+  {
+   "name": "Nutella and strawberry",
+   "nameAr": "نوتيلا وفراولة",
+   "region": "Sweet",
+   "style": "dessert",
+   "sauce": "chocolate-hazelnut-spread",
+   "toppings": [
+    "strawberry",
+    "icing-sugar"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Nutella, banana and hazelnut",
+   "nameAr": "نوتيلا وموز",
+   "region": "Sweet",
+   "style": "dessert",
+   "sauce": "chocolate-hazelnut-spread",
+   "toppings": [
+    "banana",
+    "almonds"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Dubai chocolate kunafa",
+   "nameAr": "شوكولا دبي وكنافة",
+   "region": "Sweet",
+   "style": "dessert",
+   "sauce": "pistachio-cream",
+   "toppings": [
+    "dubai-kunafa-pistachio",
+    "nutella-drizzle"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Kunafa pizza",
+   "nameAr": "كنافة",
+   "region": "Sweet",
+   "style": "dessert",
+   "sauce": "honey",
+   "toppings": [
+    "nabulsi",
+    "kunafa-threads",
+    "ashta-cream",
+    "pistachio"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Ashta, honey and pistachio",
+   "nameAr": "قشطة وعسل وفستق",
+   "region": "Sweet",
+   "style": "dessert",
+   "sauce": "honey",
+   "toppings": [
+    "ashta-cream",
+    "banana",
+    "pistachio",
+    "rose-petals"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Halva and tahini",
+   "nameAr": "حلاوة وطحينة",
+   "region": "Sweet",
+   "style": "dessert",
+   "sauce": "tahini-tarator",
+   "toppings": [
+    "halva",
+    "dates",
+    "sesame-seeds"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegan"
+   ],
+   "allergens": [
+    "gluten",
+    "nuts",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Sweet feteer",
+   "nameAr": "فطير بالسكر والقشطة",
+   "region": "Sweet",
+   "style": "feteer",
+   "sauce": "honey",
+   "toppings": [
+    "ashta-cream",
+    "icing-sugar"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Lotus",
+   "nameAr": "لوتس",
+   "region": "Sweet",
+   "style": "dessert",
+   "sauce": "lotus-biscuit-spread",
+   "toppings": [
+    "lotus-crumbs",
+    "mascarpone"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "soy"
+   ]
+  },
+  {
+   "name": "S'mores",
+   "nameAr": "سمورز",
+   "region": "Sweet",
+   "style": "dessert",
+   "sauce": "chocolate-hazelnut-spread",
+   "toppings": [
+    "marshmallow",
+    "lotus-crumbs"
+   ],
+   "spice": 0,
+   "tags": [
+    "religious-review"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts",
+    "soy"
+   ]
+  },
+  {
+   "name": "Apple crumble",
+   "nameAr": "تفاح وقرفة",
+   "region": "Sweet",
+   "style": "dessert",
+   "sauce": "caramel",
+   "toppings": [
+    "apple",
+    "cinnamon-sugar",
+    "vanilla-ice-cream"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Brigadeiro",
+   "nameAr": "بريغاديرو",
+   "region": "Sweet",
+   "style": "brazilian",
+   "sauce": "chocolate-hazelnut-spread",
+   "toppings": [
+    "condensed-milk",
+    "strawberry"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Dates and mascarpone",
+   "nameAr": "تمر وماسكاربوني",
+   "region": "Sweet",
+   "style": "dessert",
+   "sauce": "caramel",
+   "toppings": [
+    "mascarpone",
+    "dates",
+    "walnuts"
+   ],
+   "spice": 0,
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  }
+ ],
+ "crazyPizzas": [
+  {
+   "name": "Black squid ink, caviar and 24k gold",
+   "nameAr": "حبر وكافيار وذهب",
+   "sauce": "squid-ink-sauce",
+   "toppings": [
+    "blue-cheese",
+    "truffle",
+    "caviar",
+    "edible-gold"
+   ],
+   "where": "New York's Industry Kitchen sold a version for about $2,000",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "fish",
+    "gluten",
+    "shellfish"
+   ]
+  },
+  {
+   "name": "Reindeer",
+   "nameAr": "لحم الرنة",
+   "sauce": "creme-fraiche",
+   "toppings": [
+    "reindeer",
+    "porcini",
+    "lingonberry"
+   ],
+   "where": "Kotipizza, Finland (\"Berlusconi\")",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Banana curry with peanuts",
+   "nameAr": "موز وكاري وفول سوداني",
+   "sauce": "curry-sauce",
+   "toppings": [
+    "banana",
+    "turkey-ham",
+    "peanuts",
+    "mozzarella"
+   ],
+   "where": "A normal menu item in Sweden",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "peanut"
+   ]
+  },
+  {
+   "name": "Kiwi",
+   "nameAr": "كيوي",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "kiwi",
+    "mozzarella",
+    "turkey-ham"
+   ],
+   "where": "Skottorp, Sweden, 2019",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Durian",
+   "nameAr": "دوريان",
+   "sauce": "white-cream-sauce",
+   "toppings": [
+    "durian",
+    "mozzarella"
+   ],
+   "where": "Thailand and Southeast Asia",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Crocodile curry",
+   "nameAr": "تمساح بالكاري",
+   "sauce": "curry-sauce",
+   "toppings": [
+    "crocodile",
+    "mozzarella",
+    "coriander"
+   ],
+   "where": "Australia",
+   "origin": "found-in-sources",
+   "tags": [
+    "religious-review"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Peppered kangaroo",
+   "nameAr": "كنغر بالفلفل",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "kangaroo",
+    "roasted-red-pepper",
+    "mozzarella"
+   ],
+   "where": "Australian Heritage Hotel, Sydney",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Haggis",
+   "nameAr": "هاغيس",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "haggis",
+    "cheddar"
+   ],
+   "where": "Scotland",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Snails and garlic butter",
+   "nameAr": "حلزون بالثوم",
+   "sauce": "garlic-olive-oil",
+   "toppings": [
+    "escargot",
+    "parsley",
+    "emmental"
+   ],
+   "where": "France-inspired",
+   "origin": "found-in-sources",
+   "tags": [
+    "religious-review"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Crickets",
+   "nameAr": "صراصير",
+   "sauce": "salsa-roja",
+   "toppings": [
+    "crickets",
+    "avocado",
+    "oaxaca"
+   ],
+   "where": "United Kingdom and beyond",
+   "origin": "found-in-sources",
+   "tags": [
+    "religious-review"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Crown crust of mini burgers",
+   "nameAr": "تاج البرغر",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mini-burgers",
+    "cheddar",
+    "fresh-tomato"
+   ],
+   "where": "Pizza Hut Middle East",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Chicken nugget crown",
+   "nameAr": "تاج الناغتس",
+   "sauce": "ranch",
+   "toppings": [
+    "crispy-chicken",
+    "mozzarella"
+   ],
+   "where": "Pizza Hut Middle East",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Hundreds of cheeses",
+   "nameAr": "مئات الأجبان",
+   "sauce": "creme-fraiche",
+   "toppings": [
+    "mozzarella",
+    "brie",
+    "camembert",
+    "gruyere",
+    "reblochon",
+    "goat-cheese",
+    "blue-cheese"
+   ],
+   "where": "France, Guinness record: 1,001 cheeses",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Calskrove: burger and fries inside a calzone",
+   "nameAr": "كالسكروفه",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mini-burgers",
+    "french-fries",
+    "mozzarella"
+   ],
+   "where": "Sweden",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Spaghetti on pizza",
+   "nameAr": "معكرونة على بيتزا",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "spaghetti",
+    "mozzarella",
+    "pineapple"
+   ],
+   "where": "New Zealand",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Stroganoff and fries",
+   "nameAr": "ستروغانوف وبطاطا",
+   "sauce": "white-cream-sauce",
+   "toppings": [
+    "steak-strips",
+    "mushrooms",
+    "french-fries",
+    "mozzarella"
+   ],
+   "where": "Brazil",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Green pea",
+   "nameAr": "بازلا",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "green-peas",
+    "mozzarella",
+    "egg"
+   ],
+   "where": "Brazil",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Dubai chocolate",
+   "nameAr": "شوكولا دبي",
+   "sauce": "pistachio-cream",
+   "toppings": [
+    "dubai-kunafa-pistachio"
+   ],
+   "where": "Mangia e Bevi, California",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Tuna and banana",
+   "nameAr": "تونا وموز",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "tuna",
+    "banana",
+    "mozzarella"
+   ],
+   "where": "Nordic countries",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "fish",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Mochi crust",
+   "nameAr": "عجينة موتشي",
+   "sauce": "kewpie-mayonnaise",
+   "toppings": [
+    "sweetcorn",
+    "mozzarella",
+    "seaweed"
+   ],
+   "where": "Japan",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "egg",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Shrimp cookie crust with blueberries",
+   "nameAr": "قريدس وعجينة كوكيز",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "shrimp",
+    "sweetcorn",
+    "mozzarella"
+   ],
+   "where": "Mr. Pizza \"Grand Prix\", South Korea",
+   "origin": "found-in-sources",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "shellfish"
+   ]
+  },
+  {
+   "name": "Fried chicken base, no dough",
+   "nameAr": "قاعدة دجاج بلا عجين",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "beef-pepperoni",
+    "mozzarella"
+   ],
+   "where": "Fast-food stunt",
+   "origin": "general-knowledge",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "name": "Volcano with molten cheese crater",
+   "nameAr": "بركان الجبنة",
+   "sauce": "spicy-arrabbiata",
+   "toppings": [
+    "cheddar",
+    "jalapeno",
+    "sujuk"
+   ],
+   "where": "Social-media serving style",
+   "origin": "original-idea",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Pizza cone",
+   "nameAr": "كوز بيتزا",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "beef-pepperoni"
+   ],
+   "where": "Street food",
+   "origin": "general-knowledge",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Pizza cake, five layers",
+   "nameAr": "كيكة بيتزا",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "beef-pepperoni",
+    "mushrooms"
+   ],
+   "where": "Viral",
+   "origin": "general-knowledge",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Half savoury, half dessert",
+   "nameAr": "نصف مالح نصف حلو",
+   "sauce": "tomato-sauce",
+   "toppings": [
+    "mozzarella",
+    "fresh-basil",
+    "strawberry"
+   ],
+   "where": "Builder idea",
+   "origin": "original-idea",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Kibbeh-crown sfiha",
+   "nameAr": "تاج الكبة",
+   "sauce": "pomegranate-molasses",
+   "toppings": [
+    "minced-lamb",
+    "pine-nuts",
+    "akkawi"
+   ],
+   "where": "Arabic answer to the burger crown",
+   "origin": "original-idea",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Mansaf",
+   "nameAr": "منسف",
+   "sauce": "shakriyeh-yogurt-sauce",
+   "toppings": [
+    "boiled-lamb",
+    "almonds",
+    "parsley"
+   ],
+   "where": "Jordan-inspired",
+   "origin": "original-idea",
+   "tags": [
+    "halal-possible"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Fatteh",
+   "nameAr": "فتة",
+   "sauce": "tahini-tarator",
+   "toppings": [
+    "chickpeas",
+    "labneh-balls",
+    "pine-nuts",
+    "crushed-chips"
+   ],
+   "where": "Levant-inspired",
+   "origin": "original-idea",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts",
+    "sesame"
+   ]
+  },
+  {
+   "name": "Knefeh bil jibn in a sesame crust",
+   "nameAr": "كنافة بجبن بالكعك",
+   "sauce": "honey",
+   "toppings": [
+    "nabulsi",
+    "kunafa-threads",
+    "pistachio"
+   ],
+   "where": "Lebanese breakfast turned pizza",
+   "origin": "original-idea",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Purple beetroot and shanklish",
+   "nameAr": "شمندر وشنكليش",
+   "sauce": "beetroot-sauce",
+   "toppings": [
+    "shanklish",
+    "walnuts",
+    "mint"
+   ],
+   "where": "Builder idea",
+   "origin": "original-idea",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "name": "Flaming Hot chips",
+   "nameAr": "تشيبس حار",
+   "sauce": "buffalo-hot-sauce",
+   "toppings": [
+    "crushed-chips",
+    "jalapeno",
+    "mozzarella"
+   ],
+   "where": "Viral",
+   "origin": "general-knowledge",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "name": "Watermelon and halloumi, no dough",
+   "nameAr": "بطيخ وحلوم بلا عجين",
+   "sauce": "balsamic-glaze",
+   "toppings": [
+    "watermelon",
+    "halloumi",
+    "mint"
+   ],
+   "where": "Summer dish",
+   "origin": "general-knowledge",
+   "tags": [
+    "halal-possible",
+    "vegetarian"
+   ],
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "name": "Sour gummy candy",
+   "nameAr": "سكاكر",
+   "sauce": "condensed-milk",
+   "toppings": [
+    "gummy-candy",
+    "mascarpone"
+   ],
+   "where": "Dare pizza",
+   "origin": "original-idea",
+   "tags": [
+    "religious-review"
+   ],
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  }
+ ]
+}

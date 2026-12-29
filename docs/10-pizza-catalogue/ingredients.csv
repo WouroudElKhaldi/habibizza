@@ -1,0 +1,327 @@
+﻿kind,name,name_ar,tags,allergens
+crust,Classic hand-tossed,عجينة كلاسيك,halal-possible; vegan,gluten
+crust,Thin and crispy,رقيقة ومقرمشة,halal-possible; vegan,gluten
+crust,Neapolitan soft,نابولي طرية,halal-possible; vegan,gluten
+crust,Thick pan,عجينة سميكة,halal-possible; vegan,gluten
+crust,Cracker thin,رقيقة جدًا,halal-possible; vegan,gluten
+crust,Sourdough,عجينة مخمرة طبيعيًا,halal-possible; vegan,gluten
+crust,Whole wheat,قمح كامل,halal-possible; vegan,gluten
+crust,Saj bread,خبز صاج,halal-possible; vegan,gluten
+crust,Manakish dough,عجينة مناقيش,halal-possible; vegan,gluten
+crust,Fatayer dough,عجينة فطاير,halal-possible; vegan,gluten
+crust,Feteer layers,فطير مشلتت,halal-possible; vegetarian,dairy; gluten
+crust,Pide boat dough,عجينة بيده,halal-possible; vegan,gluten
+crust,Puff pastry,عجينة مورقة,halal-possible; vegetarian,dairy; gluten
+crust,Gluten-free,بدون غلوتين,halal-possible; vegan,
+crust,Cauliflower,قاعدة قرنبيط,halal-possible; vegetarian,dairy; egg
+crust,Chicken crust,قاعدة دجاج,halal-possible,dairy; egg
+crust,Potato rosti,قاعدة بطاطا,halal-possible; vegan,
+crust,Mochi rice dough,عجينة موتشي,halal-possible; vegan,
+crust,Charcoal black dough,عجينة سوداء بالفحم,halal-possible; vegan,gluten
+crust,Squid ink dough,عجينة بحبر الحبار,halal-possible,gluten; shellfish
+crust,Beetroot pink dough,عجينة وردية بالشمندر,halal-possible; vegan,gluten
+crust,Turmeric golden dough,عجينة ذهبية بالكركم,halal-possible; vegan,gluten
+crust,Zaatar crust,عجينة بالزعتر,halal-possible; vegan,gluten; sesame
+crust,Cookie base,قاعدة كوكيز,halal-possible; vegetarian,dairy; egg; gluten
+edge,Plain edge,حواف عادية,halal-possible; vegan,gluten
+edge,Mozzarella stuffed edge,حواف محشوة موزاريلا,halal-possible; vegetarian,dairy; gluten
+edge,Cheddar stuffed edge,حواف محشوة شيدر,halal-possible; vegetarian,dairy; gluten
+edge,Kiri cream cheese edge,حواف كيري,halal-possible; vegetarian,dairy; gluten
+edge,Labneh stuffed edge,حواف لبنة,halal-possible; vegetarian,dairy; gluten
+edge,Halloumi stuffed edge,حواف حلوم,halal-possible; vegetarian,dairy; gluten
+edge,Hot dog edge,حواف هوت دوغ,halal-possible,gluten
+edge,Sujuk stuffed edge,حواف سجق,halal-possible,gluten
+edge,Kibbeh bites edge,حواف كبة,halal-possible,gluten; nuts
+edge,Mini burger crown edge,حواف تاج البرغر,halal-possible,dairy; gluten; sesame
+edge,Chicken nugget crown edge,حواف ناغتس دجاج,halal-possible,gluten
+edge,Garlic butter knots edge,حواف عقد الثوم والزبدة,halal-possible; vegetarian,dairy; gluten
+edge,Sesame edge,حواف سمسم,halal-possible; vegan,gluten; sesame
+edge,Chocolate hazelnut edge,حواف شوكولا بندق,halal-possible; vegetarian,dairy; gluten; nuts
+edge,Parmesan crisp edge,حواف بارميزان مقرمشة,halal-possible; vegetarian,dairy; gluten
+sauce,Tomato sauce,صلصة طماطم,halal-possible; vegan,
+sauce,San Marzano crushed,طماطم سان مارزانو,halal-possible; vegan,
+sauce,Spicy arrabbiata,أرابياتا حارة,halal-possible; vegan,
+sauce,Garlic olive oil,زيت زيتون وثوم,halal-possible; vegan,
+sauce,White cream sauce,صلصة بيضاء,halal-possible; vegetarian,dairy; gluten
+sauce,Alfredo,ألفريدو,halal-possible; vegetarian,dairy
+sauce,Basil pesto,بيستو ريحان,halal-possible; vegetarian,dairy; nuts
+sauce,Sun-dried tomato pesto,بيستو طماطم مجففة,halal-possible; vegetarian,dairy; nuts
+sauce,Truffle cream,كريمة الكمأة,halal-possible; vegetarian,dairy
+sauce,Barbecue,باربكيو,halal-possible; vegan,mustard
+sauce,Buffalo hot sauce,بافلو حار,halal-possible; vegetarian,dairy
+sauce,Ranch,رانش,halal-possible; vegetarian,dairy; egg
+sauce,Vodka sauce,صلصة الفودكا,contains-alcohol; vegetarian,dairy
+sauce,Toum garlic sauce,توم,halal-possible; vegan,
+sauce,Tahini tarator,طراطور طحينة,halal-possible; vegan,sesame
+sauce,Labneh base,لبنة,halal-possible; vegetarian,dairy
+sauce,Muhammara,محمرة,halal-possible; vegan,gluten; nuts
+sauce,Hummus base,حمص,halal-possible; vegan,sesame
+sauce,Pomegranate molasses,دبس الرمان,halal-possible; vegan,
+sauce,Zaatar and olive oil,زعتر وزيت,halal-possible; vegan,sesame
+sauce,Shatta,شطة,halal-possible; vegan,
+sauce,Harissa,هريسة,halal-possible; vegan,
+sauce,Shakriyeh yogurt sauce,لبن مطبوخ,halal-possible; vegetarian,dairy
+sauce,Biryani masala,بهارات برياني,halal-possible; vegan,
+sauce,Tikka masala,تكا ماسالا,halal-possible; vegetarian,dairy
+sauce,Butter chicken sauce,صلصة الدجاج بالزبدة,halal-possible; vegetarian,dairy
+sauce,Curry sauce,كاري,halal-possible; vegan,
+sauce,Amba,عمبة,halal-possible; vegan,
+sauce,Kishk,كشك,halal-possible; vegetarian,dairy; gluten
+sauce,Refried beans,فاصوليا مهروسة,halal-possible; vegan,
+sauce,Salsa roja,صلصة حمراء مكسيكية,halal-possible; vegan,
+sauce,Salsa verde,صلصة خضراء مكسيكية,halal-possible; vegan,
+sauce,Mole,موليه,halal-possible; vegan,nuts
+sauce,Guacamole,غواكامولي,halal-possible; vegan,
+sauce,Chipotle cream,كريمة تشيبوتلي,halal-possible; vegetarian,dairy
+sauce,Chimichurri,تشيميتشوري,halal-possible; vegan,
+sauce,Peri peri,بيري بيري,halal-possible; vegan,
+sauce,Teriyaki,ترياكي,halal-possible; vegan,gluten; soy
+sauce,Okonomi sauce,أوكونومي,halal-possible; vegan,gluten; soy
+sauce,Kewpie mayonnaise,مايونيز ياباني,halal-possible; vegetarian,egg
+sauce,Gochujang,غوتشوجانغ,halal-possible; vegan,gluten; soy
+sauce,Peanut satay,صلصة الفول السوداني,halal-possible; vegan,peanut; soy
+sauce,Hoisin,هويسين,halal-possible; vegan,gluten; soy
+sauce,Sweet chili,سويت تشيلي,halal-possible; vegan,
+sauce,Squid ink sauce,صلصة حبر الحبار,halal-possible,shellfish
+sauce,Creme fraiche,كريم فريش,halal-possible; vegetarian,dairy
+sauce,Honey mustard,عسل وخردل,halal-possible; vegetarian,mustard
+sauce,Hot honey,عسل حار,halal-possible; vegetarian,
+sauce,Balsamic glaze,دبس البلسميك,halal-possible; vegan,
+sauce,Beetroot sauce,صلصة الشمندر,halal-possible; vegan,
+sauce,Pumpkin cream,كريمة القرع,halal-possible; vegetarian,dairy
+sauce,Chocolate hazelnut spread,شوكولا بندق,halal-possible; vegetarian,dairy; nuts
+sauce,Pistachio cream,كريمة الفستق,halal-possible; vegetarian,dairy; nuts
+sauce,Lotus biscuit spread,كريمة اللوتس,halal-possible; vegan,gluten; soy
+sauce,Caramel,كراميل,halal-possible; vegetarian,dairy
+cheese,Mozzarella,موزاريلا,halal-possible; vegetarian,dairy
+cheese,Fior di latte,فيور دي لاتيه,halal-possible; vegetarian,dairy
+cheese,Buffalo mozzarella,موزاريلا جاموس,halal-possible; vegetarian,dairy
+cheese,Burrata,بوراتا,halal-possible; vegetarian,dairy
+cheese,Provolone,بروفولوني,halal-possible; vegetarian,dairy
+cheese,Provola affumicata,بروفولا مدخنة,halal-possible; vegetarian,dairy
+cheese,Parmesan,بارميزان,halal-possible,
+cheese,Pecorino,بيكورينو,halal-possible,
+cheese,Gorgonzola,غورغونزولا,halal-possible; vegetarian,dairy
+cheese,Ricotta,ريكوتا,halal-possible; vegetarian,dairy
+cheese,Mascarpone,ماسكاربوني,halal-possible; vegetarian,dairy
+cheese,Fontina,فونتينا,halal-possible; vegetarian,dairy
+cheese,Cheddar,شيدر,halal-possible; vegetarian,dairy
+cheese,Goat cheese,جبنة ماعز,halal-possible; vegetarian,dairy
+cheese,Feta,فيتا,halal-possible; vegetarian,dairy
+cheese,Brie,بري,halal-possible; vegetarian,dairy
+cheese,Camembert,كاممبير,halal-possible; vegetarian,dairy
+cheese,Reblochon,ريبلوشون,halal-possible; vegetarian,dairy
+cheese,Raclette,راكليت,halal-possible; vegetarian,dairy
+cheese,Emmental,إيمنتال,halal-possible; vegetarian,dairy
+cheese,Gruyere,غرويير,halal-possible; vegetarian,dairy
+cheese,Blue cheese,جبنة زرقاء,halal-possible; vegetarian,dairy
+cheese,Halloumi,حلوم,halal-possible; vegetarian,dairy
+cheese,Akkawi,عكاوي,halal-possible; vegetarian,dairy
+cheese,Nabulsi,نابلسية,halal-possible; vegetarian,dairy
+cheese,Majdouleh,مجدولة,halal-possible; vegetarian,dairy
+cheese,Kashkaval,قشقوان,halal-possible; vegetarian,dairy
+cheese,Shanklish,شنكليش,halal-possible; vegetarian,dairy
+cheese,Labneh balls,لبنة مدعبلة,halal-possible; vegetarian,dairy
+cheese,Ackawi and mozzarella mix,خليط عكاوي وموزاريلا,halal-possible; vegetarian,dairy
+cheese,Kiri cream cheese,كيري,halal-possible; vegetarian,dairy
+cheese,Roumy,جبنة رومي,halal-possible; vegetarian,dairy
+cheese,Baladi white cheese,جبنة بلدية,halal-possible; vegetarian,dairy
+cheese,Oaxaca,واهاكا,halal-possible; vegetarian,dairy
+cheese,Queso fresco,كيزو فريسكو,halal-possible; vegetarian,dairy
+cheese,Cotija,كوتيخا,halal-possible; vegetarian,dairy
+cheese,Pepper jack,بيبر جاك,halal-possible; vegetarian,dairy
+cheese,Brick cheese,جبنة بريك,halal-possible; vegetarian,dairy
+cheese,Provel,بروفيل,halal-possible; vegetarian,dairy
+cheese,Requeijao catupiry,كاتوبيري,halal-possible; vegetarian,dairy
+cheese,Paneer,بانير,halal-possible; vegetarian,dairy
+cheese,American cheese slices,جبنة شرائح,halal-possible; vegetarian,dairy
+cheese,Vegan mozzarella,موزاريلا نباتية,halal-possible; vegan,
+meat,Beef pepperoni,بيبروني بقري,halal-possible,
+meat,Pork pepperoni,بيبروني خنزير,contains-pork,
+meat,Spicy salami,سلامي حار,contains-pork,
+meat,Prosciutto crudo,بروشوتو,contains-pork,
+meat,Cooked ham,جامبون خنزير,contains-pork,
+meat,Turkey ham,حبش مدخن,halal-possible,
+meat,Bresaola,بريزاولا بقري,halal-possible,
+meat,Beef bacon,بيكون بقري,halal-possible,
+meat,Pork bacon,بيكون خنزير,contains-pork,
+meat,Guanciale,غوانتشالي,contains-pork,
+meat,Nduja,ندويا,contains-pork,
+meat,Mortadella with pistachio,مرتديلا بالفستق,contains-pork,nuts
+meat,Beef mortadella,مرتديلا بقري,halal-possible,
+meat,Italian sausage,سجق إيطالي,contains-pork,
+meat,Speck,سبيك,contains-pork,
+meat,Porchetta,بوركيتا,contains-pork,
+meat,Meatballs,كرات لحم,halal-possible,egg; gluten
+meat,Ground beef,لحم مفروم,halal-possible,
+meat,Steak strips,شرائح ستيك,halal-possible,
+meat,Philly beef,لحم فيلي,halal-possible,
+meat,Pulled beef,لحم بقري مفتت,halal-possible,
+meat,Pulled pork,لحم خنزير مفتت,contains-pork,
+meat,Smoked brisket,بريسكت مدخن,halal-possible,
+meat,Grilled chicken,دجاج مشوي,halal-possible,
+meat,Crispy chicken,دجاج مقرمش,halal-possible,gluten
+meat,Buffalo chicken,دجاج بافلو,halal-possible,dairy
+meat,Chicken tikka,دجاج تكا,halal-possible,dairy
+meat,Barbecue chicken,دجاج باربكيو,halal-possible,
+meat,Shish taouk,شيش طاووق,halal-possible,dairy
+meat,Chicken shawarma,شاورما دجاج,halal-possible,
+meat,Beef shawarma,شاورما لحم,halal-possible,sesame
+meat,Kafta,كفتة,halal-possible,
+meat,Lahm bi ajin mince,لحمة بعجين,halal-possible,
+meat,Awarma,قاورما,halal-possible,
+meat,Sujuk,سجق,halal-possible,
+meat,Makanek,مقانق,halal-possible,nuts
+meat,Basterma,بسطرمة,halal-possible,
+meat,Kibbeh nayyeh spiced lamb,كبة,halal-possible,gluten
+meat,Minced lamb,لحم غنم مفروم,halal-possible,
+meat,Merguez,مرقاز,halal-possible,
+meat,Kebab doner,كباب دونر,halal-possible,
+meat,Egyptian sausage,سجق مصري,halal-possible,
+meat,Roast duck,بط مشوي,halal-possible,gluten; soy
+meat,Beef tongue,لسانات,halal-possible,
+meat,Boiled lamb,لحم غنم مسلوق,halal-possible,
+meat,Chorizo beef,تشوريزو بقري,halal-possible,
+meat,Chorizo pork,تشوريزو خنزير,contains-pork,
+meat,Al pastor pork,ال باستور,contains-pork,
+meat,Carne asada,كارني أسادا,halal-possible,
+meat,Chicken tinga,دجاج تينغا,halal-possible,
+meat,Birria beef,بيريا بقري,halal-possible,
+meat,Bulgogi,بولغوغي,halal-possible,gluten; sesame; soy
+meat,Kalbi short rib,ضلوع كالبي,halal-possible,gluten; sesame; soy
+meat,Hot dog slices,هوت دوغ,halal-possible,
+meat,Beef liver,كبدة,halal-possible,
+meat,Mini burgers,برغر صغير,halal-possible,gluten; sesame
+meat,Reindeer,رنة,halal-possible,
+meat,Kangaroo,كنغر,halal-possible,
+meat,Crocodile,تمساح,religious-review,
+meat,Haggis,هاغيس,halal-possible,gluten
+meat,Escargot,حلزون,religious-review,
+seafood,Anchovies,أنشوفة,halal-possible,fish
+seafood,Tuna,تونا,halal-possible,fish
+seafood,Smoked salmon,سلمون مدخن,halal-possible,fish
+seafood,Shrimp,قريدس,halal-possible,shellfish
+seafood,Garlic shrimp,قريدس بالثوم,halal-possible,dairy; shellfish
+seafood,Clams,محار,halal-possible,shellfish
+seafood,Mussels,بلح البحر,halal-possible,shellfish
+seafood,Calamari,كالاماري,halal-possible,shellfish
+seafood,Octopus,أخطبوط,halal-possible,shellfish
+seafood,Crab sticks,كراب,halal-possible,egg; fish; shellfish
+seafood,Eel,أنقليس,halal-possible,fish; soy
+seafood,Sardines,سردين,halal-possible,fish
+seafood,Bonito flakes,رقائق البونيتو,halal-possible,fish
+seafood,Caviar,كافيار,halal-possible,fish
+seafood,Lobster,كركند,halal-possible,shellfish
+seafood,Bottarga,بطارخ,halal-possible,fish
+vegetable,Mushrooms,فطر,halal-possible; vegan,
+vegetable,Porcini,فطر بورشيني,halal-possible; vegan,
+vegetable,Truffle,كمأة,halal-possible; vegan,
+vegetable,Green pepper,فليفلة خضراء,halal-possible; vegan,
+vegetable,Roasted red pepper,فليفلة مشوية,halal-possible; vegan,
+vegetable,Red onion,بصل أحمر,halal-possible; vegan,
+vegetable,Caramelised onion,بصل مكرمل,halal-possible; vegan,
+vegetable,Spring onion,بصل أخضر,halal-possible; vegan,
+vegetable,Black olives,زيتون أسود,halal-possible; vegan,
+vegetable,Green olives,زيتون أخضر,halal-possible; vegan,
+vegetable,Kalamata olives,زيتون كالاماتا,halal-possible; vegan,
+vegetable,Cherry tomato,طماطم كرزية,halal-possible; vegan,
+vegetable,Sun-dried tomato,طماطم مجففة,halal-possible; vegan,
+vegetable,Fresh tomato,طماطم طازجة,halal-possible; vegan,
+vegetable,Sweetcorn,ذرة,halal-possible; vegan,
+vegetable,Jalapeño,هالبينو,halal-possible; vegan,
+vegetable,Fresh chili,فلفل حار,halal-possible; vegan,
+vegetable,Pepperoncini,فلفل مخلل,halal-possible; vegan,
+vegetable,Artichoke,أرضي شوكي,halal-possible; vegan,
+vegetable,Aubergine,باذنجان,halal-possible; vegan,
+vegetable,Courgette,كوسا,halal-possible; vegan,
+vegetable,Spinach,سبانخ,halal-possible; vegan,
+vegetable,Kale,كيل,halal-possible; vegan,
+vegetable,Broccoli,بروكولي,halal-possible; vegan,
+vegetable,Asparagus,هليون,halal-possible; vegan,
+vegetable,Potato slices,شرائح بطاطا,halal-possible; vegan,
+vegetable,French fries,بطاطا مقلية,halal-possible; vegan,
+vegetable,Sweet potato,بطاطا حلوة,halal-possible; vegan,
+vegetable,Capers,كبر,halal-possible; vegan,
+vegetable,Pickles,مخلل خيار,halal-possible; vegan,
+vegetable,Pickled turnip,لفت مخلل,halal-possible; vegan,
+vegetable,Roasted garlic,ثوم مشوي,halal-possible; vegan,
+vegetable,Butternut squash,قرع,halal-possible; vegan,
+vegetable,Cauliflower florets,زهرة,halal-possible; vegan,
+vegetable,Beetroot,شمندر,halal-possible; vegan,
+vegetable,Black beans,فاصوليا سوداء,halal-possible; vegan,
+vegetable,Green peas,بازلا,halal-possible; vegan,
+vegetable,Chickpeas,حمص حب,halal-possible; vegan,
+vegetable,Akkoub,عكوب,halal-possible; vegan,
+vegetable,Purslane,بقلة,halal-possible; vegan,
+vegetable,Kimchi,كيمتشي,halal-possible,fish
+vegetable,Seaweed,أعشاب بحرية,halal-possible; vegan,
+vegetable,Avocado,أفوكادو,halal-possible; vegan,
+vegetable,Egg,بيض,halal-possible; vegetarian,egg
+vegetable,Falafel,فلافل,halal-possible; vegan,sesame
+vegetable,Hearts of palm,قلوب النخيل,halal-possible; vegan,
+vegetable,Sauerkraut,ملفوف مخلل,halal-possible; vegan,
+vegetable,Spaghetti,معكرونة,halal-possible; vegan,gluten
+vegetable,Mac and cheese,ماك أند تشيز,halal-possible; vegetarian,dairy; gluten
+vegetable,Nopales,صبار مكسيكي,halal-possible; vegan,
+vegetable,Crispy onion,بصل مقرمش,halal-possible; vegan,gluten
+fruit,Pineapple,أناناس,halal-possible; vegan,
+fruit,Fig,تين,halal-possible; vegan,
+fruit,Pear,إجاص,halal-possible; vegan,
+fruit,Apple,تفاح,halal-possible; vegan,
+fruit,Banana,موز,halal-possible; vegan,
+fruit,Dates,تمر,halal-possible; vegan,
+fruit,Pomegranate seeds,حب الرمان,halal-possible; vegan,
+fruit,Mango,مانغو,halal-possible; vegan,
+fruit,Strawberry,فراولة,halal-possible; vegan,
+fruit,Peach,دراق,halal-possible; vegan,
+fruit,Grapes,عنب,halal-possible; vegan,
+fruit,Kiwi,كيوي,halal-possible; vegan,
+fruit,Durian,دوريان,halal-possible; vegan,
+fruit,Lingonberry,عنب بري,halal-possible; vegan,
+fruit,Watermelon,بطيخ,halal-possible; vegan,
+fruit,Orange zest,برش برتقال,halal-possible; vegan,
+fruit,Lemon,ليمون,halal-possible; vegan,
+finish,Fresh basil,ريحان,halal-possible; vegan,
+finish,Oregano,أوريغانو,halal-possible; vegan,
+finish,Rocket,جرجير,halal-possible; vegan,
+finish,Rosemary,إكليل الجبل,halal-possible; vegan,
+finish,Parsley,بقدونس,halal-possible; vegan,
+finish,Coriander,كزبرة,halal-possible; vegan,
+finish,Mint,نعنع,halal-possible; vegan,
+finish,Zaatar,زعتر,halal-possible; vegan,sesame
+finish,Sumac,سماق,halal-possible; vegan,
+finish,Aleppo pepper,فلفل حلبي,halal-possible; vegan,
+finish,Seven spice,سبع بهارات,halal-possible; vegan,
+finish,Dukkah,دقة,halal-possible; vegan,nuts; sesame
+finish,Chili flakes,شطة مجروشة,halal-possible; vegan,
+finish,Pine nuts,صنوبر,halal-possible; vegan,nuts
+finish,Walnuts,جوز,halal-possible; vegan,nuts
+finish,Pistachio,فستق حلبي,halal-possible; vegan,nuts
+finish,Almonds,لوز,halal-possible; vegan,nuts
+finish,Peanuts,فول سوداني,halal-possible; vegan,peanut
+finish,Sesame seeds,سمسم,halal-possible; vegan,sesame
+finish,Nigella seeds,حبة البركة,halal-possible; vegan,
+finish,Honey,عسل,halal-possible; vegetarian,
+finish,Truffle oil,زيت الكمأة,halal-possible; vegan,
+finish,Chili oil,زيت حار,halal-possible; vegan,
+finish,Tajin,تاهين,halal-possible; vegan,
+finish,Edible gold,ذهب للأكل,halal-possible; vegan,
+finish,Crickets,صراصير,religious-review,
+finish,Popcorn,بوشار,halal-possible; vegan,
+finish,Crushed chips,تشيبس,halal-possible; vegan,
+finish,Fried chicken skin,جلد دجاج مقرمش,halal-possible,
+sweet,Nutella drizzle,نوتيلا,halal-possible; vegetarian,dairy; nuts
+sweet,Dubai kunafa pistachio,كنافة وفستق دبي,halal-possible; vegetarian,dairy; gluten; nuts; sesame
+sweet,Kunafa threads,كنافة,halal-possible; vegetarian,dairy; gluten
+sweet,Ashta cream,قشطة,halal-possible; vegetarian,dairy
+sweet,Halva,حلاوة,halal-possible; vegan,nuts; sesame
+sweet,Marshmallow,مارشميلو,religious-review,
+sweet,Brownie pieces,براوني,halal-possible; vegetarian,dairy; egg; gluten
+sweet,Oreo crumbs,أوريو,halal-possible; vegan,gluten; soy
+sweet,Lotus crumbs,لوتس,halal-possible; vegan,gluten; soy
+sweet,Condensed milk,حليب مكثف,halal-possible; vegetarian,dairy
+sweet,Cinnamon sugar,سكر وقرفة,halal-possible; vegan,
+sweet,Icing sugar,سكر ناعم,halal-possible; vegan,
+sweet,Vanilla ice cream,بوظة فانيلا,halal-possible; vegetarian,dairy
+sweet,Gummy candy,سكاكر,religious-review,
+sweet,Rose petals,ورد,halal-possible; vegan,
