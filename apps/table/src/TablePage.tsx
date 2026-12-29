@@ -33,7 +33,9 @@ export function TablePage({ token }: { token: string }) {
   const dispatch = (a: Action) => getStore().dispatch(a, branch)
   useEffect(() => {
     // Someone who opens the code of another table sits down there. The seat is only kept at the same address.
-    if (memory.get('at') !== token) for (const k of ['session', 'paying', 'tab']) memory.drop(k)
+    const all = getStore().get(), seat = memory.get('session') ?? '', same = !!seat && sessionOf(getStore().get(branchAt(all, token, seat)), token)?.session?.id === seat
+    // The waiter moved the party: another code, the same seat and the same payment.
+    if (memory.get('at') !== token && !same) for (const k of ['session', 'paying', 'tab']) memory.drop(k)
     memory.set('at', token)
     const id = memory.get('guest') ?? newId()
     memory.set('guest', id)
@@ -72,7 +74,7 @@ export function TablePage({ token }: { token: string }) {
   else if (world.demo.screen === 'error') body = <Empty art={<Icon name="warn" size="xl" />} title={t('Something went wrong on our side.', 'حدث خطأ من جهتنا.')} action={<Button onClick={() => dispatch({ type: 'demo.set', patch: { screen: 'normal' } })}>{t('Try again', 'حاول مرة أخرى')}</Button>} />
   else if (!table) body = <Empty art={<Icon name="no" size="xl" />} title={t('This QR code is no longer used', 'لم يعد هذا الرمز مستخدمًا')} text={tx(errorText('TABLE_INACTIVE'))} />
   else if (mine?.status === 'CLOSED') body = <Receipt world={world} session={mine} guestId={guestId} onAgain={leave} />
-  else if (!session || !me) body = <Join place={world.branches.length > 1 ? tx(branchName(world)) : ''} table={table} session={session} onJoin={(name, code) => dispatch({ type: 'table.join', token, guestId, name, ...(code ? { code } : {}) })} />
+  else if (!session || !me) body = <Join world={world} place={world.branches.length > 1 ? tx(branchName(world)) : ''} table={table} session={session} onJoin={(name, code) => dispatch({ type: 'table.join', token, guestId, name, ...(code ? { code } : {}) })} />
   else body = <SeatContext value={{ world, table, session, me, send, say }}><Party key={session.id + me.id} /></SeatContext>
 
   return (
@@ -96,19 +98,33 @@ function Party() {
   const [help, setHelp] = useState(false)
   const [sending, setSending] = useState<{ version: number; seconds: number } | null>(null)
   const adding = usePresence(session.id, me.id, me.name, !!open)
-  const latest = useRef(send)
-  latest.current = send
   const go = (x: Tab) => { memory.set('tab', x); setTab(x); scrollTo(0, 0) }
 
+  // Two things can send: the end of the seconds and leaving the page. The second one must stay silent, not complain about a changed basket.
+  const sent = useRef(0)
+  const sendRound = useRef((_version: number) => {})
+  sendRound.current = (version) => {
+    setSending(null)
+    if (sent.current === version || !send({ type: 'round.send', sessionId: session.id, guestId: me.id, basketVersion: version }).ok) return
+    sent.current = version
+    go('orders')
+  }
   useEffect(() => {
     if (!sending) return
     const timer = setTimeout(() => {
       if (sending.seconds > 1) return setSending({ ...sending, seconds: sending.seconds - 1 })
-      setSending(null)
-      if (latest.current({ type: 'round.send', sessionId: session.id, guestId: me.id, basketVersion: sending.version }).ok) go('orders')
+      sendRound.current(sending.version)
     }, 1000)
     return () => clearTimeout(timer)
-  }, [sending, session.id, me.id])
+  }, [sending])
+
+  // Whoever leaves this page in those seconds meant to send. Only Undo stops it.
+  useEffect(() => {
+    if (!sending) return
+    const leave = () => sendRound.current(sending.version)
+    addEventListener('pagehide', leave)
+    return () => removeEventListener('pagehide', leave)
+  }, [sending])
 
   const add = (pick: Pick, qty: number, note?: string) => send({ type: 'basket.add', sessionId: session.id, line: { id: newId(), pick, qty, guestId: me.id, ...(note ? { note } : {}) } })
   const done = (pick: Pick, qty: number, note?: string) => {

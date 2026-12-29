@@ -1,12 +1,12 @@
 'use client'
 import { useState, type FormEvent } from 'react'
-import { type ErrorCode, type Result, type Session, type Table } from '@hbz/fixtures'
-import { Avatar, Button, TextField } from '@hbz/ui'
+import { isOpen, type ErrorCode, type Result, type Session, type Table, type World } from '@hbz/fixtures'
+import { Avatar, Button, Notice, TextField } from '@hbz/ui'
 import { useWords } from './context'
 import { memory } from './store'
 import { errorText } from './errors'
 
-export function Join({ place, table, session, onJoin }: { /** The branch, if there are several. */ place: string; table: Table; session?: Session; onJoin: (name: string, code?: string) => Result }) {
+export function Join({ place, world, table, session, onJoin }: { /** The branch, if there are several. */ place: string; world: World; table: Table; session?: Session; onJoin: (name: string, code?: string) => Result }) {
   const { t, tx } = useWords()
   const [name, setName] = useState(() => memory.get('name') ?? '')
   const [code, setCode] = useState('')
@@ -26,6 +26,7 @@ export function Join({ place, table, session, onJoin }: { /** The branch, if the
       {place && <strong>{t('Habibizza', 'حبيبيتزا')} {place}</strong>}
       <p>{session ? t('Your friends are already here.', 'أصدقاؤك هنا بالفعل.') : t('Welcome, habibi. Order from your phone, pay at the end.', 'أهلًا حبيبي. اطلب من هاتفك وادفع في النهاية.')}</p>
       {session && <div className="faces">{session.guests.map((g) => <span key={g.id}><Avatar name={g.name} color={g.color} />{g.name}</span>)}</div>}
+      {!isOpen(world) && <Notice icon="clock" tone="warning">{t('The kitchen is closed now, so you cannot order at the moment.', 'المطبخ مغلق الآن، لذلك لا يمكنك الطلب حاليًا.')}</Notice>}
       <form onSubmit={submit} noValidate>
         <TextField label={t('Your name', 'اسمك')} value={name} maxLength={24} autoComplete="given-name" enterKeyHint={session ? 'next' : 'go'} onChange={(e) => { setName(e.target.value); setBad(null) }} error={bad === 'NAME' ? t('Type your name, so the kitchen knows whose pizza it is.', 'اكتب اسمك ليعرف المطبخ لمن البيتزا.') : undefined} />
         {session && <TextField label={t('4-digit code', 'الرمز من 4 أرقام')} hint={t('It is shown at the top of the first phone.', 'يظهر في أعلى الهاتف الأول.')} value={code} inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={4} onChange={(e) => { setCode(e.target.value.replace(/\D/g, '')); setBad(null) }} error={codeError ? tx(errorText(bad)) : undefined} />}
