@@ -6,7 +6,9 @@ Read first: `CLAUDE.md`, `docs/team/branches-and-backend.md`, `docs/OPEN-DECISIO
 
 **Yours:** `apps/api/src`, `apps/api/test` (except `test/db`), `apps/api/package.json`, `infra/`, `.env.example`, `docs/06-api-specification/openapi.yaml`.
 
-**Start with what needs no database:** settings check, `DomainError` and answers, request id, logging, `Clock`, ids, rate limits, event streams. Leave `withTransaction`, idempotency, outbox and audit until the schema of phase 7 stands. "Hello" may already have started the Compose file and `package.json`: look before you write.
+**Start with what needs no database:** settings check, `DomainError` and answers, request id, logging, `Clock`, ids, rate limits, event streams. Leave `withTransaction`, idempotency, outbox and audit until the schema of phase 7 stands. "Hello" may already have changed `package.json`: look before you write.
+
+**No Docker and no Redis** (the owner: "no docker pleasee"). Read ADR-028 in `docs/04-architecture/architecture-decisions.md`: jobs, rate limits and live events run on PostgreSQL. Do not start Docker and do not write a Compose file. Where the phase 8 prompt says Redis or BullMQ, test the same promise with PostgreSQL. "With Redis stopped, requests still work" becomes "with the worker stopped, requests still work".
 
 **Good to know**
 - `apps/api` is a small NestJS app that Node runs directly from TypeScript, without a build step, so decorators are applied by hand (`src/app.ts`). Keep or change that, but write down why. Tests: vitest.

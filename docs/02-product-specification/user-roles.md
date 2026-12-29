@@ -18,6 +18,7 @@ Customers, guests and table guests have no staff role.
 Rules that cannot be switched off:
 1. You cannot give a permission that you do not have.
 2. There is one owner, with every permission, always. Nobody else can change the owner's role, permissions, name or sign-in email, and the owner cannot lose the access by accident. The owner can change everyone else. Handing the business to a new owner is a separate step, decided with the backend.
-3. The person who requests a refund cannot approve it.
-4. A personal "deny" beats every "allow", except for the owner.
-5. A change works within 5 seconds, without signing in again.
+3. Someone who works in some branches only sees and changes nothing of the others, and cannot change what counts for all: menu, prices, offers, looks, roles, tax and payments.
+4. The person who requests a refund cannot approve it.
+5. A personal "deny" beats every "allow", except for the owner.
+6. A change works within 5 seconds, without signing in again.

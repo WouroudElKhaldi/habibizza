@@ -9,7 +9,7 @@
 - "give these 2 work on backend please" (with the ids of "Hello" and "App development from plan")
 - "tell the backend to start with the base backend that is not related to the changes u are doing now / and do nto ask me about anything / you should coordinate the 4 together"
 
-These are the owner's orders to start the backend. The owner did not write the exact words "design approved"; these orders are what we go by. Still true: no commits unless asked, everything free (portfolio project), Whish only simulated, one test browser at a time.
+These are the owner's orders to start the backend. The owner did not write the exact words "design approved"; these orders are what we go by. Later the owner added "no docker pleasee" (ADR-028) and "u should commit each small part alone on github". Still true: everything free (portfolio project), Whish only simulated, one test browser at a time.
 
 ## Step 1: branches in the front end
 Core is done in `packages/fixtures/src/branches.ts` (owner of all `packages/fixtures` and `packages/shared` changes: A; B asks or reports faults).
@@ -34,7 +34,7 @@ B builds
 | Phase | Session | Files |
 |---|---|---|
 | 7 Database | C, now | `apps/api/prisma`, `apps/api/test/db`, `docs/07-database` |
-| 8 Foundations | D, now; C after phase 7 if D stays closed | `apps/api/src`, `infra/`, `.env.example`; task in `backend-phase-8.md` |
+| 8 Foundations | D, now; C after phase 7 if D stays closed | `apps/api/src`, `.env.example`; task in `backend-phase-8.md` |
 | 9 and later | split here when 7 and 8 are done | |
 
 - Contract gaps in `docs/design-review/contract-changes.md`: not in the first round. C and D build the base first: what does not depend on branches, the floor plan or ordering at a table. When A and B are done with those, A writes here what the schema and the contract need.
@@ -46,3 +46,4 @@ B builds
 | Date | Session | Done and checked |
 |---|---|---|
 | 29 Dec | A | Branch core in `packages/fixtures`; 70 of 70 tests in branches and orders |
+| 29 Dec | A | Branches in the dashboard and on the website; a restaurant saved before branches keeps its floor plan, tables and orders (checked in a browser) |

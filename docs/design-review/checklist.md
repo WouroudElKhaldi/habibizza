@@ -92,5 +92,5 @@ Everything runs on made-up data, and no payment is real. `README.md` says how to
 3. Own riders? (We used: yes)
 4. Someone who reads Arabic well should check all Arabic texts. Is that you?
 5. The green Halal mark comes from the ingredient list. It is not a certificate: suppliers and a shared oven matter too. Is the wording right for you?
-6. Delivery reaches 6 km in a straight line from an example spot in Beirut. Where is the restaurant, and how far do you deliver? (Settings)
+6. Beirut, Tripoli and Jbeil stand on example spots. Where is each branch, and how far does it deliver? (Branches, "Place and hours")
 7. The map uses the free OpenStreetMap pictures. They are fine for a portfolio, not for a busy shop. Keep them for now? (We used: yes)
