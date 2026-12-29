@@ -94,5 +94,7 @@ export class Worker {
 export async function tidy(db: Database) {
   await db.apart.$executeRaw`DELETE FROM rate_limits WHERE expires_at < now()`
   await db.apart.$executeRaw`DELETE FROM idempotency_keys WHERE expires_at < now()`
+  await db.apart.$executeRaw`DELETE FROM verification_codes WHERE created_at < now() - interval '1 day'`
+  await db.apart.$executeRaw`DELETE FROM sessions WHERE least(coalesce(revoked_at, expires_at), expires_at) < now() - interval '90 days'`
   await db.apart.$executeRaw`DELETE FROM outbox_events WHERE published_at < now() - interval '30 days'`
 }
