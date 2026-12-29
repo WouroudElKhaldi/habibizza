@@ -1,13 +1,16 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { splitEqually } from '@hbz/shared'
 import { newId, type BillItem, type Method, type ShareMode } from '@hbz/fixtures'
 import { Avatar, Button, Empty, Icon, Meter, Notice, Pill, Segmented, Stepper, TextField } from '@hbz/ui'
 import { useMoney, useSeat, useWords } from './context'
-import { sessionBill } from './data'
+import { sessionBill, withoutOldShares } from './data'
 
 export function Bill({ onMenu }: { onMenu: () => void }) {
-  const { world, session, me, send } = useSeat()
+  const seat = useSeat(), { me, send } = seat
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(timer) }, [])
+  const world = withoutOldShares(seat.world, seat.session.id, now), session = world.sessions[seat.session.id] ?? seat.session
   const { t, tx } = useWords()
   const { main, second } = useMoney()
   const [mode, setMode] = useState<ShareMode>('BY_ITEM')
@@ -32,6 +35,8 @@ export function Bill({ onMenu }: { onMenu: () => void }) {
   const tipMinor = Math.round((amount * Number(tip)) / 100)
   const tooMuch = mode === 'AMOUNT' && amountTyped > bill.openMinor
   const done = bill.openMinor === 0
+  // Starting another payment would throw the first one away. The button above the page opens it again.
+  const waiting = seat.session.shares.some((s) => s.guestId === me.id && s.status === 'LOCKED')
   const flip = (i: BillItem) => { const { [i.lineId]: had, ...rest } = picks; setChosen(had ? rest : { ...picks, [i.lineId]: [] }) }
   const splitWith = (i: BillItem, id: string) => { const had = picks[i.lineId] ?? []; setChosen({ ...picks, [i.lineId]: had.includes(id) ? had.filter((x) => x !== id) : [...had, id] }) }
 
@@ -57,7 +62,7 @@ export function Bill({ onMenu }: { onMenu: () => void }) {
       </div>
       {session.shares.length > 0 && <ul className="shares">{session.shares.map((s) => { const g = session.guests.find((x) => x.id === s.guestId); return <li key={s.id}>{g && <Avatar small name={g.name} color={g.color} />}<span>{g?.name ?? s.label}</span><b>{s.status === 'PAID' ? <><Icon name="check" size="sm" />{t('Paid', 'مدفوع')}</> : t('Paying now', 'يدفع الآن')}</b><span className="ui-num">{main(s.amountMinor)}</span></li> })}</ul>}
 
-      {done ? <Notice icon="check" tone={bill.reservedMinor ? 'info' : 'success'}>{bill.reservedMinor ? t('Everything is covered. Waiting for the last payment.', 'كل شيء محجوز. بانتظار آخر دفعة.') : t('All paid. Thank you, habibi! The waiter will close the table.', 'دُفع كل شيء. شكرًا حبيبي! سيغلق النادل الطاولة.')}</Notice> : <>
+      {waiting ? <Notice icon="clock">{t('Your payment has started. Finish it or choose another way there first.', 'بدأت دفعتك. أكملها أو اختر طريقة أخرى منها أولًا.')}</Notice> : done ? <Notice icon="check" tone={bill.reservedMinor ? 'info' : 'success'}>{bill.reservedMinor ? t('Everything is covered. Waiting for the last payment.', 'كل شيء محجوز. بانتظار آخر دفعة.') : t('All paid. Thank you, habibi! The waiter will close the table.', 'دُفع كل شيء. شكرًا حبيبي! سيغلق النادل الطاولة.')}</Notice> : <>
         <h2>{t('How do you want to pay?', 'كيف تريد أن تدفع؟')}</h2>
         <div className="modes"><Segmented<ShareMode> label={t('What to pay', 'ماذا تدفع')} value={mode} onChange={setMode} options={[{ key: 'BY_ITEM', text: t('Only mine', 'حصتي فقط') }, { key: 'FULL', text: t('I pay for all', 'أدفع عن الجميع') }, { key: 'EQUAL', text: t('Equal parts', 'بالتساوي') }, { key: 'AMOUNT', text: t('An amount', 'مبلغ محدد') }]} /></div>
         {mode === 'BY_ITEM' && <>

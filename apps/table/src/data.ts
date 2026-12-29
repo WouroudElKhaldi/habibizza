@@ -9,6 +9,12 @@ export const pickAvailable = (w: World, pick: Pick) => lineAvailable(w, pick).le
 /** The demo switch "sold out" shows the state on the first two dishes without touching real stock. */
 export const unavailable = (w: World, p: Product) => !pickAvailable(w, plainPick(p)) || (w.demo.screen === 'soldout' && menuOf(w).slice(0, 2).some((x) => x.id === p.id))
 export const basketQuote = (w: World, lines: Line[]) => quoteLines(w, lines, { fulfilment: 'DINE_IN' })
+/** Money is kept for someone for ten minutes (BR-45). Whoever pays next may take it after that, so the bill must not call it covered any longer. */
+export const HOLD = 10 * 60_000
+export function withoutOldShares(w: World, sessionId: string, now: number): World {
+  const s = w.sessions[sessionId], old = s?.shares.some((x) => x.status !== 'PAID' && now - x.at >= HOLD)
+  return s && old ? { ...w, sessions: { ...w.sessions, [sessionId]: { ...s, shares: s.shares.filter((x) => x.status === 'PAID' || now - x.at < HOLD) } } } : w
+}
 /** `openMinor`: neither paid nor being paid by someone, so this is what a guest can still take. */
 export function sessionBill(w: World, sessionId: string) {
   const bill = billOf(w, sessionId)
