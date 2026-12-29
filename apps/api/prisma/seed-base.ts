@@ -27,6 +27,8 @@ export const settings = {
   'signIn.codeChannel': 'EMAIL',
   /** What the owner's own Whish QR code says. Empty: that way to pay is off. */
   'payments.whishQrText': '',
+  /** What change is rounded to: 1 dollar and 1,000 pounds. */
+  'cash.smallestNotes': { USD: 100, LBP: 1_000 },
 }
 
 export async function seedBase(db: Db) {

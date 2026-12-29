@@ -1112,6 +1112,10 @@ model Payment {
   changeGiven       Json?         @map("change_given") @db.JsonB
   /// Units of the second currency per 1 unit of the order currency.
   exchangeRate      Decimal?      @map("exchange_rate") @db.Decimal(18, 6)
+  /// What rounding the change kept in the drawer, in minor units of the order currency. Below zero: a little more was given back.
+  roundingMinor     BigInt        @default(0) @map("rounding_minor")
+  /// When the worker asks the provider again. Null: nothing left to ask.
+  nextCheckAt       DateTime?     @map("next_check_at") @db.Timestamptz(3)
   cashShiftId       String?       @map("cash_shift_id") @db.Uuid
   /// Staff member who confirmed cash.
   collectedByUserId String?       @map("collected_by_user_id") @db.Uuid
@@ -1141,11 +1145,19 @@ model Refund {
   providerReference String?      @unique @map("provider_reference") @db.VarChar(120)
   requestedByUserId String?      @map("requested_by_user_id") @db.Uuid
   approvedByUserId  String?      @map("approved_by_user_id") @db.Uuid
+  /// Only cash: the drawer it left from, and the notes per currency.
+  cashShiftId       String?      @map("cash_shift_id") @db.Uuid
+  cashGiven         Json?        @map("cash_given") @db.JsonB
+  exchangeRate      Decimal?     @map("exchange_rate") @db.Decimal(18, 6)
+  /// When the worker asks the provider again. Null: nothing left to ask.
+  nextCheckAt       DateTime?    @map("next_check_at") @db.Timestamptz(3)
   createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   completedAt       DateTime?    @map("completed_at") @db.Timestamptz(3)
   payment           Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  cashShift         CashShift?   @relation(fields: [cashShiftId], references: [id], onDelete: Restrict)
 
   @@index([paymentId])
+  @@index([cashShiftId])
   @@index([status, createdAt])
   @@map("refunds")
 }
@@ -1682,11 +1694,17 @@ model CashShift {
   openingFloat  Json           @map("opening_float") @db.JsonB
   countedCash   Json?          @map("counted_cash") @db.JsonB
   expectedCash  Json?          @map("expected_cash") @db.JsonB
+  /// What the drawer before this one was counted at. Null when there was none.
+  openingExpected Json?        @map("opening_expected") @db.JsonB
+  followsShiftId String?       @unique @map("follows_shift_id") @db.Uuid
   note          String?        @db.VarChar(280)
   branch        Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
   cashier       User           @relation(fields: [cashierUserId], references: [id], onDelete: Restrict)
   payments      Payment[]
+  refunds       Refund[]
   movements     CashMovement[]
+  follows       CashShift?     @relation("Follows", fields: [followsShiftId], references: [id], onDelete: Restrict)
+  followedBy    CashShift?     @relation("Follows")
 
   @@index([branchId, openedAt])
   @@index([cashierUserId])

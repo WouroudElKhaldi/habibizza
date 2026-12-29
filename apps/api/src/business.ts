@@ -13,6 +13,8 @@ const rules = {
   'kitchen.printAt': oneOf('PAYMENT', 'ORDER'),
   'signIn.codeChannel': oneOf('EMAIL', 'PHONE'),
   'payments.whishQrText': textTo(500),
+  /** The smallest note per currency, in minor units. Change is rounded to it. */
+  'cash.smallestNotes': (v: unknown): v is Record<string, number> => typeof v === 'object' && v !== null && Object.entries(v).every(([k, n]) => /^[A-Z]{3}$/.test(k) && Number.isInteger(n) && Number(n) > 0),
 }
 type Rules = typeof rules
 export type SettingKey = keyof Rules
@@ -32,7 +34,7 @@ export async function changeSetting(db: Database, key: SettingKey, value: unknow
   return db.transaction(async (tx) => {
     const old = await tx.setting.findUnique({ where: { key } })
     if (!old) throw new DomainError('NOT_FOUND')
-    const { count } = await tx.setting.updateMany({ where: { key, version }, data: { value, version: { increment: 1 }, updatedByUserId: userId ?? null } })
+    const { count } = await tx.setting.updateMany({ where: { key, version }, data: { value: value as Prisma.InputJsonValue, version: { increment: 1 }, updatedByUserId: userId ?? null } })
     if (!count) throw new DomainError('VERSION_CONFLICT', { version: old.version })
     // The text of the QR code leads to an account, so the log only says that it changed.
     const shown = (v: Prisma.JsonValue) => key === 'payments.whishQrText' ? '(hidden)' : v
