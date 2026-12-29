@@ -25,8 +25,10 @@ export function Slices({ pizzas, on, onPick, className }: { pizzas: Product[]; o
   const say = usePick(), n = pizzas.length, [src, setSrc] = useState<Record<string, string>>({}), key = JSON.stringify(pizzas.map((p) => [p.id, sceneOf(p)]))
   useEffect(() => {
     let live = true
-    // One after the other, so the page never waits for eight pictures at once.
-    void (async () => { for (const [id, scene] of JSON.parse(key) as [string, ReturnType<typeof sceneOf>][]) { const url = await still(scene, 720, artUrl).catch(() => undefined); if (!live) return; if (url) setSrc((s) => ({ ...s, [id]: url })) } })()
+    // Three at a time: one after the other waits for the network eight times, all at once holds up the rest of the page.
+    const todo = JSON.parse(key) as [string, ReturnType<typeof sceneOf>][]
+    const lane = async () => { for (let next = todo.shift(); next && live; next = todo.shift()) { const [id, scene] = next, url = await still(scene, 720, artUrl).catch(() => undefined); if (live && url) setSrc((s) => ({ ...s, [id]: url })) } }
+    for (let i = 0; i < 3; i++) void lane()
     return () => { live = false }
   }, [key])
   if (n < 4) return null
