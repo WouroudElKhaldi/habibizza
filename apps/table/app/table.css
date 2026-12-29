@@ -5,6 +5,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:var(--t-body);-webkit-
 html[lang=ar] :is(p,h1,h2,h3,small,b){line-height:1.55}
 .app{position:relative;max-inline-size:var(--page);min-block-size:100dvh;margin-inline:auto;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;justify-content:space-between;padding:var(--x2) var(--x5)}
+.back-app{display:flex;align-items:center;gap:var(--x1);min-block-size:var(--size-touch);padding-inline:var(--x4);font:var(--t-label);color:var(--brand-ink);text-decoration:none} [dir=rtl] .back-app svg{scale:-1 1}
 .logo{block-size:var(--size-touch);display:grid;place-items:center}
 .logo img{block-size:var(--x10);display:block}
 .switch{display:grid;place-items:center;min-inline-size:var(--size-touch);block-size:var(--size-touch);border-radius:var(--r-full);font:var(--t-label);color:var(--brand-ink)}
@@ -168,3 +169,5 @@ html[lang=ar] :is(p,h1,h2,h3,small,b){line-height:1.55}
 .ui-sheet-body>.block:last-of-type{margin-block-end:var(--x5)}
 /* His green tassel needs a light edge on a dark page. */
 [data-theme=dark] img[src='/brand/mascot.png'] { content: url(/brand/mascot-light.png); }
+/* The phone app fades to this page; both pages have to allow it. */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}

@@ -3,11 +3,12 @@ import { useState, type FormEvent } from 'react'
 import { type ErrorCode, type Result, type Session, type Table } from '@hbz/fixtures'
 import { Avatar, Button, TextField } from '@hbz/ui'
 import { useWords } from './context'
+import { memory } from './store'
 import { errorText } from './errors'
 
 export function Join({ place, table, session, onJoin }: { /** The branch, if there are several. */ place: string; table: Table; session?: Session; onJoin: (name: string, code?: string) => Result }) {
   const { t, tx } = useWords()
-  const [name, setName] = useState('')
+  const [name, setName] = useState(() => memory.get('name') ?? '')
   const [code, setCode] = useState('')
   const [bad, setBad] = useState<ErrorCode | 'NAME' | null>(null)
   const submit = (e: FormEvent) => {

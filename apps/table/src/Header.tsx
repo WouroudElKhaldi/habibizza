@@ -1,8 +1,9 @@
 'use client'
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ThemeChoice } from '@hbz/tokens'
 import type { World } from '@hbz/fixtures'
 import { useWords } from './context'
+import { memory } from './store'
 import { useTheme } from './theme'
 
 const pictures: Record<ThemeChoice, string> = {
@@ -16,6 +17,9 @@ const next: Record<ThemeChoice, ThemeChoice> = { system: 'light', light: 'dark',
 export function Header({ look, onDemo }: { look?: World['look']['live']['tokens']; onDemo?: () => void }) {
   const { lang, t, toggle } = useWords()
   const { choice, choose } = useTheme(look)
+  // Someone who came from the phone app finds the way back.
+  const [app, setApp] = useState(false)
+  useEffect(() => setApp(memory.get('from') === 'app'), [])
   const taps = useRef<number[]>([])
   const tap = () => {
     const now = Date.now()
@@ -23,12 +27,13 @@ export function Header({ look, onDemo }: { look?: World['look']['live']['tokens'
     if (taps.current.length >= 3) { taps.current = []; onDemo?.() }
   }
   const names: Record<ThemeChoice, string> = { system: t('like this device', 'مثل هذا الجهاز'), light: t('light', 'فاتح'), dark: t('dark', 'داكن') }
-  return (
+  return (<>
+    {app && <a className="back-app" href="/app"><svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{t('Back to the app', 'العودة إلى التطبيق')}</a>}
     <header className="top">
       <button type="button" className="logo" onClick={tap} aria-label="Habibizza"><img src="/brand/logo.png" alt="" /></button>
       {onDemo && <button type="button" className="demo-mark" onClick={onDemo}>{t('Demo', 'تجريبي')}</button>}
       <button type="button" className="switch" onClick={() => choose(next[choice])} aria-label={t(`Colours: ${names[choice]}. Change to ${names[next[choice]]}`, `الألوان: ${names[choice]}. التغيير إلى ${names[next[choice]]}`)}><svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={pictures[choice]} /></svg></button>
       <button type="button" className="switch" onClick={toggle} lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t('العربية', 'English')}>{t('ع', 'EN')}</button>
     </header>
-  )
+  </>)
 }

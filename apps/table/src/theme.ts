@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react'
 import { colorsOf, type ThemeChoice } from '@hbz/tokens'
 import type { World } from '@hbz/fixtures'
-import { KEY } from './theme-page'
+import { HERE, KEY } from './theme-page'
 
-const read = (): ThemeChoice => { const c = localStorage.getItem(KEY); return c === 'dark' || c === 'light' ? c : 'system' }
+const read = (): ThemeChoice => { const c = sessionStorage.getItem(HERE) ?? localStorage.getItem(KEY); return c === 'dark' || c === 'light' ? c : 'system' }
 const kebab = (k: string) => '--' + k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())
 
 /** Follows the device, this person's choice in any window, and the look the owner published. */
@@ -30,5 +30,5 @@ export function useTheme(look?: World['look']['live']['tokens']) {
     for (const [k, v] of Object.entries(colours)) html.style.setProperty(kebab(k), v)
     document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', colours.bg))
   }, [ready, theme, look])
-  return { choice, choose: (c: ThemeChoice) => { localStorage.setItem(KEY, c); setChoice(c) } }
+  return { choice, choose: (c: ThemeChoice) => { sessionStorage.removeItem(HERE); localStorage.setItem(KEY, c); setChoice(c) } }
 }
