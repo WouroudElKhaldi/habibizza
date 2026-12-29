@@ -33,7 +33,7 @@ The phone app takes about a minute to build after a start. Press `Ctrl + C` to s
 | <http://localhost:3000/dashboard/demo/together> | Phone, table and staff side by side |
 | <http://localhost:3000/app> | Phone app |
 | <http://localhost:3000/t/habibi-1> | Table 1 (tables 1 to 12) |
-| <http://localhost:3001/health> | API, only a sign of life for now |
+| <http://localhost:3001/v1/health/live> | API, only a sign of life for now |
 
 On any staff screen, tap the name at the top to become someone else. The old addresses without `/dashboard` still arrive.
 
