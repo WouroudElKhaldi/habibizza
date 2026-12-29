@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { Controller, Header, Inject } from '@nestjs/common'
 import { matches } from '../../../../../packages/shared/src/lang.ts'
 import { Database } from '../../database.ts'
@@ -7,25 +6,15 @@ import { route, type Input } from '../../http.ts'
 import { make, type Choice } from '../customization/customization.rules.ts'
 import { unitPrice } from '../pricing/pricing.rules.ts'
 import { PublicUrl } from '../users/users.ts'
-import { readMenu, type Dish, type Menu } from './menu.ts'
+import { answersOf, readMenu, withGroups, type Dish, type Menu } from './menu.ts'
+import { after, fromCursor, toCursor, type Place } from './pages.ts'
 
 /** A dish that ran out must be gone everywhere within 5 seconds (AC-13). After 1.5 seconds the menu is read again while guests still get the old one; after 3.5 they wait for the new one. */
 const FRESH_MS = 1_500, OLD_MS = 3_500
 
-type Answers = ReturnType<Catalog['answers']>
+type Answers = ReturnType<typeof answersOf>
 type Kept = { at: number; menu: Promise<{ menu: Menu; answers: Answers }> }
 type Search = { branchId?: string; q?: string; category?: string; dietary?: string; maxSpice?: number; maxPriceMinor?: number; cursor?: string; limit?: number }
-/** Hits by name first, then as on the menu. */
-type Place = [rank: number, sort: number, id: string]
-const after = (a: Place, b: Place) => a[0] - b[0] || a[1] - b[1] || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0)
-const toCursor = (p: Place) => Buffer.from(JSON.stringify(p)).toString('base64url')
-function fromCursor(text: string): Place {
-  try {
-    const p: unknown = JSON.parse(Buffer.from(text, 'base64url').toString())
-    if (Array.isArray(p) && p.length === 3 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && typeof p[2] === 'string') return p as Place
-  } catch { /* the same answer as below */ }
-  throw new DomainError('VALIDATION_FAILED', { fields: [{ field: 'cursor', rule: 'cursor' }] })
-}
 /** Who eats no meat may also eat what is vegan. */
 const fits = (d: Dish, wish: string) => wish === 'halal' ? d.isHalal : d.row.dietaryTags.includes(wish) || (wish === 'vegetarian' && d.row.dietaryTags.includes('vegan'))
 
@@ -43,38 +32,12 @@ export class Catalog {
     if (old && age < FRESH_MS) return old.menu
     let next = this.reading.get(key)
     if (!next) {
-      const made: Kept = { at, menu: readMenu(this.db.q, branchId, new Date(at)).then((m) => ({ menu: m, answers: this.answers(m) })) }
+      const made: Kept = { at, menu: readMenu(this.db.q, branchId, new Date(at)).then((m) => ({ menu: m, answers: answersOf(m, this.files) })) }
       this.reading.set(key, next = made)
       // Only what was read well is kept: no error, and no branch that does not exist or was hidden.
       made.menu.then(() => this.kept.set(key, made), () => this.kept.delete(key)).finally(() => this.reading.delete(key))
     }
     return old && age < OLD_MS ? old.menu : next.menu
-  }
-  private url(key: string) { return `${this.files}/${key}` }
-
-  private answers({ categories, dishes, groups, gone }: Menu) {
-    const optionGroups = new Map([...groups].map(([id, { row, options }]) => [id, {
-      id, key: row.key, name: row.name, nameAr: row.nameAr, display: row.display, allowsHalves: row.allowsHalves,
-      options: row.options.map((o, i) => ({
-        id: o.id, name: o.name, nameAr: o.nameAr, priceDeltaMinor: Number(o.priceDeltaMinor), maxQuantity: o.maxQuantity, iconUrl: o.iconKey ? this.url(o.iconKey) : null, isDefault: o.isDefault, isAvailable: options[i]?.isAvailable ?? false,
-        dietaryTags: o.ingredient?.dietaryTags ?? [], allergens: o.ingredient?.allergens ?? [], ingredientKey: o.ingredient?.key ?? null,
-      })),
-    }]))
-    const products = dishes.map(({ row: p, isAvailable, isHalal, containsHaram, allergens }) => {
-      const mine = p.groups.map((g) => ({ id: g.groupId, minSelect: g.minSelect, maxSelect: g.maxSelect })), known = new Set(mine.flatMap((g) => optionGroups.get(g.id)?.options.map((o) => o.id) ?? [])), picture = p.images.find((i) => i.layer === 'THUMBNAIL')
-      return {
-        card: {
-          id: p.id, slug: p.slug, name: p.name, nameAr: p.nameAr, badge: p.badge, badgeAr: p.badgeAr, fromPriceMinor: Math.min(...p.variants.map((v) => Number(v.priceMinor))), thumbnailUrl: picture ? this.url(picture.storageKey) : null, isAvailable,
-          dietaryTags: p.dietaryTags, spiceLevel: p.spiceLevel, ratingAverage: p.ratingAverage === null ? null : Number(p.ratingAverage), ratingCount: p.ratingCount, categoryIds: p.categories.map((c) => c.categoryId), isHalal, containsHaram,
-        },
-        description: p.description, descriptionAr: p.descriptionAr, kind: p.kind, ingredientTags: p.ingredientTags, allergens, caloriesKcal: p.caloriesKcal, allowsHalves: p.allowsHalves,
-        variants: p.variants.map((v) => ({ id: v.id, code: v.code, name: v.name, nameAr: v.nameAr, sizeLabel: v.sizeLabel, priceMinor: Number(v.priceMinor), visualScale: Number(v.visualScale), isDefault: v.isDefault })),
-        groups: mine, art: p.images.map((i) => ({ layer: i.layer, url: this.url(i.storageKey), width: i.width, height: i.height, placement: i.placement })), popularOptionIds: p.popularOptionIds.filter((o) => known.has(o)),
-        ingredients: p.ingredients.map(({ ingredient: i, isRemovable, portion }) => ({ id: i.id, key: i.key, kind: i.kind, name: i.name, nameAr: i.nameAr, isRemovable, portion, isAvailable: !gone.has(i.id), dietaryTags: i.dietaryTags, allergens: i.allergens })),
-      }
-    })
-    const menu = { categories: categories.map(({ id, slug, name, nameAr, iconKey }) => ({ id, slug, name, nameAr, iconKey })), products, groups: [...optionGroups.values()] }
-    return { ...menu, optionGroups, version: createHash('sha256').update(JSON.stringify(menu)).digest('base64url').slice(0, 16) }
   }
 
   async menu({ query }: Input) {
@@ -85,7 +48,7 @@ export class Catalog {
   async product({ params, query }: Input) {
     const { products, optionGroups } = (await this.fresh(query['branchId'] as string | undefined)).answers, p = products.find((x) => x.card.slug === params['slug'])
     if (!p) throw new DomainError('NOT_FOUND')
-    return { ...p, groups: p.groups.flatMap((g) => { const found = optionGroups.get(g.id); return found ? [{ ...found, ...g }] : [] }) }
+    return withGroups(p, optionGroups)
   }
 
   /** The same search as on the screens: أ إ آ ا are one letter, ة is ه, marks do not count, and one wrong letter is forgiven. */

@@ -16,6 +16,12 @@ export function customer() {
 }
 /** Call this with the branch of the record. A record of another branch looks as if it did not exist. */
 export function mustBeIn(permission: string, branchId: string) { if (!may(me().access, permission, branchId)) throw new DomainError('NOT_FOUND') }
+/** For the screen of one working place: the branch that was asked for, or the only one this person works in. */
+export function oneBranch(permission: string, asked?: string) {
+  const [only, ...more] = branchFilter(permission, asked) ?? []
+  if (!only || more.length) throw new DomainError('VALIDATION_FAILED', { fields: [{ field: 'branchId', rule: 'required' }] })
+  return only
+}
 /** For lists: the branches to show. Undefined means all of them. */
 export function branchFilter(permission: string, asked?: string): string[] | undefined {
   const where = me().access.get(permission)
