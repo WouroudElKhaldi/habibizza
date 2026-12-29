@@ -2,6 +2,7 @@
 :root{--font-sans:var(--font-latin),var(--font-arabic),system-ui,sans-serif;--font-mono:var(--font-ticket),var(--font-arabic),monospace}
 html{background:var(--bg);scroll-padding-block:calc(var(--x16) + var(--x4)) calc(var(--size-tab-bar) + var(--x6))}
 body{margin:0;background:var(--bg);color:var(--text);font:var(--t-body);-webkit-tap-highlight-color:transparent}
+html[data-big]{font-size:130%} /* lint-ok: the same step as large text in the phone app */
 html[lang=ar] :is(p,h1,h2,h3,small,b){line-height:1.55}
 .app{position:relative;max-inline-size:var(--page);min-block-size:100dvh;margin-inline:auto;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;justify-content:space-between;padding:var(--x2) var(--x5)}
