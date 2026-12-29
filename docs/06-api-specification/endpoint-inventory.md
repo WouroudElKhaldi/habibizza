@@ -1,0 +1,276 @@
+# Endpoint inventory
+
+**163 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+
+## Authentication
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `POST /auth/register` | Create a customer account | Public |  | strict rate limit |
+| `POST /auth/login` | Sign in with email or phone | Public |  | strict rate limit |
+| `POST /auth/refresh` | Rotate the refresh token | Public |  | strict rate limit |
+| `POST /auth/logout` | End this session | Customer |  |  |
+| `POST /auth/verification-codes` | Send a verification code | Public |  | strict rate limit |
+| `POST /auth/verification-codes/confirm` | Confirm a code | Public |  | strict rate limit |
+| `POST /auth/password-reset` | Set a new password with a reset ticket | Public |  | strict rate limit |
+| `GET /auth/sessions` | List my signed-in devices | Customer |  |  |
+| `DELETE /auth/sessions/{id}` | Sign out one device | Customer |  |  |
+
+## Users
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /me` | My profile | Customer |  |  |
+| `PATCH /me` | Edit my profile | Customer |  |  |
+| `DELETE /me` | Delete my account | Customer |  | strict rate limit |
+| `POST /me/export` | Request a copy of my data | Customer |  | strict rate limit |
+| `POST /me/devices` | Register a push token | Customer |  |  |
+
+## Restaurant and branches
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /restaurant` | Name, currency, contact, legal links | Public |  |  |
+| `GET /branches` | Branches with open or closed state | Public |  |  |
+| `GET /branches/{id}/slots` | Times available for scheduling | Public |  |  |
+| `GET /theme` | Published look and home layout | Public |  |  |
+
+## Menu
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /menu` | Whole menu for a branch, cacheable with ETag | Public |  |  |
+| `GET /categories` | Active categories | Public |  |  |
+| `GET /products` | Search and filter products | Public |  |  |
+| `GET /products/{slug}` | Product with sizes, options and art layers | Public |  |  |
+| `GET /home` | Home sections with resolved products | Public |  |  |
+| `GET /me/recommendations` | Reorder and recommendations | Customer |  |  |
+
+## Cart
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `POST /carts` | Create or return my active cart | Customer or guest |  |  |
+| `GET /carts/current` | Current cart with a fresh price quote | Customer or guest |  |  |
+| `POST /carts/current/items` | Add an item | Customer or guest |  | needs Idempotency-Key |
+| `PATCH /carts/current/items/{id}` | Change quantity or choices | Customer or guest |  |  |
+| `DELETE /carts/current/items/{id}` | Remove an item | Customer or guest |  |  |
+| `PUT /carts/current/coupon` | Apply a code | Customer or guest |  | strict rate limit |
+| `DELETE /carts/current/coupon` | Remove the code | Customer or guest |  |  |
+| `PATCH /carts/current` | Set branch, delivery or pickup, tip | Customer or guest |  |  |
+| `POST /carts/merge` | Merge my guest cart after sign-in | Customer |  | needs Idempotency-Key |
+
+## Addresses and delivery
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /me/addresses` | Saved addresses | Customer |  |  |
+| `POST /me/addresses` | Add an address | Customer |  |  |
+| `PATCH /me/addresses/{id}` | Edit an address | Customer |  |  |
+| `DELETE /me/addresses/{id}` | Remove an address | Customer |  |  |
+| `POST /delivery/quote` | Check a location and get fee and time | Public |  |  |
+
+## Orders
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `POST /orders` | Place an order from my cart | Customer or guest |  | needs Idempotency-Key, strict rate limit |
+| `GET /orders` | My orders | Customer |  |  |
+| `GET /orders/{id}` | Order details and timeline | Customer or guest |  |  |
+| `GET /orders/{id}/events` | Live updates (Server-Sent Events) | Customer or guest |  |  |
+| `POST /orders/{id}/cancel` | Cancel before the kitchen starts | Customer or guest |  | needs Idempotency-Key |
+| `POST /orders/{id}/reorder` | Copy a past order into my cart | Customer |  | needs Idempotency-Key |
+| `POST /orders/{id}/payments` | Retry a failed online payment | Customer or guest |  | needs Idempotency-Key, strict rate limit |
+| `GET /orders/{id}/receipt` | Receipt | Customer or guest |  |  |
+
+## Payments
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /payments/{id}` | Payment status, re-checked with the provider when pending | Customer or guest |  |  |
+| `GET /payments/callback/{provider}` | Provider calls or browser returns here. Never trusted, only triggers a check | Public |  |  |
+| `POST /payments/webhook/{provider}` | Signed provider webhook | Public |  |  |
+
+## Table ordering
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `POST /tables/{qrToken}/join` | Scan a table QR code and join | Public |  | strict rate limit |
+| `GET /table-session` | Everyone, shared basket, rounds and bill | Table guest |  |  |
+| `GET /table-session/events` | Live updates for the table (Server-Sent Events) | Table guest |  |  |
+| `POST /table-session/items` | Add an item to the shared basket under my name | Table guest |  | needs Idempotency-Key |
+| `PATCH /table-session/items/{id}` | Change my item | Table guest |  |  |
+| `DELETE /table-session/items/{id}` | Remove my item | Table guest |  |  |
+| `POST /table-session/rounds` | Send the whole basket to the kitchen as one table order | Table guest |  | needs Idempotency-Key |
+| `POST /table-session/requests` | Call the waiter or ask for the bill | Table guest |  | strict rate limit |
+| `GET /table-session/bill` | Bill, who had what, paid and left | Table guest |  |  |
+| `POST /table-session/shares` | Choose what I pay: everything, my items, equal part or an amount | Table guest |  | needs Idempotency-Key |
+| `DELETE /table-session/shares/{id}` | Give up an unpaid share | Table guest |  |  |
+| `POST /table-session/shares/{id}/pay` | Pay by Whish or card, or ask for cash | Table guest |  | needs Idempotency-Key, strict rate limit |
+
+## Favorites, reviews, support, notifications
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /me/favorites` | Favourites | Customer |  |  |
+| `PUT /me/favorites/{productId}` | Add a favourite | Customer |  |  |
+| `DELETE /me/favorites/{productId}` | Remove a favourite | Customer |  |  |
+| `POST /orders/{id}/reviews` | Rate a product from a delivered order | Customer |  |  |
+| `GET /products/{slug}/reviews` | Published reviews | Public |  |  |
+| `GET /me/notifications` | Inbox | Customer |  |  |
+| `POST /me/notifications/read` | Mark as read | Customer |  |  |
+| `POST /support/tickets` | Send a complaint or question | Customer or guest |  | strict rate limit |
+
+## Staff access
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `POST /staff/auth/login` | Staff sign-in, step 1 | Public |  | strict rate limit |
+| `POST /staff/auth/mfa` | Staff sign-in, step 2 | Public |  | strict rate limit |
+| `POST /staff/auth/pin` | PIN sign-in on a paired restaurant device | Paired device |  | strict rate limit |
+| `GET /staff/me` | Who I am, my permissions and my screen | Staff |  |  |
+| `POST /staff/devices` | Pair a till, waiter phone or kitchen screen | Staff | `devices.manage` |  |
+| `GET /staff/devices` | Paired devices | Staff | `devices.manage` |  |
+| `DELETE /staff/devices/{id}` | Unpair a device | Staff | `devices.manage` |  |
+| `POST /staff/shifts/clock-in` | Start my shift | Staff | `shifts.own` |  |
+| `POST /staff/shifts/clock-out` | End my shift | Staff | `shifts.own` |  |
+
+## Order desk
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /staff/orders` | Orders with filters | Staff | `orders.read` |  |
+| `GET /staff/orders/events` | Live order feed (Server-Sent Events) | Staff | `orders.read` |  |
+| `GET /staff/orders/{id}` | Full order with history | Staff | `orders.read` |  |
+| `POST /staff/orders` | Create an order at the till or for a table | Staff | `orders.create` | needs Idempotency-Key |
+| `POST /staff/orders/{id}/accept` | Accept | Staff | `orders.accept` | needs Idempotency-Key |
+| `POST /staff/orders/{id}/reject` | Reject and refund if paid | Staff | `orders.accept` | needs Idempotency-Key |
+| `POST /staff/orders/{id}/status` | Move to the next status | Staff | `orders.progress` | needs Idempotency-Key |
+| `POST /staff/orders/{id}/cancel` | Cancel after acceptance | Staff | `orders.cancel` | needs Idempotency-Key |
+| `POST /staff/orders/{id}/adjustments` | Void, comp or discount | Staff | `orders.adjust` | needs Idempotency-Key |
+
+## Kitchen
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /staff/kitchen/queue` | Tickets for my station | Staff | `kitchen.read` |  |
+| `POST /staff/kitchen/items/{id}/stage` | Move a dish: oven, slice, pack, ready | Staff | `kitchen.progress` | needs Idempotency-Key |
+| `PATCH /staff/ingredients/{id}/availability` | Mark an ingredient as finished or back | Staff | `menu.availability` |  |
+| `PATCH /staff/products/{id}/availability` | Mark a product as finished or back | Staff | `menu.availability` |  |
+
+## Waiter and tables
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /staff/tables` | Floor plan with live state | Staff | `tables.read` |  |
+| `POST /staff/tables` | Add a table | Staff | `tables.manage` |  |
+| `PATCH /staff/tables/{id}` | Edit a table | Staff | `tables.manage` |  |
+| `POST /staff/tables/{id}/qr` | Replace the QR code | Staff | `tables.manage` |  |
+| `POST /staff/tables/{id}/session` | Open a table for guests | Staff | `tables.serve` | needs Idempotency-Key |
+| `POST /staff/table-sessions/{id}/approve` | Approve the party | Staff | `tables.serve` | needs Idempotency-Key |
+| `POST /staff/table-sessions/{id}/move` | Move to another table | Staff | `tables.serve` | needs Idempotency-Key |
+| `POST /staff/table-sessions/{id}/close` | Close when paid | Staff | `tables.serve` or `payments.take` | needs Idempotency-Key |
+| `GET /staff/service-requests` | Open calls | Staff | `tables.serve` |  |
+| `POST /staff/service-requests/{id}/done` | Mark a call as handled | Staff | `tables.serve` |  |
+| `POST /staff/order-items/{id}/served` | Mark a dish as served | Staff | `tables.serve` | needs Idempotency-Key |
+
+## Cashier
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `POST /staff/cash-shifts` | Open the drawer | Staff | `cash.shift` | needs Idempotency-Key |
+| `GET /staff/cash-shifts/current` | My open drawer | Staff | `cash.shift` |  |
+| `POST /staff/cash-shifts/current/movements` | Cash in or out | Staff | `cash.shift` | needs Idempotency-Key |
+| `POST /staff/cash-shifts/current/close` | Count and close | Staff | `cash.shift` | needs Idempotency-Key |
+| `GET /staff/table-sessions/{id}/bill` | Table bill | Staff | `payments.take` |  |
+| `POST /staff/table-sessions/{id}/shares` | Split a bill for guests | Staff | `payments.take` | needs Idempotency-Key |
+| `POST /staff/payments/cash` | Take cash for an order or a share | Staff | `payments.take` | needs Idempotency-Key |
+
+## Riders
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /staff/deliveries` | Deliveries: mine or all | Staff | `deliveries.read` |  |
+| `POST /staff/deliveries/{id}/assign` | Give a delivery to a rider | Staff | `deliveries.assign` | needs Idempotency-Key |
+| `POST /staff/deliveries/{id}/status` | Picked up, arrived, delivered, failed | Staff | `deliveries.progress` | needs Idempotency-Key |
+| `POST /staff/deliveries/location` | Send my position | Staff | `deliveries.progress` |  |
+
+## Menu management
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /staff/products` | All products, active or not | Staff | `menu.read` |  |
+| `POST /staff/products` | Create a pizza or product | Staff | `menu.manage` |  |
+| `PATCH /staff/products/{id}` | Edit a product | Staff | `menu.manage` |  |
+| `DELETE /staff/products/{id}` | Archive a product | Staff | `menu.manage` |  |
+| `PUT /staff/products/{id}/variants` | Set sizes and prices | Staff | `menu.price` |  |
+| `PUT /staff/products/{id}/groups` | Attach option groups with limits | Staff | `menu.manage` |  |
+| `POST /staff/categories` | Create a category | Staff | `menu.manage` |  |
+| `PATCH /staff/categories/{id}` | Edit a category | Staff | `menu.manage` |  |
+| `GET /staff/option-groups` | Option groups | Staff | `menu.read` |  |
+| `POST /staff/option-groups` | Create a group with options | Staff | `menu.manage` |  |
+| `PATCH /staff/option-groups/{id}` | Edit a group | Staff | `menu.manage` |  |
+| `GET /staff/ingredients` | Ingredient library | Staff | `menu.read` |  |
+| `POST /staff/catalogue/import` | Import chosen catalogue pizzas, switched off | Staff | `menu.manage` | needs Idempotency-Key |
+| `POST /staff/media` | Get an upload link for a photo or art layer | Staff | `media.upload` |  |
+
+## Promotions
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /staff/promotions` | Promotions | Staff | `promotions.manage` |  |
+| `POST /staff/promotions` | Create a promotion | Staff | `promotions.manage` |  |
+| `PATCH /staff/promotions/{id}` | Edit a promotion | Staff | `promotions.manage` |  |
+| `POST /staff/promotions/{id}/coupons` | Create codes | Staff | `promotions.manage` |  |
+
+## Looks and settings
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /staff/themes` | Themes | Staff | `looks.manage` |  |
+| `POST /staff/themes` | Create a draft look | Staff | `looks.manage` |  |
+| `PATCH /staff/themes/{id}` | Edit a draft | Staff | `looks.manage` |  |
+| `POST /staff/themes/{id}/publish` | Publish a look | Staff | `looks.publish` | needs Idempotency-Key |
+| `PUT /staff/home-sections` | Arrange the home screen | Staff | `looks.manage` |  |
+| `GET /staff/settings` | Settings | Staff | `settings.manage` |  |
+| `PUT /staff/settings/{key}` | Change a setting | Staff | `settings.manage` |  |
+| `PUT /staff/branches/{id}` | Edit branch details, pause orders | Staff | `branches.manage` |  |
+| `PUT /staff/branches/{id}/hours` | Opening hours and holidays | Staff | `branches.manage` |  |
+| `PUT /staff/branches/{id}/zones` | Delivery zones and fees | Staff | `branches.manage` |  |
+| `POST /staff/exchange-rates` | Set the cash exchange rate | Staff | `settings.manage` |  |
+
+## People and permissions
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /staff/people` | Staff list | Staff | `staff.manage` |  |
+| `POST /staff/people` | Invite a staff member | Staff | `staff.manage` |  |
+| `PATCH /staff/people/{id}` | Edit, suspend or reset PIN | Staff | `staff.manage` |  |
+| `PUT /staff/people/{id}/access` | Set roles and personal exceptions | Staff | `roles.manage` |  |
+| `GET /staff/roles` | Roles | Staff | `roles.manage` |  |
+| `POST /staff/roles` | Create a role | Staff | `roles.manage` |  |
+| `PATCH /staff/roles/{id}` | Edit a role | Staff | `roles.manage` |  |
+| `DELETE /staff/roles/{id}` | Delete an unused role | Staff | `roles.manage` |  |
+| `GET /staff/permissions` | Every permission with its explanation | Staff | `roles.manage` |  |
+| `GET /staff/customers` | Customers | Staff | `customers.read` |  |
+
+## Money and oversight
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /staff/payments` | Payments | Staff | `payments.read` |  |
+| `POST /staff/payments/{id}/refunds` | Request a refund | Staff | `refunds.request` | needs Idempotency-Key |
+| `POST /staff/refunds/{id}/approve` | Approve a refund | Staff | `refunds.approve` | needs Idempotency-Key |
+| `POST /staff/refunds/{id}/deny` | Deny a refund | Staff | `refunds.approve` | needs Idempotency-Key |
+| `GET /staff/reports/{report}` | Sales, products, hours, staff, payments | Staff | `reports.read` |  |
+| `GET /staff/audit-logs` | Who did what | Staff | `audit.read` |  |
+| `PATCH /staff/reviews/{id}` | Publish or hide a review | Staff | `support.manage` |  |
+| `GET /staff/tickets` | Complaints | Staff | `support.manage` |  |
+| `PATCH /staff/tickets/{id}` | Answer or close | Staff | `support.manage` |  |
+
+## System
+
+| Method and path | What it does | Who | Permission | Notes |
+|---|---|---|---|---|
+| `GET /health/live` | Process is running | Public |  |  |
+| `GET /health/ready` | Database and Redis answer | Public |  |  |
