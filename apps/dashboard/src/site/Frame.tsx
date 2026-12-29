@@ -61,8 +61,12 @@ export const Star = ({ children }: { children: ReactNode }) => <ViewTransition n
 /** When the restaurant is open, in words. */
 export function useHours() {
   const t = useT(), w = useWorld(), now = useNow(), s = w.settings, open = isOpen(w, now)
-  const hour = (h: number) => `${String(h % 24).padStart(2, '0')}:00`
-  return { open, now: open ? t('Open now', 'مفتوح الآن') : t('Closed right now', 'مغلق الآن'), hours: s.closeHour - s.openHour >= 24 ? t('Open day and night', 'مفتوح ليلًا ونهارًا') : t(`Every day, ${hour(s.openHour)} to ${hour(s.closeHour)}`, `كل يوم من ${hour(s.openHour)} إلى ${hour(s.closeHour)}`) }
+  const clock = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+  // The server knows every day of the week, the pretend restaurant one time for all of them.
+  const { today, everyDay } = w.hours ?? { today: [[s.openHour * 60, s.closeHour * 60]], everyDay: true }
+  const times = (to: string, and: string) => today.map(([a = 0, b = 0]) => `${clock(a)} ${to} ${clock(b)}`).join(` ${and} `), allDay = today.some(([a = 0, b = 0]) => b - a >= 1440)
+  const hours = allDay && everyDay ? t('Open day and night', 'مفتوح ليلًا ونهارًا') : !today.length ? t('Closed today', 'مغلق اليوم') : allDay ? t('Open all day today', 'مفتوح طوال اليوم') : everyDay ? t(`Every day, ${times('to', 'and')}`, `كل يوم من ${times('إلى', 'ومن')}`) : t(`Today, ${times('to', 'and')}`, `اليوم من ${times('إلى', 'ومن')}`)
+  return { open, now: open ? t('Open now', 'مفتوح الآن') : t('Closed right now', 'مغلق الآن'), hours }
 }
 /** A half must be a whole recipe of its own, so pizzas that already have two sides stay out. */
 export const halfOf = (w: World, lebanese: boolean, fits: (p: World['products'][number]) => boolean) => w.products.find((p) => p.kind === 'PIZZA' && !w.hidden.includes(p.id) && (p.category === 'lebanese') === lebanese && !p.base.split && fits(p))

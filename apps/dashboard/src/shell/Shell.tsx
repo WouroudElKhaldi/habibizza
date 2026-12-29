@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { branchName, dirOf } from '@/lib/api'
 import { setBranch, useAct, useCan, useLang, useMe, usePersonId, usePick, useT, useWorld, WorldGate } from '@/lib/store'
+import { readAgain } from '@/lib/server'
 import { Avatar, Button, cx, Dialog, Empty, Icon, IconButton, LiveBadge, Skeleton } from '@/ui'
 import { Toasts } from '@/ui/toast'
 import { roleName } from '@/lib/roles'
@@ -18,7 +19,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useThemeOnPage()
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = dirOf(lang) }, [lang])
   const front = isSite(usePathname())
-  return <WorldGate site={front} fallback={front ? <div className="home-boot"><img src="/brand/logo-light.png" alt="Habibizza" /></div> : <div className="boot"><img src="/brand/mascot.png" alt="" /><Skeleton rows={3} /></div>}><Frame>{children}</Frame></WorldGate>
+  return <WorldGate site={front} lost={<NoAnswer />} fallback={front ? <div className="home-boot"><img src="/brand/logo-light.png" alt="Habibizza" /></div> : <div className="boot"><img src="/brand/mascot.png" alt="" /><Skeleton rows={3} /></div>}><Frame>{children}</Frame></WorldGate>
 }
 
 function Frame({ children }: { children: ReactNode }) {
@@ -120,6 +121,11 @@ export function ShiftButton() {
 function NoAccess({ onSwitch }: { onSwitch: () => void }) {
   const t = useT()
   return <Empty icon="lock" title={t('This page is not part of your role.', 'هذه الصفحة ليست ضمن دورك.')}><Button tone="dark" onClick={onSwitch}>{t('Switch person', 'تبديل الشخص')}</Button></Empty>
+}
+/** The website without an answer from the server. It keeps asking by itself. */
+function NoAnswer() {
+  const t = useT()
+  return <div className="home-boot"><div className="stack" role="alert"><img src="/brand/logo-light.png" alt="Habibizza" /><p>{t('We cannot load the menu right now.', 'لا يمكننا تحميل القائمة الآن.')}</p><button type="button" className="btn btn-primary" onClick={readAgain}>{t('Try again', 'حاول مجددًا')}</button></div></div>
 }
 function Broken() {
   const t = useT()

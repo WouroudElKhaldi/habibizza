@@ -14,7 +14,7 @@ import { Near } from './Near'
 import { dish, sliceRound, Slices } from '@/site/Slices'
 
 /** Where a pizza is changed; `dish` shows it with its closest relatives. */
-const build = (p: Product) => `/app/build/${p.id}`
+const build = (p: Product) => `/app/build/${encodeURIComponent(p.slug)}`
 const inStock = (w: World, p: Product) => !lineAvailable(w, plainPick(p)).length
 const isHalal = (p: Product) => halalFor(p).status === 'HALAL'
 
@@ -34,7 +34,7 @@ export function Home() {
   const t = useT(), say = usePick(), w = useWorld(), [lang] = useLang(), { open, now: openNow, hours } = useHours()
   const { settings: s, look } = w, { pizzas, isNew, best, lebanese, notHalal } = pickDishes(w)
   const section = (type: string) => look.live.sections.find((x) => x.type === type && x.on)
-  const banner = w.promos.some((p) => p.active && !p.code && !(p.endsAt && p.endsAt < Date.now())) ? section('banner') : undefined
+  const banner = w.hours || w.promos.some((p) => p.active && !p.code && !(p.endsAt && p.endsAt < Date.now())) ? section('banner') : undefined
   const top = section('best'), saj = section('collection'), builder = section('builder')
   const own = builder ? pizzas.find((p) => p.slug === 'margherita') ?? pizzas[0] : undefined
   const round = sliceRound(w).all, [slice, setSlice] = useState<string>(), picked = round.find((p) => p.id === slice)

@@ -2,6 +2,7 @@
 import { createContext, use, useCallback, useSyncExternalStore, type ReactNode } from 'react'
 import { browserStorage, can, createStore, dirOf, openBranches, worksIn, formatMoney, translator, type Action, type Lang, type Staff, type Store, type Text, type World } from './api'
 import { errorText } from './errors'
+import { fromServer, siteOf, siteState, watchSite } from './server'
 import { toast } from '@/ui/toast'
 
 // ---- the fake restaurant, one store per window, made only in the browser ------
@@ -79,7 +80,16 @@ function show(raw: World): World {
   return e
 }
 const staffWorld = () => show(all().get(branchHere())), siteWorld = () => show(all().get(branchOnSite()))
-export function WorldGate({ site, children, fallback }: { site: boolean; children: ReactNode; fallback: ReactNode }) {
+const watchServer = (cb: () => void) => watchSite(cb, () => kept(SITE), (f) => hear(SITE, f)), noServer = { world: null, failed: false }
+/** `lost`: shown instead of `fallback` when the server gives no answer. */
+export function WorldGate({ site, children, fallback, lost }: { site: boolean; children: ReactNode; fallback: ReactNode; lost: ReactNode }) {
+  return site && fromServer ? <ServerGate fallback={fallback} lost={lost}>{children}</ServerGate> : <PretendGate site={site} fallback={fallback}>{children}</PretendGate>
+}
+function ServerGate({ children, fallback, lost }: { children: ReactNode; fallback: ReactNode; lost: ReactNode }) {
+  const { world, failed } = useSyncExternalStore(watchServer, siteState, () => noServer)
+  return world ? <WorldContext value={world}>{children}</WorldContext> : failed ? lost : fallback
+}
+function PretendGate({ site, children, fallback }: { site: boolean; children: ReactNode; fallback: ReactNode }) {
   const world = useSyncExternalStore<World | null>(subscribeWorld, site ? siteWorld : staffWorld, () => null)
   return world ? <WorldContext value={world}>{children}</WorldContext> : fallback
 }
@@ -89,7 +99,7 @@ export function useWorld() {
   return w
 }
 /** Every branch as its own restaurant, in the order they were added. */
-export function useBranches(): World[] { return useWorld().branches.map((b) => show(all().get(b.id))) }
+export function useBranches(): World[] { const w = useWorld(); return w.branches.map((b) => (w.hours ? siteOf(b.id) ?? w : show(all().get(b.id)))) }
 export function useMe(): Staff | undefined {
   const w = useWorld(); const [id] = usePersonId()
   const known = w.staff.find((s) => s.id === id)

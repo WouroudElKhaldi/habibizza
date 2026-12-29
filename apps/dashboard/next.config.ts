@@ -25,6 +25,8 @@ const config: NextConfig = {
   },
   async rewrites() {
     return [
+      // Only with NEXT_PUBLIC_API_URL=http://localhost:3000/v1 does a page ask here. One address for pages and server: no cookie of another site.
+      { source: '/v1/:path*', destination: `${process.env['API_ORIGIN'] ?? 'http://127.0.0.1:3001'}/v1/:path*` },
       { source: '/t/:path*', destination: 'http://localhost:3002/t/:path*' },
       { source: '/table-assets/:path*', destination: 'http://localhost:3002/table-assets/:path*' },
       // The phone app is a ready-made copy in public/app (scripts/phone-web.mjs). Real files are served first; every other address is a screen inside the app.
