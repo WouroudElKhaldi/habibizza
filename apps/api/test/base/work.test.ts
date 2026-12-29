@@ -22,8 +22,9 @@ describe('a transaction', () => {
   })
   it('runs again when two changes meet', async () => {
     await db.transaction(async (tx) => { await mark(tx, 'left'); await mark(tx, 'right') })
-    let runs = 0
-    const both = (first: string, second: string) => db.transaction(async (tx) => { runs++; await mark(tx, first); await new Promise((r) => setTimeout(r, 200)); await mark(tx, second) })
+    let runs = 0, holding = 0
+    // Each waits until the other one holds its first row, so they always meet, also on a busy computer.
+    const both = (first: string, second: string) => db.transaction(async (tx) => { runs++; await mark(tx, first); holding++; await expect.poll(() => holding, { timeout: 5_000 }).toBeGreaterThan(1); await mark(tx, second) })
     await Promise.all([both('left', 'right'), both('right', 'left')])
     expect([await marks('left'), await marks('right')]).toEqual([3, 3])
     expect(runs).toBeGreaterThan(2)
