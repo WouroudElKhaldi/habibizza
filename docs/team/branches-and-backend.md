@@ -47,3 +47,5 @@ B builds
 |---|---|---|
 | 29 Dec | A | Branch core in `packages/fixtures`; 70 of 70 tests in branches and orders |
 | 29 Dec | A | Branches in the dashboard and on the website; a restaurant saved before branches keeps its floor plan, tables and orders (checked in a browser) |
+| 29 Dec | B | Branches on the phone and the table page; "In the restaurant" from the app to a table, ordering and three ways to pay. 14 of 14 browser tests over everything. Scanner still to come |
+| 29 Dec | C | Phase 7, first round: schema, migrations, database users, seeds. 41 of 41 database tests on Windows. Left out: branch extras, floor plan, ordering at a table, `contract-changes.md` |
