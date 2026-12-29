@@ -5,7 +5,7 @@ import { Avatar, Button, TextField } from '@hbz/ui'
 import { useWords } from './context'
 import { errorText } from './errors'
 
-export function Join({ table, session, onJoin }: { table: Table; session?: Session; onJoin: (name: string, code?: string) => Result }) {
+export function Join({ place, table, session, onJoin }: { /** The branch, if there are several. */ place: string; table: Table; session?: Session; onJoin: (name: string, code?: string) => Result }) {
   const { t, tx } = useWords()
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
@@ -22,6 +22,7 @@ export function Join({ table, session, onJoin }: { table: Table; session?: Sessi
     <main className="join">
       <img className="mascot" src="/brand/mascot.png" alt="" />
       <h1>{t('Table', 'طاولة')} <span className="ui-num">{table.number}</span></h1>
+      {place && <strong>{t('Habibizza', 'حبيبيتزا')} {place}</strong>}
       <p>{session ? t('Your friends are already here.', 'أصدقاؤك هنا بالفعل.') : t('Welcome, habibi. Order from your phone, pay at the end.', 'أهلًا حبيبي. اطلب من هاتفك وادفع في النهاية.')}</p>
       {session && <div className="faces">{session.guests.map((g) => <span key={g.id}><Avatar name={g.name} color={g.color} />{g.name}</span>)}</div>}
       <form onSubmit={submit} noValidate>

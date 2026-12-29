@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { newId, sessionOf, type Action, type ErrorCode, type Line, type Pick, type Product } from '@hbz/fixtures'
+import { branchName, newId, sessionOf, type Action, type ErrorCode, type Line, type Pick, type Product } from '@hbz/fixtures'
 import { Avatar, Button, Empty, Icon, IconButton, Notice, Skeleton, Snack, type IconName } from '@hbz/ui'
 import { Basket } from './Basket'
 import { Bill } from './Bill'
@@ -16,19 +16,21 @@ import { Orders } from './Orders'
 import { Pay } from './Pay'
 import { usePresence } from './presence'
 import { Receipt } from './Receipt'
-import { getStore, memory, useWorld } from './store'
+import { branchAt, getStore, memory, useWorld } from './store'
 
 type Message = { text: string; undo?: () => void; id: number }
-const dispatch = (a: Action) => getStore().dispatch(a)
 
 export function TablePage({ token }: { token: string }) {
-  const world = useWorld()
+  const all = useWorld()
   const words = useLanguage()
   const { t, tx } = words
   const [guestId, setGuestId] = useState('')
   const [seatId, setSeatId] = useState('')
   const [demo, setDemo] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
+  // The code on the table says which restaurant this is. Everything below sees and changes only that one.
+  const branch = all ? branchAt(all, token, seatId) : undefined, world = all && getStore().get(branch)
+  const dispatch = (a: Action) => getStore().dispatch(a, branch)
   useEffect(() => {
     // Someone who opens the code of another table sits down there. The seat is only kept at the same address.
     if (memory.get('at') !== token) for (const k of ['session', 'paying', 'tab']) memory.drop(k)
@@ -70,7 +72,7 @@ export function TablePage({ token }: { token: string }) {
   else if (world.demo.screen === 'error') body = <Empty art={<Icon name="warn" size="xl" />} title={t('Something went wrong on our side.', 'حدث خطأ من جهتنا.')} action={<Button onClick={() => dispatch({ type: 'demo.set', patch: { screen: 'normal' } })}>{t('Try again', 'حاول مرة أخرى')}</Button>} />
   else if (!table) body = <Empty art={<Icon name="no" size="xl" />} title={t('This QR code is no longer used', 'لم يعد هذا الرمز مستخدمًا')} text={tx(errorText('TABLE_INACTIVE'))} />
   else if (mine?.status === 'CLOSED') body = <Receipt world={world} session={mine} guestId={guestId} onAgain={leave} />
-  else if (!session || !me) body = <Join table={table} session={session} onJoin={(name, code) => dispatch({ type: 'table.join', token, guestId, name, ...(code ? { code } : {}) })} />
+  else if (!session || !me) body = <Join place={world.branches.length > 1 ? tx(branchName(world)) : ''} table={table} session={session} onJoin={(name, code) => dispatch({ type: 'table.join', token, guestId, name, ...(code ? { code } : {}) })} />
   else body = <SeatContext value={{ world, table, session, me, send, say }}><Party key={session.id + me.id} /></SeatContext>
 
   return (
@@ -88,7 +90,7 @@ export function TablePage({ token }: { token: string }) {
 type Tab = 'menu' | 'basket' | 'orders' | 'bill'
 function Party() {
   const { world, table, session, me, send, say } = useSeat()
-  const { t } = useWords()
+  const { t, tx } = useWords()
   const [tab, setTab] = useState<Tab>(() => (memory.get('tab') as Tab | null) ?? 'menu')
   const [open, setOpen] = useState<{ product: Product; line?: Line } | null>(null)
   const [help, setHelp] = useState(false)
@@ -123,7 +125,7 @@ function Party() {
   return (
     <>
       <div className="party">
-        <div><b>{t('Table', 'طاولة')} <span className="ui-num">{table.number}</span></b><small>{t('Code for friends', 'رمز للأصدقاء')} <strong className="ui-num">{session.code}</strong></small></div>
+        <div><b>{t('Table', 'طاولة')} <span className="ui-num">{table.number}</span></b>{world.branches.length > 1 && <small>{tx(branchName(world))}</small>}<small>{t('Code for friends', 'رمز للأصدقاء')} <strong className="ui-num">{session.code}</strong></small></div>
         <div className="stackfaces">{session.guests.map((g) => <Avatar alone key={g.id} name={g.name} color={g.color} />)}</div>
         <IconButton icon="bell" look="dark" label={t('Help', 'مساعدة')} onClick={() => setHelp(true)} />
       </div>

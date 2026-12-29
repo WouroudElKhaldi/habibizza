@@ -1,12 +1,16 @@
 'use client'
 import { useSyncExternalStore } from 'react'
-import { browserStorage, createStore, type Store, type World } from '@hbz/fixtures'
+import { branchOfToken, browserStorage, createStore, openBranches, viewOf, type Store, type World } from '@hbz/fixtures'
 
 let store: Store | undefined
 export const getStore = () => (store ??= createStore(browserStorage()))
 const subscribe = (cb: () => void) => getStore().subscribe(cb)
-/** Null while the page is still on the server. */
+/** Every branch together. Null while the page is still on the server. */
 export const useWorld = () => useSyncExternalStore<World | null>(subscribe, () => getStore().get(), () => null)
+/** The branch of a table code. A party keeps its branch when its code was replaced while it sat there. */
+export const branchAt = (all: World, token: string, sessionId: string) => branchOfToken(all, token) ?? all.branches.find((b) => viewOf(all, b.id).sessions[sessionId])?.id ?? all.branch
+/** All tables, in groups by branch, without branches that are closed for good. */
+export const tablesByBranch = (all: World) => openBranches(all).map((b) => ({ id: b.id, name: b.name, tables: viewOf(all, b.id).tables }))
 
 /** One browser window is one guest, so four windows can play four people. */
 export const memory = {
