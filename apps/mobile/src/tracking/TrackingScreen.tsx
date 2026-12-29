@@ -16,6 +16,7 @@ import { Ticket } from './Ticket'
 import { Tracker } from './Tracker'
 import { CATCH_UP_MS, canCancel, clock, poseOf, printsTicket, showStages, viewOf, type Pose, type ShowStage } from './timeline'
 import { Button, C, Card, Txt, X, textStyle } from './ui'
+import { said } from '../ui/said'
 import { useScale } from '../ui/theme'
 
 export type TrackingProps = {
@@ -220,7 +221,7 @@ function Rider({ order, lang, onTip }: { order: Order; lang: Lang; onTip: (minor
         <View style={s.tips} accessibilityRole="radiogroup" accessibilityLabel={t('Add a tip', 'أضف إكرامية')}>
           {TIPS.map((m) => {
             const on = choice === m
-            return <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { haptic('light'); setChoice(on ? 0 : m) }} style={[s.tip, on && s.tipOn]}><Txt type="label" lang={lang} color={on ? 'onGold' : 'nightText'}>{money(m)}</Txt></Pressable>
+            return <Pressable key={m} accessibilityRole="radio" {...said('radio', { checked: on })} onPress={() => { haptic('light'); setChoice(on ? 0 : m) }} style={[s.tip, on && s.tipOn]}><Txt type="label" lang={lang} color={on ? 'onGold' : 'nightText'}>{money(m)}</Txt></Pressable>
           })}
         </View>
         {/* Money moves only after this second tap. */}
@@ -242,7 +243,7 @@ function After({ order, place, counter, lang, onRate, onReorder }: { place?: str
         <Txt type="title" lang={lang} style={s.centerText}>{rated ? t('Thank you, habibi!', 'شكرًا يا حبيبي!') : t('How was it?', 'كيف كانت؟')}</Txt>
         <View style={s.stars}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable key={n} disabled={rated} accessibilityRole="button" accessibilityState={{ selected: stars === n, disabled: rated }} accessibilityLabel={t(`${n} of 5 stars`, `${n} من 5 نجوم`)} onPress={() => { haptic('light'); setStars(n) }} style={s.star}>
+            <Pressable key={n} disabled={rated} accessibilityRole="button" {...said('button', { selected: stars === n, disabled: rated })} accessibilityLabel={t(`${n} of 5 stars`, `${n} من 5 نجوم`)} onPress={() => { haptic('light'); setStars(n) }} style={s.star}>
               <Icon name="star" size={32} color={n <= stars ? C.gold : C.nightBorder} />
             </Pressable>
           ))}

@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import type { Lang } from '@hbz/shared'
 import { tokens, type ColorToken, type TypeToken } from '@hbz/tokens'
 import { ms, timing } from '../motion'
+import { said } from '../ui/said'
 import { useScale } from '../ui/theme'
 
 export const C = tokens.color
@@ -24,7 +25,7 @@ export function Button({ label, onPress, lang, kind = 'light', disabled, style }
   const [backgroundColor, color] = look[kind]
   return (
     <Animated.View style={[press, disabled && s.off, style]}>
-      <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
+      <Pressable accessibilityRole="button" {...said('button', { disabled })} disabled={disabled} onPress={onPress}
         onPressIn={() => { down.value = timing(1, ms.instant) }} onPressOut={() => { down.value = timing(0, ms.instant) }}
         style={[s.button, { backgroundColor }, kind === 'ghost' && s.ghost]}>
         <Txt type="label" lang={lang} color={color}>{label}</Txt>

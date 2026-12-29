@@ -6,6 +6,7 @@ import { formatMoney, halalLabel, halalShort, type Halal } from '@hbz/shared'
 import { haptic, ms, RollingPrice, timing, useTimedValue } from '../motion'
 import { useApp } from '../state/app'
 import { Icon, type IconName } from './Icon'
+import { said } from './said'
 import { ic, rad, s, sp, sz, Txt, useColors, useScale, useText } from './theme'
 
 type PressProps = { onPress?: () => void; onLongPress?: () => void; disabled?: boolean; label?: string; role?: AccessibilityRole; selected?: boolean; checked?: boolean; hint?: string; style?: StyleProp<ViewStyle>; children?: ReactNode; quiet?: boolean }
@@ -20,7 +21,7 @@ export function Press({ onPress, onLongPress, disabled, label, role = 'button', 
   const c = useColors()
   const dip = useAnimatedStyle(() => ({ transform: [{ scale: 1 - down.value * 0.03 }] }))
   return (
-    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: !!disabled, ...(selected !== undefined ? { selected } : {}), ...(checked !== undefined ? { checked } : {}) }} disabled={disabled}
+    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityHint={hint} {...said(role, { selected, checked, disabled })} disabled={disabled}
       onPress={() => { if (!quiet) haptic('light'); onPress?.() }} onLongPress={onLongPress} onPressIn={() => { down.value = timing(1, ms.instant) }} onPressOut={() => { down.value = timing(0, ms.instant) }}
       onFocus={(e) => setFocus(byKeyboard(e))} onBlur={() => setFocus(false)} style={Platform.OS === 'web' ? noRing : undefined}>
       <Animated.View style={[style, dip, disabled && { opacity: 0.4 }, focus && { outlineWidth: 2, outlineColor: c.brandInk, outlineStyle: 'solid', outlineOffset: 2 }]}>{children}</Animated.View>
