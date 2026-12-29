@@ -38,7 +38,11 @@ B builds
 | 8 Foundations | D, now | `apps/api/src`, `.env.example`; task in `backend-phase-8.md` |
 | 7, second round | C, now | `docs/team/backend-second-round.md` |
 | Contract, `openapi.yaml` | A, now | `docs/06-api-specification/openapi.yaml`, `packages/contracts` |
-| 9 and later | split here when 7 and 8 are done | |
+| Pure rules of 10 to 13 | C, after its second round | `*.rules.ts`, `apps/api/test/rules`; task in `backend-rules.md` |
+| 9 Sign-in and permissions | D, after 8 | modules auth, users, access. Codes by email (free), no SMS. The open staff list goes away only in phase 14 (ADR-026) |
+| 10 Menu, 11 Basket | C, after 8 and the rules | modules catalog, customization, inventory, looks, branches, pricing, cart, promotions, addresses |
+| 12 Payments, 13 Orders and tables | D, after 9 and 11 | Whish only simulated, own QR code confirmed by hand |
+| 14 Connect the screens | A dashboard and website, B phone and table page | one screen at a time, starting with the menu when 10 is done |
 
 - Contract gaps in `docs/design-review/contract-changes.md`: not in the first round. C and D build the base first: what does not depend on branches, the floor plan or ordering at a table. When A and B are done with those, A writes here what the schema and the contract need.
 - `package.json` files, the lock file and `pnpm install`: one session at a time. Say so first; A stops the servers on 3000 to 3002 for it.
