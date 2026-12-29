@@ -1,29 +1,32 @@
 'use client'
 import { useRef, useState } from 'react'
+import { branchName } from '@/lib/api'
 import { useNow, usePick, useT, useWorld } from '@/lib/store'
 import { cx, Icon, Money } from '@/ui'
 import { PinMap, wayTo } from '@/ui/PinMap'
 import { Site, Star, useHours } from './Frame'
 import { Digits, Man, Toppings, useSeen, vars, Words } from './motion'
 import { Scooter } from './Scooter'
+import { Where } from './Where'
 
 const around = [{ art: 'mint-0', x: -4, y: 18, z: 2, big: 1.2 }, { art: 'cherry-tomato-1', x: 104, y: 30, z: 3 }, { art: 'pickles-1', x: 0, y: 82, z: 3 }, { art: 'fresh-basil-0', x: 98, y: 86, z: 2, big: 1.2 }]
 
 /** All of it comes from the dashboard: Settings, "Contact us on the website" and "Where we are". */
 export function Contact() {
-  const t = useT(), say = usePick(), { settings: s } = useWorld(), { open, now, hours } = useHours(), address = say([s.addressEn || s.addressAr, s.addressAr || s.addressEn])
+  const t = useT(), say = usePick(), w = useWorld(), { settings: s } = w, [en, ar] = branchName(w), { open, now, hours } = useHours(), address = say([s.addressEn || s.addressAr, s.addressAr || s.addressEn])
   return (
     <Site rise=".ways > *, .help h2, .help p, .help a, .chat, .road h2" hero={
       <main id="content" className="site-first home-in">
         <div className="home-say"><h1><span><Words text={t('Come by,', 'تفضّل عندنا،')} /></span> <span><Words text={t('or call us.', 'أو اتصل بنا.')} from={2} /></span></h1>
+          <Where />
           <p className="home-open"><i className={cx(open && 'is-open')} />{now}<span>{hours}</span></p>
           {s.contactPhone && <div className="home-go"><a className="btn btn-primary site-ring" href={`tel:${s.contactPhone.replace(/[^+\d]/g, '')}`}><Icon name="phone" /><span>{t('Call', 'اتصل')} <Digits text={s.contactPhone} /></span></a></div>}</div>
         <Star><span className="site-caller"><Man /><Toppings bits={around} /></span></Star>
       </main>}>
       <div className="contact">
         <section className="home-in ways">
-          <div className="way-map"><h2>{t('Where we are', 'أين نحن')}</h2>{address ? <p>{address}</p> : <span />}
-            <PinMap at={s} label={t('Map: Habibizza', 'الخريطة: حبيبيتزا')} />
+          <div className="way-map"><h2>{t(`Where we are in ${en}`, `أين نحن في ${ar}`)}</h2>{address ? <p>{address}</p> : <span />}
+            <PinMap key={w.branch} at={s} label={t(`Map: Habibizza ${en}`, `الخريطة: حبيبيتزا ${ar}`)} />
             <a className="btn btn-dark" href={wayTo(s)} target="_blank" rel="noreferrer"><Icon name="pin" /><span>{t('Show me the way', 'دلّني على الطريق')}</span></a></div>
           <Clock now={now} hours={hours} />
           {s.contactEmail && <Letter to={s.contactEmail} />}
@@ -32,7 +35,7 @@ export function Contact() {
           <div><h2>{t('Something wrong with an order?', 'مشكلة في طلب؟')}</h2><p>{t('Help in the app is the fastest way: it already knows which order you mean.', 'المساعدة في التطبيق هي الأسرع: فهو يعرف أي طلب تقصد.')}</p><a className="home-more" href="/app/help">{t('Open Help in the app', 'افتح المساعدة في التطبيق')}<Icon name="next" size="sm" /></a></div>
           <div className="chat" aria-hidden="true">{[t('The toum is missing!', 'نسيتم الثوم!'), t('Habibi, no. We fix that.', 'لا يا حبيبي، نصلحها فورًا.')].map((x, i) => <span key={i} style={vars({ '--n': i })}>{x}</span>)}</div>
         </section>
-        <Road />
+        <Road key={w.branch} />
       </div>
     </Site>
   )

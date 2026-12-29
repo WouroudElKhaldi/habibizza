@@ -1,12 +1,14 @@
 'use client'
 import { useState, type ReactNode } from 'react'
 import { IngredientArt } from '@hbz/ui'
-import { halalFor, lineAvailable, priceOf, sceneOf, visibleProducts, type Product, type World } from '@/lib/api'
+import { branchName, halalFor, lineAvailable, openBranches, priceOf, sceneOf, visibleProducts, type Product, type World } from '@/lib/api'
 import { plainPick } from '@/orders/PickSheet'
 import { useLang, usePick, useT, useWorld } from '@/lib/store'
 import { Empty, HalalMark, Icon, Money, Pizza, cx } from '@/ui'
 import { Site, Star, useHours } from '@/site/Frame'
 import { Ribbon, Toppings, Words } from '@/site/motion'
+import { Where } from '@/site/Where'
+import Link from 'next/link'
 import { HeroPizza } from './HeroPizza'
 import { Near } from './Near'
 import { dish, sliceRound, Slices } from '@/site/Slices'
@@ -47,7 +49,7 @@ export function Home() {
           <div className="home-say">
             <h1><span><Words text={t('Half Naples,', 'نصف نابولي،')} /></span> <span><Words text={t('half Beirut.', 'نصف بيروت.')} from={2} /></span></h1>
             <p>{t('Italian classics and Lebanese favourites, even on the same pizza. For everyone who can never choose.', 'كلاسيكيات إيطالية ونكهات لبنانية، حتى على البيتزا نفسها. لكل من يحتار في الاختيار.')}</p>
-            <div className="home-go"><a className="btn btn-primary" href="/app">{t('Order now', 'اطلب الآن')}</a><a className="btn home-ghost" href="#table">{t('I am at a table', 'أنا على طاولة')}</a></div>
+            <div className="home-go"><a className="btn btn-primary" href="/app">{t('Order now', 'اطلب الآن')}</a><a className="btn home-ghost" href="/app/restaurant">{t('I am at a table', 'أنا على طاولة')}</a></div>
             <p className="home-open"><i className={cx(open && 'is-open')} />{openNow}<span>{open ? t(`Ready in about ${s.prepMin} minutes`, `يجهز خلال ${s.prepMin} دقيقة تقريبًا`) : hours}</span></p>
           </div>
           {round.length >= 4 ? (
@@ -80,6 +82,7 @@ export function Home() {
       <section id="table" className="home-table"><div className="home-in">
         <h2>{t('At a table? Order from your own phone.', 'على الطاولة؟ اطلبوا من هواتفكم.')}</h2>
         <ol>{steps.map(([title, text]) => <li key={title}><b>{title}</b><span>{text}</span></li>)}</ol>
+        <div className="home-go"><a className="btn btn-primary" href="/app/restaurant"><Icon name="qr" /><span>{t('Find my table', 'اعثر على طاولتي')}</span></a></div>
       </div></section>
 
       <section id="halal" className="home-in home-halal">
@@ -89,6 +92,7 @@ export function Home() {
       </section>
 
       <section id="visit" className="home-in home-visit">
+        {openBranches(w).length > 1 && <div className="home-branches"><h2>{t('One menu, in every branch.', 'القائمة نفسها في كل فروعنا.')}</h2><Where /><Link className="home-more" href="/contact">{t(`Map and phone of ${branchName(w)[0]}`, `خريطة وهاتف ${branchName(w)[1]}`)}<Icon name="next" size="sm" /></Link></div>}
         <Fact title={t('Hours', 'الدوام')}><b>{hours}</b><span>{openNow}</span></Fact>
         <Fact title={t('Delivery', 'التوصيل')}><b>{t(`Within ${s.deliveryKm} km`, `ضمن ${s.deliveryKm} كم`)}</b><span>{t('The app tells you at once whether we reach your street.', 'يخبرك التطبيق فورًا إن كنا نصل إلى شارعك.')}</span></Fact>
         <Fact title={t('Costs', 'الكلفة')}><b>{t('Delivery', 'التوصيل')} <Money minor={s.deliveryFeeMinor} /></b><span>{t('Orders from', 'الطلب ابتداءً من')} <Money minor={s.minOrderMinor} />. {t('Pickup is free.', 'والاستلام مجاني.')}</span></Fact>

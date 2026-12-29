@@ -10,3 +10,11 @@
 @media (max-width: 47.99rem) {
   .site-first, .site-split  { grid-template-columns: minmax(0, 1fr); } .site-first { gap: var(--x6); padding-block: var(--x4) var(--x10); } .site-first .site-man { max-width: calc(var(--size-hero-m) * 1.6); } .site-first .site-man.is-small { display: none; } .site-split { padding-block: calc(var(--x16) * .8); gap: var(--x8); } .site-split > img { height: calc(var(--size-hero-m) * .9); }
 }
+
+/* Which branch: the chosen one is filled, on the dark top and on the light page alike. */
+.where { display: flex; flex-wrap: wrap; gap: var(--x3); }
+.where-one { display: grid; gap: var(--x1); justify-items: start; text-align: start; min-height: var(--hit); padding: var(--x3) var(--x5); border-radius: var(--r-lg); background: var(--surface-raised); color: var(--text); border: var(--line); transition: scale var(--ms-quick) var(--ease-out), background var(--ms-quick), color var(--ms-quick); }
+.where-one b { font: var(--t-title); } .where-one span { display: inline-flex; align-items: center; gap: var(--x2); font: var(--t-caption); } .where-one i { width: var(--x2); height: var(--x2); border-radius: var(--r-full); background: var(--tomato); } .where-one i.is-open { background: var(--sage); }
+.where-one[aria-pressed=true] { background: var(--gold); color: var(--on-gold); border-color: var(--gold); } .where-one:active { scale: .97; }
+@media (hover: hover) { .where-one:hover { scale: 1.03; } } @media (prefers-reduced-motion: reduce) { .where-one { transition: none; } .where-one:hover { scale: none; } }
+@media (max-width: 47.99rem) { .where { width: 100%; gap: var(--x2); } .where-one { flex: 1 1 var(--x16); padding-inline: var(--x3); } }

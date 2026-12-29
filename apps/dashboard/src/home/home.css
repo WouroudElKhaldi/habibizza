@@ -55,3 +55,5 @@ html:has(.home) { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: scroll()) { .hero-pizza { animation: turn linear both; animation-timeline: scroll(root); animation-range: 0 100vh; } } }
 @media (prefers-reduced-motion: reduce) { html:has(.home) { scroll-behavior: auto; } .hero-pizza img { animation: none; } }
 @media (min-width: 100rem) { .home-in { max-width: min(80vw, calc(var(--size-hero-m) * 7)); } .hero-pizza { width: min(100%, calc(100svh - var(--size-hero-m)), calc(var(--size-hero-m) * 3.4)); } .home-hero { min-height: min(100svh, calc(var(--size-hero-m) * 4.2)); } }
+
+.home-branches { grid-column: 1 / -1; display: grid; gap: var(--x4); justify-items: start; } .home-visit .home-branches h2 { font: var(--t-h2); color: inherit; } .home-visit .where-one b { font: var(--t-title); } .home-visit .where-one span { color: inherit; }
