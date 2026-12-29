@@ -4,8 +4,15 @@ import { APP_GUARD, NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { Database } from './database.ts'
 import { begin, ByContract, Door, ErrorAnswers, onlyJson, print, route, type Log, type Request, type SignIn } from './http.ts'
-import { handlers } from './jobs.ts'
+import { makeHandlers } from './jobs.ts'
 import { Limits } from './limits.ts'
+import { senderFor, type Send } from './mail.ts'
+import { Dashboard, People } from './modules/access/people.ts'
+import { Auth } from './modules/auth/auth.ts'
+import { identity } from './modules/auth/identity.ts'
+import { KeyRing } from './modules/auth/secrets.ts'
+import { StaffAuth } from './modules/auth/staff.ts'
+import { PublicUrl, Users } from './modules/users/users.ts'
 import { Live, type Rhythm } from './live.ts'
 import { Media, MediaController } from './media.ts'
 import { OnlyOnce } from './once.ts'
@@ -24,18 +31,17 @@ Controller()(HealthController)
 route(HealthController, 'live', 'GET /health/live')
 route(HealthController, 'ready', 'GET /health/ready')
 
-/** Everything after the settings is for tests. */
-export type Extra = { controllers?: Type[]; log?: Log; signIn?: SignIn; jobs?: Record<string, Handler>; rhythm?: Rhythm }
-// Until phase 9 nobody can sign in, so everything that needs it stays closed.
-export async function createApp(env: Env, { controllers = [], log = print, signIn = async () => undefined, jobs = handlers, rhythm }: Extra = {}) {
-  const settings = readSettings(env), db = new Database(settings.databaseUrl), limits = new Limits(db), live = new Live(db, log, rhythm), media = new Media(settings), worker = settings.runJobs ? new Worker(db, jobs, log) : undefined
+/** Everything after the settings is for tests. Their controllers come first, so they can stand in for a real one. */
+export type Extra = { controllers?: Type[]; log?: Log; signIn?: SignIn; send?: Send; jobs?: Record<string, Handler>; rhythm?: Rhythm }
+export async function createApp(env: Env, { controllers = [], log = print, signIn, send, jobs, rhythm }: Extra = {}) {
+  const settings = readSettings(env), sender = send ?? senderFor(settings.production), db = new Database(settings.databaseUrl), limits = new Limits(db), live = new Live(db, log, rhythm), media = new Media(settings), ring = new KeyRing(settings.keys), worker = settings.runJobs ? new Worker(db, { ...makeHandlers(settings.keys, sender), ...jobs }, log) : undefined
   class AppModule implements OnApplicationShutdown {
     /** Streams first, or the server would wait for them. Then the job in hand is finished. */
     async beforeApplicationShutdown() { await live.stop() }
     async onApplicationShutdown() { await worker?.stop(); await db.close() }
   }
-  const parts = [{ provide: Database, useValue: db }, { provide: Limits, useValue: limits }, { provide: Live, useValue: live }, { provide: Media, useValue: media }]
-  Module({ controllers: [HealthController, MediaController, ...controllers], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn, limits) }] })(AppModule)
+  const parts = [Auth, { provide: Database, useValue: db }, { provide: Limits, useValue: limits }, { provide: Live, useValue: live }, { provide: Media, useValue: media }, { provide: KeyRing, useValue: ring }, { provide: Dashboard, useValue: new Dashboard(settings.dashboardOrigin) }, { provide: PublicUrl, useValue: new PublicUrl(settings.publicUrl) }]
+  Module({ controllers: [...controllers, HealthController, MediaController, Auth, StaffAuth, People, Users], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn ?? identity(db, settings.keys), limits) }] })(AppModule)
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'], bodyParser: false, abortOnError: false })
   app.disable('x-powered-by')
   app.set('trust proxy', settings.proxyHops)
@@ -47,6 +53,7 @@ export async function createApp(env: Env, { controllers = [], log = print, signI
     done(null, { origin: dashboard || from === settings.tableOrigin ? from : false, credentials: dashboard, exposedHeaders: ['X-Request-Id', 'Retry-After'], maxAge: 600 })
   })
   app.use(media.door)
+  app.use(app.get(Users).door)
   app.use(onlyJson)
   app.useBodyParser('json', { limit: '100kb' })
   app.useGlobalFilters(new ErrorAnswers(log))
