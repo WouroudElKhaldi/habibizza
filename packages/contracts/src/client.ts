@@ -32,6 +32,8 @@ export type ClientOptions = {
   base: string
   /** Sign-in and language, read again for every call. */
   headers?: () => Record<string, string> | Promise<Record<string, string>>
+  /** Only the dashboard: it signs in with a cookie. Phones and tables send a token, and a browser refuses their call when cookies are asked for. */
+  cookies?: boolean
   fetch?: typeof fetch; timeoutMs?: number; waitMs?: number
 }
 
@@ -42,7 +44,8 @@ const pause = (ms: number, signal?: AbortSignal) => new Promise<void>((ok, no) =
   signal?.addEventListener('abort', stop, { once: true })
 })
 
-export function createClient({ base, headers, fetch: send = fetch, timeoutMs = 15_000, waitMs = 1000 }: ClientOptions) {
+export function createClient({ base, headers, cookies = false, fetch: send = fetch, timeoutMs = 15_000, waitMs = 1000 }: ClientOptions) {
+  const credentials = cookies ? 'include' : 'omit'
   const address = (path: string, ask: Loose) => {
     const filled = path.replace(/\{(\w+)\}/g, (_, k: string) => { const v = ask.path?.[k]; if (v === undefined || v === '') throw new Error(`${path} needs ${k}`); return encodeURIComponent(String(v)) })
     const q = new URLSearchParams()
@@ -55,7 +58,7 @@ export function createClient({ base, headers, fetch: send = fetch, timeoutMs = 1
     const url = address(path, ask), own = (await headers?.()) ?? {}
     try {
       const res = await send(url, {
-        method: method.toUpperCase(), credentials: 'include', signal: late.signal,
+        method: method.toUpperCase(), credentials, signal: late.signal,
         headers: { Accept: 'application/json', ...own, ...(ask.body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(ask.key ? { 'Idempotency-Key': ask.key } : {}) },
         ...(ask.body === undefined ? {} : { body: JSON.stringify(ask.body) }),
       })
@@ -94,7 +97,7 @@ export function createClient({ base, headers, fetch: send = fetch, timeoutMs = 1
       let timer = setTimeout(both, 45_000)
       try {
         const own = (await headers?.()) ?? {}
-        const res = await send(base + path, { credentials: 'include', signal: quiet.signal, headers: { Accept: 'text/event-stream', ...own, ...(last ? { 'Last-Event-ID': last } : {}) } })
+        const res = await send(base + path, { credentials, signal: quiet.signal, headers: { Accept: 'text/event-stream', ...own, ...(last ? { 'Last-Event-ID': last } : {}) } })
         if (!res.ok || !res.body) {
           const data: unknown = await res.json().catch(() => undefined)
           throw isError(data) ? new ApiError(data.error.code, res.status, data.error.message, data.error.requestId) : new ApiError('OFFLINE', res.status, 'No answer from the server')

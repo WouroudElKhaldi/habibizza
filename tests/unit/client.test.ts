@@ -26,6 +26,12 @@ describe('client', () => {
     await api.get('/branches/{id}/plan', { path: { id: 'a/b' } })
     expect(seen).toEqual([`GET /v1/menu?branchId=${id} ar`, 'GET /v1/branches/a%2Fb/plan ar'])
   })
+  it('asks for cookies only where that was chosen', async () => {
+    const seen: unknown[] = [], fake: typeof fetch = (_, how) => { seen.push(how?.credentials); return Promise.resolve(new Response('{}')) }
+    await createClient({ base: 'http://x/v1', fetch: fake }).get('/restaurant')
+    await createClient({ base: 'http://x/v1', fetch: fake, cookies: true }).get('/restaurant')
+    expect(seen).toEqual(['omit', 'include'])
+  })
   it('gives the reason of a refusal and does not ask again', async () => {
     let n = 0
     const api = createClient({ base: await serve((_, s) => { n++; s.statusCode = 409; s.end(refusal('ITEM_UNAVAILABLE')) }), waitMs: 1 })
