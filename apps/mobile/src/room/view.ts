@@ -19,12 +19,13 @@ export function hold(at: number, room: number, view: number, scale: number) {
   return room + edge * 2 <= half * 2 ? room / 2 : Math.max(half - edge, Math.min(room + edge - half, at))
 }
 
-/** The name of an area stands at its lower edge, or where nothing covers it. `w` and `h`: the size of the words in centimetres. */
-export function areaName(floor: Floor, zone: Spot, w: number, h: number): 'bottom' | 'top' | 'middle' {
+/** The name of an area stands at its lower edge, or where nothing covers it; `left` and `right` are the lower corners. `w` and `h`: the size of the words in centimetres. */
+export function areaName(floor: Floor, zone: Spot, w: number, h: number): 'bottom' | 'top' | 'middle' | 'left' | 'right' {
   if (zone.turn % 180) return 'bottom'
-  const x = zone.x + (zone.w - w) / 2, others = floor.spots.filter((s) => s.kind !== 'ZONE').map(around)
-  const free = (y: number) => !others.some((o) => o.x < x + w && o.x + o.w > x && o.y < y + h && o.y + o.h > y), up = zone.turn % 360 === 0
-  return free(up ? zone.y + zone.h - h : zone.y) ? 'bottom' : free(up ? zone.y : zone.y + zone.h - h) ? 'top' : free(zone.y + (zone.h - h) / 2) ? 'middle' : 'bottom'
+  const center = zone.x + (zone.w - w) / 2, others = floor.spots.filter((s) => s.kind !== 'ZONE').map(around)
+  const free = (y: number, x = center) => !others.some((o) => o.x < x + w && o.x + o.w > x && o.y < y + h && o.y + o.h > y), up = zone.turn % 360 === 0
+  const low = zone.y + zone.h - h
+  return free(up ? low : zone.y) ? 'bottom' : free(up ? zone.y : low) ? 'top' : free(zone.y + (zone.h - h) / 2) ? 'middle' : up && free(low, zone.x) ? 'left' : up && free(low, zone.x + zone.w - w) ? 'right' : 'bottom'
 }
 
 /** What lies under the finger, `x` and `y` in centimetres. Tables first; `least` is the smallest size that a finger can hit. */

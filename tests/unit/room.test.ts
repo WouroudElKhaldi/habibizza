@@ -54,6 +54,9 @@ describe('the restaurant plan on the phone', () => {
     const z = spot({ id: 'z', kind: 'ZONE', x: 0, y: 0, w: 1000, h: 800 }), door = spot({ id: 'e', kind: 'ENTRANCE', x: 400, y: 740, w: 200, h: 60 })
     expect(areaName(floor(z), z, 200, 80)).toBe('bottom'); expect(areaName(floor(z, door), z, 200, 80)).toBe('top')
     expect(areaName(floor(z, door, spot({ x: 400, y: 0 })), z, 200, 80)).toBe('middle')
+    const full = [door, spot({ x: 400, y: 0 }), spot({ x: 400, y: 350 })]
+    expect(areaName(floor(z, ...full), z, 200, 80), 'a corner, when the middle is full').toBe('left')
+    expect(areaName(floor(z, ...full, spot({ x: 0, y: 700 })), z, 200, 80)).toBe('right')
   })
   it('counts seats in both languages', () => {
     const en = translator('en'), ar = translator('ar')

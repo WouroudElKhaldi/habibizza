@@ -37,12 +37,13 @@ function Art({ floor, spot: o, scale, table }: { floor: Floor; spot: Spot; scale
     )
   }
   const name = nameOf(o)[lang === 'ar' ? 1 : 0], fit = spotKinds[o.kind].quiet && !o.name ? 'none' : labelFit(name, wide, tall, k), zone = o.kind === 'ZONE'
-  const at = zone ? { bottom: 'flex-end' as const, top: 'flex-start' as const, middle: 'center' as const }[areaName(floor, o, Math.min(wide, name.length * 8 * k) / scale, 48 * k / scale)] : 'center'
+  const spot = zone ? areaName(floor, o, Math.min(wide, name.length * 8 * k) / scale, 48 * k / scale) : 'middle', corner = spot === 'left' || spot === 'right'
+  const at = spot === 'top' ? 'flex-start' : spot === 'middle' ? 'center' : 'flex-end'
   return (
-    <View style={[place, s.center, { overflow: 'hidden', borderRadius: o.round ? rad.full : Math.min(rad.sm, w / 5, h / 5), backgroundColor: zone ? 'transparent' : c[back] }, zone && { justifyContent: at, paddingVertical: sp.x1 }, back === 'surfaceRaised' && !zone && { borderWidth: 1, borderColor: c.border }]}>
+    <View style={[place, s.center, { overflow: 'hidden', borderRadius: o.round ? rad.full : Math.min(rad.sm, w / 5, h / 5), backgroundColor: zone ? 'transparent' : c[back] }, zone && { justifyContent: at, paddingVertical: sp.x1 }, corner && { alignItems: spot === 'left' ? 'flex-start' : 'flex-end', paddingHorizontal: sp.x2 }, back === 'surfaceRaised' && !zone && { borderWidth: 1, borderColor: c.border }]}>
       {/* An area only tints the floor; its name stays as dark as every other word. */}
       {zone && <View style={[s.abs, { backgroundColor: c[back], opacity: 0.3, borderWidth: 1, borderColor: c.textMuted, borderStyle: 'dashed', borderRadius: rad.sm }]} />}
-      {fit !== 'none' && <View style={[s.center, upright, { width: wide, gap: 2 }]}>{fit !== 'name' && <Glyph kind={o.kind} color={zone ? c.text : c[front]} />}{fit !== 'icon' && <Txt v="caption" w={700} c={zone ? 'text' : front} style={{ textAlign: 'center' }}>{name}</Txt>}</View>}
+      {fit !== 'none' && <View style={[s.center, upright, { width: corner ? undefined : wide, gap: 2 }]}>{fit !== 'name' && <Glyph kind={o.kind} color={zone ? c.text : c[front]} />}{fit !== 'icon' && <Txt v="caption" w={700} c={zone ? 'text' : front} style={{ textAlign: 'center' }}>{name}</Txt>}</View>}
     </View>
   )
 }
