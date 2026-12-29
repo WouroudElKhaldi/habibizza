@@ -1,22 +1,40 @@
 import 'reflect-metadata'
-import { Controller, Module, type Type } from '@nestjs/common'
+import { Controller, Inject, Module, type OnApplicationShutdown, type Type } from '@nestjs/common'
 import { APP_GUARD, NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
-import { begin, ByContract, ClosedByDefault, ErrorAnswers, onlyJson, print, route, type Log, type Request } from './http.ts'
+import { Database } from './database.ts'
+import { begin, ByContract, Door, ErrorAnswers, onlyJson, print, route, type Log, type Request, type SignIn } from './http.ts'
+import { handlers } from './jobs.ts'
+import { Limits } from './limits.ts'
+import { Live, type Rhythm } from './live.ts'
+import { OnlyOnce } from './once.ts'
+import { Worker, type Handler } from './outbox.ts'
 import { readSettings } from './settings.ts'
 import type { Env } from './start-check.ts'
 
 export class HealthController {
+  private readonly db: Database
+  constructor(db: Database) { this.db = db }
   live() { return { status: 'ok' } }
+  async ready() { await this.db.answers(); return { status: 'ok', checks: { database: 'ok' } } }
 }
+Inject(Database)(HealthController, undefined, 0)
 Controller()(HealthController)
 route(HealthController, 'live', 'GET /health/live')
+route(HealthController, 'ready', 'GET /health/ready')
 
-/** `controllers` and `log` are for tests. */
-export async function createApp(env: Env, { controllers = [], log = print }: { controllers?: Type[]; log?: Log } = {}) {
-  const settings = readSettings(env)
-  class AppModule {}
-  Module({ controllers: [HealthController, ...controllers], providers: [{ provide: APP_GUARD, useClass: ClosedByDefault }] })(AppModule)
+/** Everything after the settings is for tests. */
+export type Extra = { controllers?: Type[]; log?: Log; signIn?: SignIn; jobs?: Record<string, Handler>; rhythm?: Rhythm }
+// Until phase 9 nobody can sign in, so everything that needs it stays closed.
+export async function createApp(env: Env, { controllers = [], log = print, signIn = async () => undefined, jobs = handlers, rhythm }: Extra = {}) {
+  const settings = readSettings(env), db = new Database(settings.databaseUrl), limits = new Limits(db), live = new Live(db, log, rhythm), worker = settings.runJobs ? new Worker(db, jobs, log) : undefined
+  class AppModule implements OnApplicationShutdown {
+    /** Streams first, or the server would wait for them. Then the job in hand is finished. */
+    async beforeApplicationShutdown() { await live.stop() }
+    async onApplicationShutdown() { await worker?.stop(); await db.close() }
+  }
+  const parts = [{ provide: Database, useValue: db }, { provide: Limits, useValue: limits }, { provide: Live, useValue: live }]
+  Module({ controllers: [HealthController, ...controllers], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn, limits) }] })(AppModule)
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'], bodyParser: false, abortOnError: false })
   app.disable('x-powered-by')
   app.set('trust proxy', settings.proxyHops)
@@ -30,8 +48,11 @@ export async function createApp(env: Env, { controllers = [], log = print }: { c
   app.use(onlyJson)
   app.useBodyParser('json', { limit: '100kb' })
   app.useGlobalFilters(new ErrorAnswers(log))
-  app.useGlobalInterceptors(new ByContract(!settings.production))
+  // In this order: an answer that breaks the contract takes the saved work back too.
+  app.useGlobalInterceptors(new OnlyOnce(db), new ByContract(!settings.production))
   app.enableShutdownHooks()
   app.getHttpServer().requestTimeout = 10_000
-  return { app, settings }
+  await live.start()
+  await worker?.start()
+  return { app, settings, db }
 }

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { operation, operations } from '../../src/contract.ts'
 import { DomainError, errors } from '../../src/errors.ts'
 import { route, type Input } from '../../src/http.ts'
+import { freshDatabase } from './database.ts'
 import { start } from './start.ts'
 
 const pending = { status: 'VERIFICATION_SENT' }
@@ -25,7 +26,7 @@ route(Trial, 'me', 'GET /me')
 
 const guest = { fullName: 'Test Person', email: 'test@example.com', phone: '+9613000001', password: 'a-long-test-word', acceptedTerms: true }
 let s: Awaited<ReturnType<typeof start>>
-beforeAll(async () => { s = await start([Trial]) })
+beforeAll(async () => { s = await start(await freshDatabase('base_http'), { controllers: [Trial] }) })
 afterAll(() => s.app.close())
 
 describe('the contract', () => {
@@ -51,6 +52,7 @@ describe('a request', () => {
     expect(r.headers.get('x-request-id')).toMatch(/^req_[0-9a-f]{16}$/)
     expect(r.headers.get('cache-control')).toBe('no-store')
     expect(r.headers.get('x-powered-by')).toBeNull()
+    expect((await s.call('GET', '/health/ready')).json).toEqual({ status: 'ok', checks: { database: 'ok' } })
   })
   it('gets the status of the contract and reaches the module checked', async () => {
     const r = await s.call('POST', '/auth/register', guest)

@@ -1,10 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { Catch, createParamDecorator, HttpCode, HttpException, RequestMapping, RequestMethod, SetMetadata, type ArgumentsHost, type CallHandler, type CanActivate, type ExceptionFilter, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
+import { Catch, createParamDecorator, HttpCode, HttpException, Req, RequestMapping, RequestMethod, Res, SetMetadata, type ArgumentsHost, type CallHandler, type CanActivate, type ExceptionFilter, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
 import { map } from 'rxjs'
 import { operation, type Operation } from './contract.ts'
 import { DomainError, errors, type ErrorCode } from './errors.ts'
+import { strictOf, type Limits } from './limits.ts'
 
 /** The few things we use of Express; it comes without types. */
 export type Request = IncomingMessage & { method: string; ip?: string; params: Record<string, string>; query: Record<string, unknown>; body?: unknown; route?: { path?: string }; is: (type: string) => string | false | null; input?: Input }
@@ -12,7 +13,7 @@ export type Response = ServerResponse & { status: (code: number) => Response; js
 export type Next = (e?: unknown) => void
 
 /** What belongs to the request that is being answered, reachable everywhere without passing it on. */
-export type Context = { requestId: string; userId?: string }
+export type Context = { requestId: string; ip?: string; who?: string; userId?: string }
 const running = new AsyncLocalStorage<Context>()
 export const context = () => running.getStore()
 
@@ -28,11 +29,13 @@ export const nameOf = (e: unknown): Pick<LogLine, 'error' | 'at'> => {
 }
 
 export type Input<Body = unknown> = { params: Record<string, string>; query: Record<string, string | number | boolean | undefined>; body: Body }
-const OPERATION = 'hbz:operation', operationOf = (c: ExecutionContext) => Reflect.getMetadata(OPERATION, c.getHandler()) as Operation | undefined
+const OPERATION = 'hbz:operation'
+export const operationOf = (c: ExecutionContext) => Reflect.getMetadata(OPERATION, c.getHandler()) as Operation | undefined
 const inputOf = createParamDecorator((_: unknown, c: ExecutionContext) => c.switchToHttp().getRequest<Request>().input)
 
 /**
  * Connects a method with an operation of the contract: address, status, who may call and the checked input (first argument).
+ * A stream also gets the request and the response.
  * Node runs this TypeScript without a build step and does not read the @ form of decorators, so they are applied by hand.
  */
 export function route<T extends object>(controller: { prototype: T }, method: keyof T & string, name: string, ...more: MethodDecorator[]) {
@@ -41,13 +44,31 @@ export function route<T extends object>(controller: { prototype: T }, method: ke
   const verb = RequestMethod[op.method as keyof typeof RequestMethod]
   for (const d of [RequestMapping({ path: op.path.replace(/\{(\w+)\}/g, ':$1'), method: verb }), HttpCode(op.status), SetMetadata(OPERATION, op), ...more]) d(controller.prototype, method, how)
   inputOf()(controller.prototype, method, 0)
+  // A stream answers by itself, for as long as somebody listens.
+  if (op.isStream) { Req()(controller.prototype, method, 1); Res()(controller.prototype, method, 2) }
 }
 
-/** Every route is closed, unless the contract says that nobody has to sign in. Sign-in and permissions come with phase 9. */
-export class ClosedByDefault implements CanActivate {
-  canActivate(c: ExecutionContext) {
-    if (operationOf(c)?.isPublic) return true
-    throw new DomainError('UNAUTHENTICATED')
+/** Who asks: `user:<id>`, `guest:<cart id>` or `table:<guest id>`. Undefined: nobody we know. Refuses with FORBIDDEN when `op.permission` is missing. */
+export type SignIn = (req: Request, op: Operation) => Promise<{ who: string; userId?: string } | undefined>
+
+/** Every route is closed, unless the contract says that nobody has to sign in. It also counts, so that nobody can try without end. */
+export class Door implements CanActivate {
+  private readonly signIn: SignIn
+  private readonly limits: Limits
+  constructor(signIn: SignIn, limits: Limits) { this.signIn = signIn; this.limits = limits }
+  async canActivate(c: ExecutionContext) {
+    const op = operationOf(c), req = c.switchToHttp().getRequest<Request>(), here = context(), ip = req.ip ?? 'unknown'
+    if (!op || !here) throw new Error('A route that is not connected with route()')
+    // The sign of life must also work when the database is away.
+    if (op.path.startsWith('/health/')) return true
+    // High, because all guests of a restaurant share one address.
+    await this.limits.hit('all', ip, 1_200, 60)
+    const person = await this.signIn(req, op), strict = strictOf(c)
+    if (person) Object.assign(here, person)
+    if (person) await this.limits.hit('person', person.who, 300, 60)
+    if (strict) await this.limits.hit(op.name, person?.who ?? ip, strict, 60)
+    if (!person && !op.isPublic) throw new DomainError('UNAUTHENTICATED')
+    return true
   }
 }
 
@@ -92,7 +113,7 @@ Catch()(ErrorAnswers)
 
 /** First step of every request: its number, safe headers, and one log line at the end. */
 export const begin = (log: Log) => (req: Request, res: Response, next: Next) => {
-  const started = performance.now(), mine: Context = { requestId: `req_${randomBytes(8).toString('hex')}` }
+  const started = performance.now(), mine: Context = { requestId: `req_${randomBytes(8).toString('hex')}`, ...(req.ip ? { ip: req.ip } : {}) }
   res.setHeader('X-Request-Id', mine.requestId)
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
