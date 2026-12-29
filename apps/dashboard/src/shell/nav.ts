@@ -10,6 +10,7 @@ export const pages: Page[] = [
   { path: '/dashboard/desk', name: ['Online orders', 'طلبات الإنترنت'], icon: 'bag', needs: ['orders.accept'], area: 'floor' },
   { path: '/dashboard/rider', name: ['Deliveries', 'التوصيل'], icon: 'scooter', needs: ['deliveries.progress'], area: 'floor' },
   { path: '/dashboard/overview', name: ['Overview', 'نظرة عامة'], icon: 'chart', needs: ['reports.read'], area: 'office' },
+  { path: '/dashboard/branches', name: ['Branches', 'الفروع'], icon: 'pin', needs: ['branches.manage'], area: 'office' },
   { path: '/dashboard/menu', name: ['Menu', 'القائمة'], icon: 'slice', needs: ['menu.manage'], area: 'office' },
   { path: '/dashboard/looks', name: ['Looks', 'المظهر'], icon: 'palette', needs: ['looks.manage'], area: 'office' },
   { path: '/dashboard/promotions', name: ['Promotions', 'العروض'], icon: 'tag', needs: ['promotions.manage'], area: 'office' },
@@ -18,7 +19,7 @@ export const pages: Page[] = [
   { path: '/dashboard/money', name: ['Money', 'المال'], icon: 'money', needs: ['payments.read'], area: 'office' },
   { path: '/dashboard/staff', name: ['Staff', 'الموظفون'], icon: 'people', needs: ['staff.manage'], area: 'office' },
   { path: '/dashboard/roles', name: ['Roles', 'الأدوار'], icon: 'key', needs: ['roles.manage'], area: 'office' },
-  { path: '/dashboard/settings', name: ['Settings', 'الإعدادات'], icon: 'gear', needs: ['settings.manage'], area: 'office' },
+  { path: '/dashboard/settings', name: ['Settings', 'الإعدادات'], icon: 'gear', needs: ['settings.manage', 'branches.manage'], area: 'office' },
   { path: '/dashboard/audit', name: ['Audit', 'سجل التغييرات'], icon: 'list', needs: ['audit.read'], area: 'office' },
 ]
 export const homeOf: Record<ScreenKey, string> = { ADMIN: '/dashboard/overview', CASHIER: '/dashboard/till', WAITER: '/dashboard/waiter', KITCHEN: '/dashboard/kitchen', RIDER: '/dashboard/rider', ORDER_BOARD: '/dashboard/desk' }
