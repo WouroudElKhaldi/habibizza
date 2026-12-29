@@ -10,7 +10,9 @@ const generated = new Set(['packages/contracts/src/schema.ts', 'packages/tokens/
 /** These define colours and sizes or draw the artwork, so raw numbers belong there. */
 const draws = /^packages\/(tokens|pizza)\/|^packages\/ui\/src\/PizzaArt\.tsx$/
 // Hidden folders are never entered: the phone build makes and removes one while you work.
-const walk = (dir) => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((f) => (f.name.startsWith('.') || skipped.has(f.name) ? [] : f.isDirectory() ? walk(`${dir}/${f.name}`) : [`${dir}/${f.name}`]))
+// Written by Prisma after every install and not in git: nobody edits it.
+const made = new Set(['apps/api/src/generated'])
+const walk = (dir) => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((f) => (f.name.startsWith('.') || skipped.has(f.name) || made.has(`${dir}/${f.name}`) ? [] : f.isDirectory() ? walk(`${dir}/${f.name}`) : [`${dir}/${f.name}`]))
 const files = ['apps', 'packages', 'scripts', 'tests'].flatMap(walk)
   .filter((f) => /\.(tsx?|mjs|js|css|json|html)$/.test(f) && !generated.has(f) && (!only.length || only.some((o) => f === o || f.startsWith(o + '/'))))
 
