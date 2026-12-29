@@ -7,6 +7,7 @@
 - "work with the other claude session on these edits / and let the claude code 2 sessions work on the back end"
 
 - "give these 2 work on backend please" (with the ids of "Hello" and "App development from plan")
+- To the session "App development from plan", when it asked for approval of phase 8: "do not ask me check with vs code sessions"
 - "tell the backend to start with the base backend that is not related to the changes u are doing now / and do nto ask me about anything / you should coordinate the 4 together"
 
 These are the owner's orders to start the backend. The owner did not write the exact words "design approved"; these orders are what we go by. Later the owner added "no docker pleasee" (ADR-028) and "u should commit each small part alone on github". Still true: everything free (portfolio project), Whish only simulated, one test browser at a time.
