@@ -14,6 +14,7 @@ stateDiagram-v2
   PREPARING --> READY: all dishes ready
   PREPARING --> CANCELLED: staff with orders.cancel
   READY --> OUT_FOR_DELIVERY: rider picked up
+  READY --> PREPARING: kitchen took a dish one step back
   READY --> DELIVERED: collected or served
   READY --> CANCELLED: staff with orders.cancel
   OUT_FOR_DELIVERY --> DELIVERED: code accepted
@@ -33,12 +34,19 @@ Every other change is refused with `ORDER_STATE_INVALID`.
 | → CANCELLED | customer: BR-32. Staff: `orders.cancel` | reason needed |
 | → PAYMENT_FAILED | system only | provider status checked |
 | → PREPARING, READY | system, from dish stages (`kitchen.progress`) or `orders.progress` | |
+| READY → PREPARING | system, from a dish stage one step back (`kitchen.progress`) | within 5 minutes, not yet with a rider, collected or served |
 | → OUT_FOR_DELIVERY | assigned rider, `orders.progress` | delivery orders only |
 | → DELIVERED | rider with code, `orders.progress`, `tables.serve` | |
 | → REFUNDED | system only | whole captured amount returned |
 
 ## Dish stages
 `QUEUED → OVEN → SLICE → PACK → READY → SERVED`. Stations without an oven go QUEUED → READY. PACK is shown as "Box" or "Plate". One step back is allowed for 5 minutes.
+
+## One dish taken off
+The whole order is calculated again from the dishes that are left, at the prices they were ordered at. A percentage counts on the new subtotal. A discount with a minimum falls away when the new subtotal is below it. Money already paid above the new total becomes a refund request; it is never moved to another guest's part.
+
+## Half and half
+Both halves have the same size. The dearer half sets the price, and what is added is paid once. Halal, allergens and stock follow both halves.
 
 ## What people read
 | Status | Delivery | Pickup | Table |
