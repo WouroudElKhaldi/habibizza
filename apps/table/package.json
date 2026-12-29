@@ -1,0 +1,4 @@
+{ "name": "@hbz/table", "version": "0.1.0", "private": true,
+  "scripts": { "dev": "next dev -p 3002", "build": "next build", "start": "next start -p 3002", "typecheck": "tsc --noEmit" },
+  "dependencies": { "@hbz/fixtures": "workspace:*", "@hbz/pizza": "workspace:*", "@hbz/shared": "workspace:*", "@hbz/tokens": "workspace:*", "@hbz/ui": "workspace:*", "next": "16.5.3", "qrcode": "1.5.4", "react": "19.3.0", "react-dom": "19.3.0" },
+  "devDependencies": { "@types/node": "^24", "@types/react": "~19.3.0", "@types/react-dom": "~19.3.0", "@types/qrcode": "^1.5.5", "typescript": "~6.0.3" } }
