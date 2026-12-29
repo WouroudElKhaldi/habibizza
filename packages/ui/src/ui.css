@@ -60,6 +60,7 @@
 .ui-halal{display:inline-flex;align-items:center;gap:var(--x1);inline-size:fit-content;padding:var(--x1) var(--x2);border-radius:var(--r-sm);font:var(--t-overline)}
 .ui-halal-yes{background:var(--surface);color:var(--halal);box-shadow:inset 0 0 0 1px var(--halal)}
 .ui-halal-no{background:var(--non-halal);color:var(--on-non-halal)}
+.ui-halal-unsure{background:var(--surface);color:var(--non-halal);box-shadow:inset 0 0 0 1px var(--non-halal)}
 .ui-avatar{display:inline-grid;place-items:center;flex:none;inline-size:var(--x8);block-size:var(--x8);border-radius:var(--r-full);color:var(--on-brand);font:var(--t-label);box-shadow:0 0 0 2px var(--surface)}
 .ui-avatar-small{inline-size:var(--x6);block-size:var(--x6);font:var(--t-overline)}
 

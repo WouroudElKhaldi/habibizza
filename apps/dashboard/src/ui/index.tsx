@@ -28,7 +28,7 @@ export function Chip({ tone = 'plain', icon, children }: { tone?: ChipTone; icon
 export function HalalMark({ halal, short }: { halal: Halal; short?: boolean }) {
   const say = usePick()
   const text = say((short ? halalShort : halalLabel)(halal))
-  return halal.status === 'HALAL' ? <span className="halal"><Icon name="check" size="sm" />{text}</span> : <span className="non-halal"><Icon name="alert" size="sm" />{text}</span>
+  return halal.status === 'HALAL' ? <span className="halal"><Icon name="check" size="sm" />{text}</span> : <span className={cx('non-halal', !halal.because.length && 'is-unsure')}><Icon name="alert" size="sm" />{text}</span>
 }
 export function Allergens({ keys }: { keys: string[] }) {
   const t = useT(), say = usePick()

@@ -2,10 +2,10 @@ import type { ReactNode } from 'react'
 import { halalLabel, halalShort, pick, type Halal, type Lang } from '@hbz/shared'
 import { Icon, type IconName } from './Icon'
 
-/** Halal is a calm outline, not halal is a solid block with a stop sign and the reason: never colour alone. */
+/** Halal is a calm outline, not halal is a solid block with a stop sign and the reason, not confirmed is an outline that asks to be read: never colour alone. */
 export function HalalMark({ halal, lang, full }: { halal: Halal; lang: Lang; full?: boolean }) {
-  const ok = halal.status === 'HALAL'
-  return <span className={`ui-halal ${ok ? 'ui-halal-yes' : 'ui-halal-no'}`}><Icon name={ok ? 'check' : 'no'} size="sm" /><span>{pick(lang, full ? halalLabel(halal) : halalShort(halal))}</span></span>
+  const [look, icon] = halal.status === 'HALAL' ? ['yes', 'check'] as const : halal.because.length ? ['no', 'no'] as const : ['unsure', 'info'] as const
+  return <span className={`ui-halal ui-halal-${look}`}><Icon name={icon} size="sm" /><span>{pick(lang, full ? halalLabel(halal) : halalShort(halal))}</span></span>
 }
 /** `alone`: no written name beside it, so the picture itself says the name. */
 export function Avatar({ name, color, small, alone }: { name: string; color: number; small?: boolean; alone?: boolean }) {
