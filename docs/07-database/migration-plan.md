@@ -7,9 +7,11 @@ The living files are in `apps/api/prisma`. The copies in this folder show the pl
 | `schema.prisma` | Tables, enums, relations |
 | `migrations/20261229200000_init` | Tables, enums, foreign keys, indexes |
 | `migrations/20261229200100_constraints` | Checks, partial unique indexes, triggers. Written by hand |
+| `migrations/20261229230000_new_kinds` | Two new values: pay by `WHISH_QR`, call for `CASH` |
+| `migrations/20261229230100_branches_and_tables` | Second round: branch details, floor plans, half and half, Arabic names, and the rules between branches |
 | `grants.sql` | What the users `app`, `migrate` and `report` may do. Runs after every migration |
 
-**Checked on 29 December 2026, on PostgreSQL 18.7:** both migrations run on an empty database. `prisma migrate diff` between that database and the schema is completely empty; the partial indexes and `pg_trgm` do not show up either. The 19 rule tests pass, one of them with two connections at once, and 15 of them fail when the constraints file is taken out (the other 4 are what is allowed, and a rule from the first file).
+**Checked on 29 December 2026, on PostgreSQL 18.7, on Windows:** all four migrations run on an empty database, and the last two also on a first-round database that was full of demo orders. `prisma migrate diff` between the database and the schema is empty. All 60 database tests pass. With the new triggers and checks taken out, 17 of them fail; with only the two locks taken out, the two tests with two people at the same moment fail.
 **Not checked:** a managed PostgreSQL, and Linux.
 
 ## On your computer, without Docker
@@ -21,6 +23,18 @@ The owner wants no Docker. PostgreSQL 18 comes with `pnpm install` as a normal p
 | `pnpm --filter @hbz/api db:seed demo` | Fills it; also `base`, `catalogue`, `load`. Needs `DATABASE_URL` |
 | `pnpm --filter @hbz/api db:migrate` | Migrations and rights on any database. `DATABASE_URL` is the address of the user `migrate` |
 | `pnpm --filter @hbz/api test:db` | All database tests, about 25 seconds, on a database that they make and remove themselves |
+
+## Second round: what differs from the list, and why
+The list is [backend-second-round](../team/backend-second-round.md).
+
+- **Two migrations, not one.** PostgreSQL does not let a new enum value be used in the step that adds it.
+- **`accept_timeout_min` moved** from `restaurants` to `branches`; the value was copied, and kept between 2 and 60 minutes like in the contract. `area` and `layout` of `dining_tables` were dropped at once, without the three steps of rule 2, because no version of the app used them yet.
+- **Added, because the screens need it:** `cart_items.removed_ingredient_ids` and `order_items.removed_names` (in both languages), and `product_variants.name_ar`.
+- **Halal has no default.** `order_items.is_halal` must be given with every dish, and halal together with a reason against it is refused. Dishes from before the column count as "not written down".
+- **The last open branch** is guarded by a trigger with a lock on the restaurant, not by the API, so no other way into the database goes around it.
+- **One owner** is a trigger too. The role is handed over by changing `user_id` on that one row; deleting the row is refused.
+- **The plan** is refused by the database when the version is not exactly one higher, a table is of another branch, or a table stands on it twice. The API still checks the shape of the drawing with `planProblem`.
+- **Between branches** the database also refuses money in the till of another branch, and a party that moves to a table of another branch.
 
 ## Rules
 1. Once merged, a migration is never edited.
