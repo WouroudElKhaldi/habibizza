@@ -1,0 +1,61 @@
+/** Every refusal the API can give: status and short text. The apps read the code, never the text. The same list as docs/06-api-specification/error-codes.md. */
+export const errors = {
+  VALIDATION_FAILED: [422, 'A field is missing or wrong'],
+  INVALID_CREDENTIALS: [401, 'Wrong details'],
+  ACCOUNT_LOCKED: [429, 'Too many wrong tries'],
+  UNAUTHENTICATED: [401, 'Please sign in'],
+  SESSION_EXPIRED: [401, 'The session has ended'],
+  TOKEN_REUSED: [401, 'This session was ended'],
+  FORBIDDEN: [403, 'Signed in but not allowed'],
+  NOT_FOUND: [404, 'Not found'],
+  RATE_LIMITED: [429, 'Too many requests'],
+  CODE_INVALID: [422, 'Wrong code or ticket'],
+  CODE_EXPIRED: [422, 'Code too old'],
+  ORDER_IN_PROGRESS: [409, 'Account has an active order'],
+  CART_VERSION_CONFLICT: [409, 'The cart was changed elsewhere'],
+  CART_EMPTY: [422, 'Nothing to order'],
+  OPTION_RULE_VIOLATED: [422, 'Too few or too many choices in a group'],
+  ITEM_UNAVAILABLE: [409, 'Something sold out'],
+  COUPON_INVALID: [422, 'This code cannot be used'],
+  OUT_OF_ZONE: [422, 'We do not deliver there'],
+  BELOW_MINIMUM: [422, 'Under the minimum order'],
+  BRANCH_CLOSED: [409, 'Closed or paused'],
+  PRICE_CHANGED: [409, 'The total has changed'],
+  IDEMPOTENCY_MISMATCH: [422, 'Same key used with different content'],
+  IDEMPOTENCY_IN_PROGRESS: [409, 'First request still running'],
+  ORDER_NOT_CANCELLABLE: [409, 'Kitchen already started'],
+  ORDER_STATE_INVALID: [409, 'That step is not allowed now'],
+  SIGNATURE_INVALID: [400, 'Wrong signature'],
+  TABLE_INACTIVE: [404, 'QR code replaced or table off'],
+  TABLE_OCCUPIED: [409, 'Table already open'],
+  JOIN_CODE_REQUIRED: [409, 'Table already has guests'],
+  JOIN_CODE_INVALID: [422, 'Wrong table code'],
+  SESSION_CLOSED: [410, 'The table was closed'],
+  ITEM_ALREADY_CLAIMED: [409, 'Someone else is paying for it'],
+  NOTHING_LEFT_TO_PAY: [409, 'Bill is covered'],
+  SHARE_LOCKED: [409, 'Payment in progress'],
+  BILL_NOT_SETTLED: [409, 'Money is still owed'],
+  SHIFT_ALREADY_OPEN: [409, 'Drawer already open'],
+  NO_OPEN_SHIFT: [409, 'Open the drawer first'],
+  AMOUNT_TOO_LOW: [422, 'Cash given is less than the bill'],
+  ALREADY_PAID: [409, 'Paid already'],
+  HANDOVER_CODE_INVALID: [422, 'Wrong delivery code'],
+  VERSION_CONFLICT: [409, 'Someone else edited it'],
+  FILE_NOT_ALLOWED: [422, 'Wrong type or too big'],
+  CONTRAST_TOO_LOW: [422, 'Text would be hard to read'],
+  LAST_OWNER: [409, 'The last owner cannot be removed'],
+  PRIVILEGE_ESCALATION: [403, 'You cannot give access you do not have'],
+  ROLE_IN_USE: [409, 'Role still has people'],
+  REFUND_TOO_LARGE: [422, 'More than was paid'],
+  SAME_PERSON: [409, 'The person who asked cannot approve'],
+  REVIEW_NOT_ALLOWED: [409, 'Only after delivery, once per product'],
+  INTERNAL_ERROR: [500, 'Something broke'],
+} as const satisfies Record<string, readonly [number, string]>
+export type ErrorCode = keyof typeof errors
+
+/** A refusal with a reason the app understands. `details` go to the client: never put personal data or inner names in them. */
+export class DomainError extends Error {
+  readonly code: ErrorCode
+  readonly details: Record<string, unknown> | undefined
+  constructor(code: ErrorCode, details?: Record<string, unknown>) { super(errors[code][1]); this.name = 'DomainError'; this.code = code; this.details = details }
+}

@@ -1,24 +1,37 @@
 import 'reflect-metadata'
-import { Controller, Get, Module } from '@nestjs/common'
+import { Controller, Module, type Type } from '@nestjs/common'
 import { APP_GUARD, NestFactory } from '@nestjs/core'
-import { ClosedByDefault, Public } from './public.ts'
-import { checkStart, type Env } from './start-check.ts'
+import type { NestExpressApplication } from '@nestjs/platform-express'
+import { begin, ByContract, ClosedByDefault, ErrorAnswers, onlyJson, print, route, type Log, type Request } from './http.ts'
+import { readSettings } from './settings.ts'
+import type { Env } from './start-check.ts'
 
 export class HealthController {
-  health() { return { status: 'ok' } }
+  live() { return { status: 'ok' } }
 }
-export class AppModule {}
+Controller()(HealthController)
+route(HealthController, 'live', 'GET /health/live')
 
-// Node runs this TypeScript without a build step and does not read the @ form of decorators, so they are applied by hand.
-const health = Object.getOwnPropertyDescriptor(HealthController.prototype, 'health')!
-Get()(HealthController.prototype, 'health', health)
-Public()(HealthController.prototype, 'health', health)
-Controller('health')(HealthController)
-Module({ controllers: [HealthController], providers: [{ provide: APP_GUARD, useClass: ClosedByDefault }] })(AppModule)
-
-export async function createApp(env: Env) {
-  const fakes = checkStart(env)
-  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] })
+/** `controllers` and `log` are for tests. */
+export async function createApp(env: Env, { controllers = [], log = print }: { controllers?: Type[]; log?: Log } = {}) {
+  const settings = readSettings(env)
+  class AppModule {}
+  Module({ controllers: [HealthController, ...controllers], providers: [{ provide: APP_GUARD, useClass: ClosedByDefault }] })(AppModule)
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'], bodyParser: false, abortOnError: false })
+  app.disable('x-powered-by')
+  app.set('trust proxy', settings.proxyHops)
+  app.setGlobalPrefix('v1')
+  app.use(begin(log))
+  // Only the dashboard signs in with a cookie, so only it may send one.
+  app.enableCors((req: Request, done: (e: null, o: object) => void) => {
+    const from = req.headers.origin, dashboard = from === settings.dashboardOrigin
+    done(null, { origin: dashboard || from === settings.tableOrigin ? from : false, credentials: dashboard, exposedHeaders: ['X-Request-Id', 'Retry-After'], maxAge: 600 })
+  })
+  app.use(onlyJson)
+  app.useBodyParser('json', { limit: '100kb' })
+  app.useGlobalFilters(new ErrorAnswers(log))
+  app.useGlobalInterceptors(new ByContract(!settings.production))
   app.enableShutdownHooks()
-  return { app, fakes }
+  app.getHttpServer().requestTimeout = 10_000
+  return { app, settings }
 }

@@ -1,9 +1,9 @@
 import { createApp } from './app.ts'
 
 try {
-  const { app, fakes } = await createApp(process.env), port = Number(process.env.PORT ?? 3001)
-  await app.listen(port, process.env.HOST ?? '127.0.0.1')
-  console.log(`API: http://localhost:${port}/health${fakes.length ? ` (pretend: ${fakes.join(', ')})` : ''}`)
+  const { app, settings: { port, host, fakes } } = await createApp(process.env)
+  await app.listen(port, host)
+  console.log(`API: http://localhost:${port}/v1/health/live${fakes.length ? ` (pretend: ${fakes.join(', ')})` : ''}`)
 } catch (e) {
   console.error(e instanceof Error ? e.message : e)
   process.exit(1)
