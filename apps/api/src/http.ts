@@ -127,4 +127,8 @@ export const begin = (log: Log) => (req: Request, res: Response, next: Next) => 
   running.run(mine, next)
 }
 /** `is` gives null without a body and false for another kind. */
-export const onlyJson = (req: Request, _: Response, next: Next) => next(req.is('application/json') === false ? new DomainError('VALIDATION_FAILED', { fields: [{ field: '', rule: 'contentType' }] }) : undefined)
+export const onlyJson = (req: Request, _: Response, next: Next) => {
+  const slow = setTimeout(() => { if (!req.complete) req.destroy() }, 10_000).unref()
+  req.once('close', () => clearTimeout(slow))
+  next(req.is('application/json') === false ? new DomainError('VALIDATION_FAILED', { fields: [{ field: '', rule: 'contentType' }] }) : undefined)
+}

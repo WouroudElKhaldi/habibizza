@@ -1,6 +1,7 @@
+import path from 'node:path'
 import { fakesOn, type Env } from './start-check.ts'
 
-export type Settings = { production: boolean; port: number; host: string; databaseUrl: string; dashboardOrigin: string; tableOrigin: string; proxyHops: number; runJobs: boolean; fakes: string[] }
+export type Settings = { production: boolean; port: number; host: string; databaseUrl: string; dashboardOrigin: string; tableOrigin: string; proxyHops: number; runJobs: boolean; publicUrl: string; mediaFolder: string; fakes: string[] }
 
 /** Reads and checks everything once, before the server opens its door. Names every mistake at the same time, never a value. */
 export function readSettings(env: Env): Settings {
@@ -26,7 +27,8 @@ export function readSettings(env: Env): Settings {
   if (jobs !== 'here' && jobs !== 'apart') wrong.push('JOBS must be here or apart')
   const fakes = fakesOn(env)
   if (production && fakes.length) wrong.push(`missing or only pretend, which is not allowed in production: ${fakes.join(', ')}`)
-  const settings = { production, fakes, databaseUrl, port: whole('PORT', 3001, 65_535), host: get('HOST') ?? '127.0.0.1', dashboardOrigin: origin('DASHBOARD_ORIGIN', 'http://localhost:3000'), tableOrigin: origin('TABLE_ORIGIN', 'http://localhost:3002'), proxyHops: whole('PROXY_HOPS', 0, 5), runJobs: jobs === 'here' }
+  const port = whole('PORT', 3001, 65_535)
+  const settings = { production, fakes, databaseUrl, port, host: get('HOST') ?? '127.0.0.1', dashboardOrigin: origin('DASHBOARD_ORIGIN', 'http://localhost:3000'), tableOrigin: origin('TABLE_ORIGIN', 'http://localhost:3002'), proxyHops: whole('PROXY_HOPS', 0, 5), runJobs: jobs === 'here', publicUrl: origin('PUBLIC_API_URL', `http://localhost:${port}`), mediaFolder: text('MEDIA_DIR', path.resolve(import.meta.dirname, '../../../infra/local/media')) }
   if (wrong.length) throw new Error(`Not started:\n- ${wrong.join('\n- ')}`)
   return settings
 }
