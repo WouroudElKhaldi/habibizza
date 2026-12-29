@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { priceOf, quoteLines, type Settings, type World } from '@hbz/fixtures'
+import { priceOf, quoteLines, type Promo, type Settings, type World } from '@hbz/fixtures'
 import { blank, line, productId } from './help'
 
 const w = blank()
@@ -61,5 +61,21 @@ describe('quote', () => {
         expect(q.totalMinor).toBe(q.subtotalMinor - q.discountMinor + q.deliveryFeeMinor + q.serviceChargeMinor + q.taxMinor + q.tipMinor)
         for (const [k, v] of Object.entries(q)) if (typeof v === 'number') expect(Number.isInteger(v) && v >= 0, k).toBe(true)
       }), { numRuns: 300 })
+  })
+})
+
+describe('offers together (BR-07)', () => {
+  const offer = (id: string, o: Partial<Promo>): Promo => ({ id, name: id, type: 'PERCENTAGE', value: 0, minSubtotalMinor: 0, active: true, used: 0, ...o })
+  const off = (promos: Promo[], fulfilment: 'PICKUP' | 'DELIVERY' = 'PICKUP') => { const w = { ...blank(), promos }; return quoteLines(w, [line(w, 'margherita')], { fulfilment, code: 'X' }) }
+  it('the second percentage counts on what is left, in the better order', () => {
+    const q = off([offer('a', { value: 50 }), offer('b', { value: 50, code: 'X' })])
+    expect(q.discountMinor).toBe(q.subtotalMinor - Math.round(q.subtotalMinor / 4))
+    const mixed = off([offer('a', { type: 'FIXED_AMOUNT', value: 200 }), offer('b', { value: 50, code: 'X' })])
+    expect(mixed.discountMinor).toBe(Math.floor(mixed.subtotalMinor / 2 + 0.5) + 200)
+  })
+  it('free delivery wins when it is worth more than the percentage', () => {
+    const promos = [offer('a', { value: 1 }), offer('b', { type: 'FREE_DELIVERY' })]
+    expect(off(promos, 'DELIVERY')).toMatchObject({ deliveryFeeMinor: 0, discountMinor: 0 })
+    expect(off(promos).discountMinor).toBeGreaterThan(0)
   })
 })

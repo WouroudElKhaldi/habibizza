@@ -3,7 +3,7 @@ import { planProblem, starterPlan, type Plan } from './floor'
 import { inDeliveryArea, pointOf } from './places'
 import { allocate, lbpToUsd, splitEqually, toLbp, type Text } from '@hbz/shared'
 import { branchOf, forAllBranches, ownSettings, partOf, putBack, viewOf, worksIn } from './branches'
-import { allergensFor, contentsOf, fromCatalogue, halalFor, ingredient, uid, type Pick, type Product } from './menu'
+import { allergensFor, contentsOf, fromCatalogue, halalFor, ingredient, ownSauce, uid, type Pick, type Product } from './menu'
 import { lineLabels, priceOf, quoteLines, bestPromo } from './pricing'
 import { emptyWorld, people, person, structuredCopy } from './seed'
 import type { Action, Bill, Branch, BranchPart, Cash, Drawer, ErrorCode, Line, Order, OrderLine, OrderStatus, Payment, Result, Session, Share, Stage, Staff, Table, TableState, World } from './types'
@@ -55,7 +55,9 @@ const rank = (s: Stage) => STAGES.indexOf(s)
 const baked = (w: World, l: Line) => !!product(w, l.pick.productId)?.base.crust
 /** Where a dish may go now: one step on, or one step back within 5 minutes. Things without an oven go straight to ready. */
 export function nextStages(w: World, l: OrderLine, now = Date.now()): { on?: Stage; back?: Stage } {
-  const path: Stage[] = baked(w, l) ? STAGES : ['QUEUED', 'READY', 'SERVED']
+  const all: Stage[] = baked(w, l) ? STAGES : ['QUEUED', 'READY', 'SERVED'], o = w.orders.find((x) => x.lines.some((y) => y.id === l.id))
+  // Only a dish at a table is served; the others are collected or delivered.
+  const path = o && o.fulfilment !== 'DINE_IN' ? all.filter((s) => s !== 'SERVED') : all
   const i = path.indexOf(l.stage)
   return { on: path[i + 1], back: i > 0 && now - l.stageAt < 5 * 60_000 ? path[i - 1] : undefined }
 }
@@ -176,8 +178,9 @@ const permissionFor: Partial<Record<Action['type'], string | readonly string[]>>
   'role.save': 'roles.manage', 'role.delete': 'roles.manage', 'staff.save': 'staff.manage', 'staff.shift': 'shifts.own', 'table.save': 'tables.manage', 'table.newQr': 'tables.manage', 'plan.save': 'tables.manage', 'branch.save': 'branches.manage', 'refund.ask': 'refunds.request', 'refund.decide': 'refunds.approve',
 }
 
-function resolve(w: World, l: Line, now: number, guests: Session['guests'] = []): OrderLine {
-  const p = need(product(w, l.pick.productId)), other = product(w, l.pick.other)
+function resolve(w: World, given: Line, now: number, guests: Session['guests'] = []): OrderLine {
+  const p = need(product(w, given.pick.productId)), other = product(w, given.pick.other)
+  const { sauce, ...rest } = given.pick, l: Line = { ...given, pick: sauce && ownSauce(p, given.pick) ? { ...rest, sauce } : rest }
   const missing = lineAvailable(w, l.pick)[0]
   if (missing) stop('ITEM_UNAVAILABLE', { item: missing[0], itemAr: missing[1], lineId: l.id })
   const unit = priceOf(w, l.pick), h = halalFor(p, l.pick, other)
@@ -281,6 +284,8 @@ function tick(w: World, now: number) {
   let changed = false
   for (const o of w.orders) {
     if (o.status === 'PENDING' && !o.auto && o.source === 'APP' && now - o.createdAt > w.settings.autoRejectMin * 60_000) { move(w, o, 'REJECTED', now, 'Habibizza', 'No answer in time'); finishRefund(w, o, now); changed = true; continue }
+    // Fifteen minutes to try the payment again (order-lifecycle.md).
+    if (o.status === 'PAYMENT_FAILED' && now - (o.history.at(-1)?.at ?? o.createdAt) > 15 * 60_000) { move(w, o, 'CANCELLED', now, 'Habibizza', 'Not paid in time'); changed = true; continue }
     if (!o.auto || w.demo.kitchen !== 'AUTO' || (o.scheduledFor && o.scheduledFor > now + 20 * 60_000)) continue
     const wait = o.stageExpectedSec * 1000 * (w.demo.late && slowest(o) === 'OVEN' && o.status === 'PREPARING' ? 3 : 1)
     if (now - o.stageStartedAt < wait) continue
@@ -344,7 +349,7 @@ function apply(w: World, a: Action, now: number): void {
     case 'order.payWith': { const o = order(a.id); if (o.status === 'PAYMENT_FAILED') go(o, 'PENDING'); if (o.payment.status === 'CAPTURED') stop('ALREADY_PAID'); o.payment = { method: a.method, status: a.method.startsWith('WHISH') ? 'PENDING' : 'UNPAID' }; return }
     case 'order.cancel': {
       const o = order(a.id)
-      if (!['PENDING', 'PAYMENT_FAILED', 'CONFIRMED'].includes(o.status) || live(o).some((l) => rank(l.stage) > 0)) stop('ORDER_NOT_CANCELLABLE')
+      if (!['PENDING', 'CONFIRMED'].includes(o.status) || live(o).some((l) => rank(l.stage) > 0)) stop('ORDER_NOT_CANCELLABLE')
       go(o, 'CANCELLED'); finishRefund(w, o, now); return
     }
     case 'order.tip': { const o = order(a.id); o.quote.tipMinor += a.tipMinor; o.quote.totalMinor += a.tipMinor; takePayment(w, now, o.contact.name, { orderId: o.id, label: `Tip · order ${o.number}`, method: 'WHISH', amountMinor: 0, tipMinor: a.tipMinor }); return }
@@ -386,7 +391,7 @@ function apply(w: World, a: Action, now: number): void {
       if (s) s.approved = true
       go(o, 'CONFIRMED'); return
     }
-    case 'order.accept': { const o = order(a.id); if (o.payment.status === 'PENDING' && o.payment.method === 'WHISH') stop('ORDER_STATE_INVALID'); go(o, 'CONFIRMED'); o.auto = false; o.etaMin = a.minutes + (o.fulfilment === 'DELIVERY' ? 12 : 0); o.dueAt = now + a.minutes * 60_000; return }
+    case 'order.accept': { const o = order(a.id); if (o.payment.status === 'PENDING' && o.payment.method.startsWith('WHISH')) stop('ORDER_STATE_INVALID'); go(o, 'CONFIRMED'); o.auto = false; o.etaMin = a.minutes + (o.fulfilment === 'DELIVERY' ? 12 : 0); o.dueAt = now + a.minutes * 60_000; return }
     case 'order.reject': { const o = order(a.id); go(o, 'REJECTED', a.reason); audit('Order rejected', `Order ${o.number}: ${a.reason}`); finishRefund(w, o, now); return }
     case 'order.stop': { const o = order(a.id); go(o, 'CANCELLED', a.reason); audit('Order cancelled', `Order ${o.number}: ${a.reason}`); finishRefund(w, o, now); return }
     case 'order.handover': { const o = order(a.id); if (o.fulfilment === 'PICKUP' && o.payment.status !== 'CAPTURED') stop('BILL_NOT_SETTLED'); go(o, 'DELIVERED'); return }

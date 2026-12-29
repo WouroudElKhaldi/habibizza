@@ -59,7 +59,7 @@ export function Builder({ product, line, onSwitch, onClose, onDone }: { product:
 
       {off.length > 0 && <Block title={t('Take off', 'بدون')} hint={t('Tap what you do not want.', 'اضغط على ما لا تريده.')}><div className="wrap">{off.map((k) => <Pill key={k} on={pick.removed.includes(k)} onClick={() => flipRemoved(k)}>{pick.removed.includes(k) ? <Icon name="close" size="sm" /> : <IngredientArt id={k} />}{t('No ', 'بدون ')}{t(ingredient(k).name, ingredient(k).nameAr)}</Pill>)}</div></Block>}
 
-      {product.groups.filter((g) => !(other && g.key === 'sauce')).map((g) => <GroupBlock key={g.id} g={g} product={product} pick={pick} patch={patch} />)}
+      {product.groups.filter((g) => !((other || product.base.split) && g.key === 'sauce')).map((g) => <GroupBlock key={g.id} g={g} product={product} pick={pick} patch={patch} />)}
       <Block title={t('Note for the kitchen', 'ملاحظة للمطبخ')}><TextField label={t('Anything we should know?', 'هل من شيء يجب أن نعرفه؟')} value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} /></Block>
       {!line && related.length > 0 && <Block title={t('Similar', 'أطباق مشابهة')}><div className="partners">{related.map((p) => <button type="button" key={p.id} onClick={() => onSwitch(p)}><PizzaArt scene={sceneOf(p)} /><span>{tx(p.name)}</span><HalalMark halal={halalFor(p)} lang={lang} /></button>)}</div></Block>}
     </Sheet>

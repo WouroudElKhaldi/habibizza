@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { billOf, can, drawerExpected, nextStages, permissionList, permissionsOf, quoteLines, type Action, type Order, type World } from '@hbz/fixtures'
+import { act, billOf, can, drawerExpected, nextStages, permissionList, permissionsOf, quoteLines, type Action, type Order, type World } from '@hbz/fixtures'
 import { toLbp } from '@hbz/shared'
-import { blank, evening, line, must, NOW, refusal, roleOf, run, staffWith } from './help'
+import { blank, evening, line, must, NOW, productId, refusal, roleOf, run, staffWith } from './help'
 
 type Place = Extract<Action, { type: 'order.place' }>
 const home = { id: 'a', label: 'Home', line1: 'Street 1', area: 'Hamra', city: 'Beirut', inZone: true }
@@ -92,6 +92,30 @@ describe('paying an order', () => {
   it('cash is not taken for an order that was cancelled', () => {
     const w = blank(), by = owner(w), x = run(w, place(w), { type: 'drawer.open', by, float: { USD: 0, LBP: 0 } }, { type: 'order.cancel', id: 'o1' })
     expect(refusal(x, { type: 'cash.take', by, orderId: 'o1', tendered: { USD: 5000, LBP: 0 }, changeIn: 'USD' })).toBe('ORDER_STATE_INVALID')
+  })
+})
+
+describe('found by the rules of the server', () => {
+  it('an order waiting for our own QR code is not accepted before someone saw the money', () => {
+    const w = blank(), by = owner(w), x = run(w, place(w, { method: 'WHISH_QR' })), yes = { type: 'order.accept', by, id: 'o1', minutes: 20 } as const
+    expect(refusal(x, yes)).toBe('ORDER_STATE_INVALID')
+    expect(refusal(run(x, { type: 'qr.confirm', by, orderId: 'o1' }), yes)).toBe('ACCEPTED')
+  })
+  it('BR-32 a failed payment is tried again or ends by itself after 15 minutes', () => {
+    const w = blank(), x = run(w, place(w, { method: 'WHISH' }), { type: 'order.pay', id: 'o1', result: 'FAILED' })
+    expect(refusal(x, { type: 'order.cancel', id: 'o1' })).toBe('ORDER_NOT_CANCELLABLE')
+    const at = (min: number) => order(act(x, { type: 'demo.tick' }, NOW + min * 60_000).world).status
+    expect([at(14), at(16)]).toEqual(['PAYMENT_FAILED', 'CANCELLED'])
+  })
+  it('only a dish at a table is served', () => {
+    const w = blank(), by = owner(w), x = run(w, place(w, { lines: [line(w, 'ayran')] }), { type: 'order.accept', by, id: 'o1', minutes: 20 }), l = must(order(x).lines[0])
+    const ready = run(x, { type: 'line.stage', by, orderId: 'o1', lineId: l.id, stage: 'READY' })
+    expect(nextStages(ready, must(order(ready).lines[0]), NOW).on).toBeUndefined()
+    expect(refusal(ready, { type: 'line.stage', by, orderId: 'o1', lineId: l.id, stage: 'SERVED' })).toBe('ORDER_STATE_INVALID')
+  })
+  it('a sauce chosen before the second half is not written on the order', () => {
+    const w = blank(), l = line(w, 'margherita', { other: productId(w, 'diavola') }), x = run(w, place(w, { lines: [{ ...l, pick: { ...l.pick, sauce: 'garlic-olive-oil' } }] }))
+    expect(must(order(x).lines[0]).pick.sauce).toBeUndefined()
   })
 })
 

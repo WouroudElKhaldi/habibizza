@@ -31,10 +31,10 @@ export const lbpToUsd = (lbp: number, rate: number) => Math.floor((lbp * 100) / 
 export function allocate(total: number, weights: number[]): number[] {
   const sum = weights.reduce((a, b) => a + b, 0)
   if (sum <= 0) return weights.map((_, i) => (i === 0 ? total : 0))
-  const exact = weights.map((w) => (total * w) / sum)
-  const parts = exact.map(Math.floor)
+  // Whole numbers all the way: with fractions an exact tie could give the extra cent to the wrong person.
+  const parts = weights.map((w) => (total * w - ((total * w) % sum)) / sum)
   let left = total - parts.reduce((a, b) => a + b, 0)
-  const order = exact.map((e, i) => ({ i, rest: e - Math.floor(e) })).sort((a, b) => b.rest - a.rest || a.i - b.i)
+  const order = weights.map((w, i) => ({ i, rest: (total * w) % sum })).sort((a, b) => b.rest - a.rest || a.i - b.i)
   for (const o of order) { if (left <= 0) break; parts[o.i] = (parts[o.i] ?? 0) + 1; left-- }
   return parts
 }

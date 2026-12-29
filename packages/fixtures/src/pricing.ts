@@ -1,6 +1,6 @@
 // DEMO calculator, only for show (design-first rule 5). The server gets its own, tested engine in Phase 11.
 import type { Text } from '@hbz/shared'
-import { ingredient, optionCatalog, type GroupKey, type Pick, type Product } from './menu'
+import { ingredient, optionCatalog, ownSauce, type GroupKey, type Pick, type Product } from './menu'
 import type { Fulfilment, Line, Promo, Quote, World } from './types'
 
 const find = (w: World, id?: string) => w.products.find((p) => p.id === id)
@@ -15,7 +15,7 @@ export function priceOf(w: World, pick: Pick): number {
   const other = find(w, pick.other)
   let sum = other ? Math.max(size(p), size(other)) : size(p)
   if (pick.crust && pick.crust !== p.base.crust) sum += optionPrice('crust', pick.crust)
-  if (pick.sauce && !other && pick.sauce !== p.base.sauce) sum += optionPrice('sauce', pick.sauce)
+  if (pick.sauce && ownSauce(p, pick) && pick.sauce !== p.base.sauce) sum += optionPrice('sauce', pick.sauce)
   for (const c of pick.choices) {
     const full = choicePrice(c.key) * (c.intensity === 'EXTRA' ? 2 : 1)
     sum += c.portion === 'WHOLE' ? full : Math.ceil(full / 2)
@@ -32,7 +32,7 @@ export function lineLabels(w: World, pick: Pick): Text[] {
   if (other) out.push([`Half ${p.name[0]}, half ${other.name[0]}`, `نصف ${p.name[1]} ونصف ${other.name[1]}`])
   const name = (k: string): Text => { const i = ingredient(k); return [i.name, i.nameAr] }
   if (pick.crust && pick.crust !== p.base.crust) out.push(name(pick.crust))
-  if (pick.sauce && !other && pick.sauce !== p.base.sauce) out.push(name(pick.sauce))
+  if (pick.sauce && ownSauce(p, pick) && pick.sauce !== p.base.sauce) out.push(name(pick.sauce))
   for (const c of pick.choices) {
     const n = name(c.key)
     const amount: Text = c.intensity === 'EXTRA' ? [' ×2', ' ×2'] : c.intensity === 'LIGHT' ? [' (light)', ' (خفيف)'] : ['', '']
@@ -44,19 +44,22 @@ export function lineLabels(w: World, pick: Pick): Text[] {
 
 const promoValue = (p: Promo, subtotal: number) => (p.type === 'PERCENTAGE' ? Math.floor((subtotal * p.value) / 100 + 0.5) : p.type === 'FIXED_AMOUNT' ? p.value : 0)
 const usable = (p: Promo, subtotal: number) => p.active && subtotal >= p.minSubtotalMinor && (p.limit === undefined || p.used < p.limit)
-/** One code plus the best automatic offer (BR-07). */
-export function bestPromo(w: World, subtotal: number, code?: string) {
+/** What the dishes cost after these offers, one after the other: a percentage counts on what is left. */
+const after = (list: Promo[], subtotal: number) => list.reduce((left, p) => left - Math.min(left, promoValue(p, left)), subtotal)
+/** One code plus one automatic offer, in the order that is best for the guest (BR-07). `fee`: what free delivery is worth here. */
+export function bestPromo(w: World, subtotal: number, code?: string, fee = 0) {
   const byCode = code ? w.promos.find((p) => p.code?.toLowerCase() === code.trim().toLowerCase()) : undefined
-  const auto = w.promos.filter((p) => !p.code && usable(p, subtotal)).sort((a, b) => promoValue(b, subtotal) - promoValue(a, subtotal))[0]
-  const list = [byCode && usable(byCode, subtotal) ? byCode : undefined, auto].filter((p): p is Promo => !!p)
+  const mine = byCode && usable(byCode, subtotal) ? [byCode] : [], auto = w.promos.filter((p) => !p.code && usable(p, subtotal))
+  const cost = (l: Promo[]) => after(l, subtotal) + (l.some((p) => p.type === 'FREE_DELIVERY') ? 0 : fee)
+  const list = [mine, ...auto.flatMap((a) => (mine.length ? [[...mine, a], [a, ...mine]] : [[a]]))].reduce((best, l) => (cost(l) < cost(best) ? l : best))
   return { list, codeOk: !code || (!!byCode && usable(byCode, subtotal)), needMinor: byCode && subtotal < byCode.minSubtotalMinor ? byCode.minSubtotalMinor - subtotal : 0 }
 }
 
 export function quoteLines(w: World, lines: Line[], o: { fulfilment: Fulfilment; tipMinor?: number; code?: string }): Quote {
   const s = w.settings
   const subtotal = lines.reduce((sum, l) => sum + priceOf(w, l.pick) * l.qty, 0)
-  const promos = bestPromo(w, subtotal, o.fulfilment === 'DINE_IN' ? undefined : o.code).list
-  const discount = Math.min(subtotal, promos.reduce((sum, p) => sum + promoValue(p, subtotal), 0))
+  const promos = bestPromo(w, subtotal, o.fulfilment === 'DINE_IN' ? undefined : o.code, o.fulfilment === 'DELIVERY' && lines.length ? s.deliveryFeeMinor : 0).list
+  const discount = subtotal - after(promos, subtotal)
   const delivery = o.fulfilment === 'DELIVERY' && lines.length && !promos.some((p) => p.type === 'FREE_DELIVERY') ? s.deliveryFeeMinor : 0
   const service = o.fulfilment === 'DINE_IN' ? Math.round(((subtotal - discount) * s.servicePercent) / 100) : 0
   const base = subtotal - discount + delivery + service

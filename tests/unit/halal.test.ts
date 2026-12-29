@@ -24,6 +24,11 @@ describe('halal marks', () => {
     expect(halalFor(p, line(w, 'margherita').pick)).toEqual({ status: 'HALAL' })
   })
   it('half and half: the other half counts too', () => expect(halalFor(by('margherita'), line(w, 'margherita', { other: productId(w, 'diavola') }).pick, by('diavola')).status).toBe('NOT_HALAL'))
+  it('what a scholar has to look at gets no halal mark, and no invented reason', () => {
+    const h = halalOf([ingredient('marshmallow').tags])
+    expect(h).toEqual({ status: 'NOT_HALAL', because: [] })
+    expect([halalLabel(h)[0], halalShort(h)[0]]).toEqual(['Not confirmed as halal', 'Halal not confirmed'])
+  })
   it('pork and alcohol together are both named', () => {
     const h = halalFor(by('vodka-pie'), line(w, 'vodka-pie', { choices: [{ key: 'pork-bacon', portion: 'WHOLE', intensity: 'NORMAL' }] }).pick)
     expect(halalLabel(h)).toEqual(['Not halal · pork and alcohol', 'غير حلال · لحم خنزير وكحول'])
@@ -36,7 +41,7 @@ describe('halal marks', () => {
       const tags = contentsOf(p, pick, other).flatMap((k) => ingredient(k).tags), h = halalFor(p, pick, other)
       expect(add.every((k) => contentsOf(p, pick, other).includes(k))).toBe(true)
       expect(h).toEqual(halalOf([tags]))
-      expect(h.status === 'NOT_HALAL').toBe(tags.includes('contains-pork') || tags.includes('contains-alcohol'))
+      expect(h.status === 'NOT_HALAL').toBe(['contains-pork', 'contains-alcohol', 'religious-review'].some((x) => tags.includes(x)))
     }), { numRuns: 500 })
   })
   it('every pizza that can be imported from the catalogue keeps its mark', () => {

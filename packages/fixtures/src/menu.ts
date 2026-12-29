@@ -151,6 +151,8 @@ export type Pick = { productId: string; size: Variant['code']; crust?: string; s
 export function baseKeys(p: Product) {
   return p.base.split ? [...new Set([...p.base.split.left, ...p.base.split.right])] : [p.base.sauce, ...p.base.cheese, ...p.base.toppings].filter(Boolean)
 }
+/** Two halves keep their own sauces, so another one can only be chosen for a pizza that is the same all over. */
+export const ownSauce = (p: Product, pick?: Pick) => !pick?.other && !p.base.split
 /** Things a guest may take off. */
 export const removable = (p: Product) => baseKeys(p).filter((k) => k !== p.base.sauce || p.base.split)
 
@@ -167,7 +169,7 @@ export function sceneOf(p: Product, pick?: Pick, other?: Product): PizzaScene {
   const picked = pick?.choices ?? []
   const add = (kind: 'cheese' | 'rest') => picked.filter((c) => (ingredient(c.key).kind === 'cheese') === (kind === 'cheese')).map((c) => ({ key: c.key, side: c.portion, amount: c.intensity }))
   return {
-    ...start, crust: pick?.crust ?? start.crust, sauce: pick?.sauce && !other ? [{ key: pick.sauce, side: 'WHOLE' }] : start.sauce,
+    ...start, crust: pick?.crust ?? start.crust, sauce: pick?.sauce && !other && ownSauce(p, pick) ? [{ key: pick.sauce, side: 'WHOLE' }] : start.sauce,
     cheese: [...start.cheese, ...add('cheese')], toppings: [...start.toppings, ...add('rest')],
   }
 }
@@ -175,7 +177,7 @@ export function sceneOf(p: Product, pick?: Pick, other?: Product): PizzaScene {
 export function contentsOf(p: Product, pick?: Pick, other?: Product): string[] {
   if (!p.base.crust) return []
   const off = new Set(pick?.removed ?? [])
-  const sauceOut = pick?.sauce && !other ? p.base.sauce : ''
+  const sauceOut = pick?.sauce && !other && ownSauce(p, pick) ? p.base.sauce : ''
   return [...new Set([pick?.crust ?? p.base.crust, ...(sauceOut ? [pick?.sauce ?? ''] : []), ...[...baseKeys(p), ...(other ? baseKeys(other) : [])].filter((k) => k !== sauceOut && !off.has(k)), ...(pick?.choices.map((c) => c.key) ?? [])])].filter(Boolean)
 }
 export function halalFor(p: Product, pick?: Pick, other?: Product): Halal {
