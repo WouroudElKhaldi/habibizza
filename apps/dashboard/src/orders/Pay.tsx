@@ -4,11 +4,13 @@ import { paper } from '@/lib/theme-page'
 import { useEffect, useState } from 'react'
 import { billOf, branchName, drawerExpected, formatMoney, lbpToUsd, newId, toLbp, type Cash, type Drawer, type Order, type Payment, type Session, type World } from '@/lib/api'
 import { dayClock, toMinor } from '@/lib/format'
-import { getStore, useAct, useLang, useMe, useMoney, useNow, usePick, useT, useWorld } from '@/lib/store'
+import { getStore, useAct, useCan, useLang, useMe, useMoney, useNow, usePick, useT, useWorld } from '@/lib/store'
 import { Button, cx, Dialog, Field, Icon, Money, Segmented } from '@/ui'
 import { lineTitle, live, methodName } from './order'
 
 export type Due = { title: string; minor: number; orderId?: string; sessionId?: string; shareId?: string }
+/** What should be in a drawer. Whoever counts it does not see that before (threat model, T-33); it is for those who may read the list of changes, where it is written too. */
+export const useSeesExpected = () => useCan()('audit.read')
 export const useMyDrawer = () => { const w = useWorld(), me = useMe(); return w.drawers.find((d) => d.staffId === me?.id && !d.closedAt) }
 
 /** Same rule as the shared reducer, shown before anything is taken: dollars as whole notes, the rest in pounds. */
@@ -120,21 +122,21 @@ export function DrawerOpen() {
   )
 }
 export function DrawerDialog({ drawer, onClose }: { drawer?: Drawer; onClose: () => void }) {
-  const t = useT(), act = useAct(), [lang] = useLang()
+  const t = useT(), act = useAct(), [lang] = useLang(), sees = useSeesExpected(), [closed, setClosed] = useState<{ has: Cash; counted: Cash } | null>(null)
   const [tab, setTab] = useState<'now' | 'move' | 'close'>('now'), [kind, setKind] = useState<'IN' | 'OUT'>('OUT'), [v, setV] = useState({ usd: '', lbp: '' }), [note, setNote] = useState('')
+  if (closed) return <Dialog title={t('Drawer closed', 'أُغلق الدرج')} onClose={onClose} footer={<Button tone="dark" onClick={onClose}>{t('Done', 'تم')}</Button>}><div className="stack-s"><div className="row between"><span>{t('Counted', 'المعدود')}</span><span className="label"><Cashes cash={closed.counted} /></span></div><div className="row between"><span>{t('Expected', 'المتوقع')}</span><span className="label"><Cashes cash={closed.has} /></span></div><Difference has={closed.has} counted={closed.counted} /></div></Dialog>
   if (!drawer) return <Dialog title={t('Drawer', 'درج النقود')} onClose={onClose}><DrawerOpen /></Dialog>
   const has = drawerExpected(drawer), cash = cashOf(v), counted = v.usd !== '' && v.lbp !== '' && cash
   const go = (x: typeof tab) => { setTab(x); setV({ usd: '', lbp: '' }); setNote('') }
   return (
     <Dialog title={t('Drawer', 'درج النقود')} sub={t(`Open since ${dayClock(drawer.openedAt, lang)}`, `مفتوح منذ ${dayClock(drawer.openedAt, lang)}`)} onClose={onClose}>
       <Segmented label={t('Drawer', 'درج النقود')} value={tab} onChange={go} options={[{ value: 'now', label: t('Now', 'الآن') }, { value: 'move', label: t('Cash in or out', 'إدخال أو إخراج') }, { value: 'close', label: t('Close', 'إغلاق') }]} />
-      {tab === 'now' && <><div className="change"><span className="label">{t('Should be inside', 'يجب أن يحتوي')}</span><ChangeAmount cash={has} /></div>
-        <ul>{[...drawer.moves].reverse().slice(0, 30).map((m, i) => <li key={i} className="dish-row"><div className="grow"><p className="label">{m.note}</p><p className="small muted">{dayClock(m.at, lang)}</p></div><span dir="ltr" className={cx('num', m.kind === 'OUT' && 'danger')}>{m.kind === 'OUT' ? '−' : ''}<Cashes cash={m.cash} /></span></li>)}</ul></>}
+      {tab === 'now' && <>{sees ? <div className="change"><span className="label">{t('Should be inside', 'يجب أن يحتوي')}</span><ChangeAmount cash={has} /></div> : <div className="row between"><span>{t('Started with', 'بدأ بـ')}</span><span className="label"><Cashes cash={drawer.float} /></span></div>}
+        <ul>{drawer.moves.filter((m) => sees || m.kind !== 'SALE').reverse().slice(0, 30).map((m, i) => <li key={i} className="dish-row"><div className="grow"><p className="label">{m.note}</p><p className="small muted">{dayClock(m.at, lang)}</p></div><span dir="ltr" className={cx('num', m.kind === 'OUT' && 'danger')}>{m.kind === 'OUT' ? '−' : ''}<Cashes cash={m.cash} /></span></li>)}</ul></>}
       {tab === 'move' && <div className="stack-s"><Segmented label={t('Direction', 'الاتجاه')} value={kind} onChange={setKind} options={[{ value: 'OUT', label: t('Take out', 'إخراج') }, { value: 'IN', label: t('Put in', 'إدخال') }]} /><CashFields value={v} onChange={setV} labels={[t('Dollars', 'دولار'), t('Pounds', 'ليرة')]} /><Field label={t('What for', 'السبب')} value={note} onChange={(e) => setNote(e.target.value)} />
         <Button tone="dark" disabled={!cash || cash.USD + cash.LBP === 0 || note.trim().length < 3} onClick={() => { if (cash && act({ type: 'drawer.move', kind, cash, note: note.trim() }, ['Written down.', 'تم التسجيل.'])) go('now') }}>{kind === 'OUT' ? t('Take this out', 'إخراج المبلغ') : t('Put this in', 'إدخال المبلغ')}</Button></div>}
-      {tab === 'close' && <div className="stack-s"><p>{t('Count everything in the drawer, then type both amounts. You see the difference before you close.', 'عدّ كل ما في الدرج ثم أدخل المبلغين. سترى الفرق قبل الإغلاق.')}</p><CashFields value={v} onChange={setV} labels={[t('Dollars counted', 'الدولار المعدود'), t('Pounds counted', 'الليرة المعدودة')]} />
-        {counted && <Difference has={has} counted={counted} />}
-        <Button tone="danger" disabled={!counted} onClick={() => { if (counted && act({ type: 'drawer.close', counted }, ['Drawer closed.', 'أُغلق الدرج.'])) onClose() }}>{t('Close my drawer', 'أغلق درجي')}</Button></div>}
+      {tab === 'close' && <div className="stack-s"><p>{t('Count everything in the drawer, then type both amounts. You see afterwards whether it matches.', 'عدّ كل ما في الدرج ثم أدخل المبلغين. سترى بعدها إن كان المبلغ مطابقًا.')}</p><CashFields value={v} onChange={setV} labels={[t('Dollars counted', 'الدولار المعدود'), t('Pounds counted', 'الليرة المعدودة')]} />
+        <Button tone="danger" disabled={!counted} onClick={() => { if (counted && act({ type: 'drawer.close', counted }, ['Drawer closed.', 'أُغلق الدرج.'])) setClosed({ has, counted }) }}>{t('Close my drawer', 'أغلق درجي')}</Button></div>}
     </Dialog>
   )
 }

@@ -25,7 +25,7 @@ export const errorText: Record<ErrorCode, Text> = {
   SHARE_LOCKED: ['Someone is paying part of this bill right now. Wait a moment.', 'هناك من يدفع جزءًا من الفاتورة الآن. انتظر قليلًا.'],
   BILL_NOT_SETTLED: ['This table still has something to pay.', 'ما زال على هذه الطاولة مبلغ غير مدفوع.'],
   SHIFT_ALREADY_OPEN: ['Your drawer is already open.', 'درجك مفتوح بالفعل.'],
-  NO_OPEN_SHIFT: ['Open your drawer before taking cash.', 'افتح درج النقود قبل استلام النقد.'],
+  NO_OPEN_SHIFT: ['Open your drawer first, then try again.', 'افتح درج النقود أولًا، ثم حاول مجددًا.'],
   AMOUNT_TOO_LOW: ['That is not enough cash.', 'المبلغ غير كافٍ.'],
   ALREADY_PAID: ['This is already paid.', 'هذا مدفوع بالفعل.'],
   HANDOVER_CODE_INVALID: ['Wrong code. Ask the customer for the 4 digits again.', 'رمز خاطئ. اطلب الأرقام الأربعة من الزبون مجددًا.'],

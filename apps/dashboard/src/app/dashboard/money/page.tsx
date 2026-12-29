@@ -6,7 +6,7 @@ import { useAct, useCan, useLang, useMe, useMoney, useNow, usePick, useT, useWor
 import { DayBars, Page, Ranked, Stat } from '@/office/parts'
 import { report, type Range } from '@/office/report'
 import { methodName } from '@/orders/order'
-import { Cashes, Difference } from '@/orders/Pay'
+import { Cashes, Difference, useSeesExpected } from '@/orders/Pay'
 import { Button, Card, Chip, Dialog, Empty, Field, Icon, Money, Search, Segmented } from '@/ui'
 
 type Tab = 'payments' | 'refunds' | 'drawers' | 'reports'
@@ -61,11 +61,11 @@ function Refunds() {
   )
 }
 function Drawers() {
-  const t = useT(), w = useWorld(), [lang] = useLang()
+  const t = useT(), w = useWorld(), [lang] = useLang(), sees = useSeesExpected()
   if (!w.drawers.length) return <Empty icon="till" title={t('No drawer has been opened yet.', 'لم يُفتح أي درج بعد.')} />
   return <div className="cards">{w.drawers.map((d) => <Card key={d.id} title={w.staff.find((s) => s.id === d.staffId)?.name} end={d.closedAt ? <Chip>{t('Closed', 'مغلق')}</Chip> : <Chip tone="good">{t('Open', 'مفتوح')}</Chip>}>
     <p className="small muted">{dayClock(d.openedAt, lang)}{d.closedAt ? ` – ${dayClock(d.closedAt, lang)}` : ''}</p>
-    <div className="row between"><span>{t('Started with', 'بدأ بـ')}</span><span><Cashes cash={d.float} /></span></div><div className="row between label"><span>{d.closedAt ? t('Expected', 'المتوقع') : t('Should be inside', 'يجب أن يحتوي')}</span><span><Cashes cash={drawerExpected(d)} /></span></div>
+    <div className="row between"><span>{t('Started with', 'بدأ بـ')}</span><span><Cashes cash={d.float} /></span></div>{(sees || d.closedAt) && <div className="row between label"><span>{d.closedAt ? t('Expected', 'المتوقع') : t('Should be inside', 'يجب أن يحتوي')}</span><span><Cashes cash={drawerExpected(d)} /></span></div>}
     {d.counted && <><div className="row between"><span>{t('Counted', 'المعدود')}</span><span><Cashes cash={d.counted} /></span></div><Difference has={drawerExpected(d)} counted={d.counted} /></>}
   </Card>)}</div>
 }

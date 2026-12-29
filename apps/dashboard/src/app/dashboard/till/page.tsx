@@ -7,7 +7,7 @@ import { clock } from '@/lib/format'
 import { getStore, useAct, useLang, usePick, useT, useWorld } from '@/lib/store'
 import { live, methodName } from '@/orders/order'
 import { DishRow } from '@/orders/Line'
-import { ChangeAmount, DrawerDialog, PayDialog, useMyDrawer, type Due } from '@/orders/Pay'
+import { ChangeAmount, DrawerDialog, PayDialog, useMyDrawer, useSeesExpected, type Due } from '@/orders/Pay'
 import { addLine, Draft, ProductGrid } from '@/orders/PickSheet'
 import { Bills } from '@/orders/TableOrders'
 import { TableSheet } from '@/orders/TableSheet'
@@ -18,14 +18,14 @@ type Tab = 'counter' | 'tables' | 'pickup' | 'delivery'
 const running = (o: Order) => !['DELIVERED', 'CANCELLED', 'REJECTED', 'REFUNDED', 'PAYMENT_FAILED'].includes(o.status)
 
 export default function Till() {
-  const t = useT(), w = useWorld(), drawer = useMyDrawer()
+  const t = useT(), w = useWorld(), drawer = useMyDrawer(), sees = useSeesExpected()
   const [tab, setTab] = useState<Tab>('counter'), [cash, setCash] = useState(false), [due, setDue] = useState<Due | null>(null), [table, setTable] = useState<{ id: string; pay: boolean } | null>(null)
   const pickup = w.orders.filter((o) => o.fulfilment === 'PICKUP' && running(o)), delivery = w.orders.filter((o) => o.fulfilment === 'DELIVERY' && running(o)), open = w.tables.filter((x) => x.sessionId)
   return (
     <div className="till">
       <div className="till-bar">
         <Segmented<Tab> label={t('Kind of order', 'نوع الطلب')} value={tab} onChange={setTab} options={[{ value: 'counter', label: t('Counter', 'الكاونتر') }, { value: 'tables', label: t('Tables', 'الطاولات'), count: open.length }, { value: 'pickup', label: t('Pickup', 'استلام'), count: pickup.length }, { value: 'delivery', label: t('Delivery', 'توصيل'), count: delivery.length }]} />
-        <button type="button" className="drawer-btn" onClick={() => setCash(true)}><Icon name="till" size="lg" /><span><small>{drawer ? t('In my drawer', 'في درجي') : t('Drawer closed', 'الدرج مغلق')}</small>{drawer ? <ChangeAmount cash={drawerExpected(drawer)} /> : <b>{t('Open it', 'افتحه')}</b>}</span></button>
+        <button type="button" className="drawer-btn" onClick={() => setCash(true)}><Icon name="till" size="lg" /><span><small>{!drawer ? t('Drawer closed', 'الدرج مغلق') : sees ? t('In my drawer', 'في درجي') : t('Drawer open', 'الدرج مفتوح')}</small>{!drawer ? <b>{t('Open it', 'افتحه')}</b> : sees ? <ChangeAmount cash={drawerExpected(drawer)} /> : <b>{t('Count or move cash', 'عدّ النقد أو انقله')}</b>}</span></button>
       </div>
       {tab === 'counter' && <Counter onPay={setDue} />}
       {tab === 'tables' && <Bills onOpen={(id, pay) => setTable({ id, pay })} />}
