@@ -35,12 +35,12 @@ B builds
 | Phase | Session | Files |
 |---|---|---|
 | 7 Database | C, now | `apps/api/prisma`, `apps/api/test/db`, `docs/07-database` |
-| 8 Foundations | D, now | `apps/api/src`, `.env.example`; task in `backend-phase-8.md` |
-| 7, second round | C, now | `docs/team/backend-second-round.md` |
-| Contract, `openapi.yaml` | A, now | `docs/06-api-specification/openapi.yaml`, `packages/contracts` |
-| Pure rules of 10 to 13 | C, after its second round | `*.rules.ts`, `apps/api/test/rules`; task in `backend-rules.md` |
-| 9 Sign-in and permissions | D, after 8 | modules auth, users, access. Codes by email (free), no SMS. The open staff list goes away only in phase 14 (ADR-026) |
-| 10 Menu, 11 Basket | C, after 8 and the rules | modules catalog, customization, inventory, looks, branches, pricing, cart, promotions, addresses |
+| 8 Foundations | D, done | `apps/api/src`, `.env.example`; task in `backend-phase-8.md` |
+| 7, second round | C, done | `docs/team/backend-second-round.md` |
+| Contract, `openapi.yaml` | A | `docs/06-api-specification/openapi.yaml`, `packages/contracts` |
+| Pure rules of 10 to 13 | C, done | `*.rules.ts`, `apps/api/test/rules`; task in `backend-rules.md` |
+| 9 Sign-in and permissions | D, now | modules auth, users, access. Codes by email (free), no SMS. The open staff list goes away only in phase 14 (ADR-026) |
+| 10 Menu, 11 Basket | C, now; first what guests read without signing in | modules catalog, customization, inventory, looks, branches, pricing, cart, promotions, addresses |
 | 12 Payments, 13 Orders and tables | D, after 9 and 11 | Whish only simulated, own QR code confirmed by hand |
 | 14 Connect the screens | A dashboard and website, B phone and table page | one screen at a time, starting with the menu when 10 is done |
 
@@ -56,3 +56,7 @@ B builds
 | 29 Dec | A | Branches in the dashboard and on the website; a restaurant saved before branches keeps its floor plan, tables and orders (checked in a browser) |
 | 29 Dec | B | Branches on the phone and the table page; "In the restaurant" from the app to a table, ordering and three ways to pay. 14 of 14 browser tests over everything. Scanner: tested with camera films in Chrome, never on a real phone |
 | 29 Dec | C | Phase 7, first round: schema, migrations, database users, seeds. 41 of 41 database tests on Windows. Left out: branch extras, floor plan, ordering at a table, `contract-changes.md` |
+| 29 Dec | B | Seven faults at the table and in the app, each payment way in Arabic with large text. 24 of 24 browser tests |
+| 29 Dec | C | Second database round, five rules files. 398 server and database tests with D, on Windows |
+| 29 Dec | D | Phase 8 complete with picture upload. 68 tests on real PostgreSQL; on Linux by GitHub |
+| 29 Dec | A | Contract for branches, plan, own QR code and staff sign-in; typed client; blind count and cash refunds at the till; faster website pizza |
