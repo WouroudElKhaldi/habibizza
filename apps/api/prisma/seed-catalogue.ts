@@ -33,5 +33,5 @@ export async function seedCatalogue(db: Db) {
       if (!ingredientId) throw new Error(`${p.name} names an unknown ingredient: ${key}`)
       return { productId: seedId(`product:${p.slug}`), ingredientId, isRemovable: key !== p.sauce && key !== CRUST }
     })) })
-  })
+  }, { timeout: 60_000 })
 }

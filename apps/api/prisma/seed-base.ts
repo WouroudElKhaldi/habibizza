@@ -50,5 +50,5 @@ export async function seedBase(db: Db) {
       const { brand, tomato, ember, bg, surface } = tokens.color
       await tx.theme.create({ data: { id: seedId('theme:built-in'), name: 'Habibizza', status: 'PUBLISHED', publishedAt: new Date(), tokens: { brand, tomato, ember, bg, surface, corners: 'round' } } })
     }
-  })
+  }, { timeout: 60_000 })
 }
