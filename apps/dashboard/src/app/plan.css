@@ -1,0 +1,24 @@
+.plan-table.floor-FREE { background: var(--surface-raised); border-style: solid; color: var(--text); }
+.plan-legend { display: flex; flex-wrap: wrap; gap: var(--x2) var(--x5); font: var(--t-caption); } .plan-legend li { display: flex; align-items: center; gap: var(--x2); } .plan-legend i { width: var(--x4); height: var(--x4); border-radius: var(--x1); border: thin solid var(--border); }
+
+.take-order { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--x3); } @media (max-width: 47.99rem) { .take-order > * { flex: 1 1 100%; } .take-order .segmented label { flex: 1; } }
+.savebar .btn { flex: none; }
+
+/* the editor */
+.pe { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--size-hero-m) * 1.3); gap: var(--x4); align-items: start; } .pe-main { display: grid; gap: var(--x3); min-width: 0; }
+.pe-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--x2); } .pe-bar .plan-zoom { margin-inline-start: auto; }
+.pe-steps { display: flex; } .redo .icon { scale: -1 1; } [dir=rtl] .redo .icon { scale: 1 1; }
+.pe-kinds { display: flex; flex-wrap: wrap; gap: var(--x2); min-height: var(--size-touch); } .pe-kinds .pill { cursor: grab; } .pe-kinds .plan-icon { color: var(--brand-ink); }
+.pe-view { max-height: 72dvh; min-height: calc(var(--size-hero-m) * 1.2); padding: var(--x6); background: var(--peach); } .pe-view .plan-sheet { overflow: visible; box-shadow: var(--lift); }
+.pe-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, var(--border) thin, transparent thin), linear-gradient(to bottom, var(--border) thin, transparent thin); opacity: .7; }
+.pe .plan-spot { cursor: grab; touch-action: none; } .pe .plan-spot:focus-visible { outline-color: var(--info); } .pe .is-picked { z-index: 3; } .pe .is-picked > .plan-body { outline: medium solid var(--tomato); outline-offset: thin; } .pe .plan-CLOSED { background: none; }
+.pe .is-hidden-room > .plan-body { background-image: repeating-linear-gradient(135deg, transparent 0 var(--x2), color-mix(in srgb, currentColor 12%, transparent) var(--x2) var(--x3)); }
+.pe-lasso { position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 4; pointer-events: none; border: thin dashed var(--tomato); background: color-mix(in srgb, var(--tomato) 10%, transparent); }
+.pe-frame { position: absolute; inset-block-start: 0; inset-inline-start: 0; z-index: 5; pointer-events: none; }
+.pe-handle { position: absolute; width: var(--x8); height: var(--x8); margin: calc(var(--x4) * -1); display: grid; place-items: center; pointer-events: auto; touch-action: none; } .pe-handle::before { content: ''; width: var(--x3); height: var(--x3); border-radius: var(--x1); background: var(--surface-raised); border: medium solid var(--tomato); } .pe-turn::before { width: var(--x5); height: var(--x5); border-radius: var(--r-full); background: var(--tomato); } .pe-turn { cursor: grab; }
+.pe-side { position: sticky; inset-block-start: calc(var(--x16) + var(--x4)); max-height: calc(100dvh - var(--x16) * 2); overflow-y: auto; } .pe-side .two { gap: var(--x2); } .pe-side .btn { padding-inline: var(--x4); }
+.pe-tones { display: flex; flex-wrap: wrap; gap: var(--x1); } .pe-tones button { width: var(--size-touch); height: var(--size-touch); display: grid; place-items: center; border-radius: var(--r-full); } .pe-tones i { width: var(--x8); height: var(--x8); border-radius: var(--r-full); border: thin solid var(--border); display: grid; place-items: center; } .pe-tones [aria-pressed=true] { outline: medium solid var(--tomato); outline-offset: calc(var(--x1) * -1); }
+.pe-loose { display: grid; gap: var(--x2); } .pe-keys { display: grid; gap: var(--x1); } .pe-keys kbd { font: var(--t-mono); padding: 0 var(--x1); border: var(--line); border-radius: var(--x1); }
+@media (max-width: 71.99rem) { .pe { grid-template-columns: minmax(0, 1fr); } .pe-side { position: static; max-height: none; } }
+@media (max-width: 47.99rem) { .pe-kinds { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--x4) * -1); padding-inline: var(--x4); } .pe-kinds .pill { flex: none; } .pe-view { padding: var(--x3); max-height: 60dvh; } }
+.pill.is-taken { background: var(--peach); }
