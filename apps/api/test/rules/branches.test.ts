@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { branchFor as screenBranchFor, viewOf } from '../../../../packages/fixtures/src/branches.ts'
 import type { Address } from '../../../../packages/fixtures/src/types.ts'
 import { withBranches } from '../../../../packages/fixtures/src/world.ts'
-import { branchFor, distanceKm, hasHours, isOpen, nextOpening, type BranchFacts, type Hours } from '../../src/modules/branches/branches.rules.ts'
+import { branchFor, distanceKm, hasHours, isOpen, nextOpening, slots, type BranchFacts, type Hours } from '../../src/modules/branches/branches.rules.ts'
 import { dice } from './random.ts'
 import { screens } from './screens.ts'
 
@@ -56,6 +56,25 @@ describe('the nights when clocks change', () => {
     const b = branch({ hours: everyDay(0, 1440) }), closed: string[] = []
     for (let t = Date.UTC(2027, 0, 1); t < Date.UTC(2028, 0, 1); t += 30 * 60_000) if (!hasHours(b, new Date(t))) closed.push(new Date(t).toISOString())
     expect(closed).toEqual([])
+  })
+})
+
+describe('times to order for', () => {
+  const times = (more: Partial<BranchFacts>, now: string, prep = 20) => slots(branch(more), prep, at(now)).map((x) => x.startsAt.toISOString())
+  it('after opening and after now, with time to cook, until closing', () => {
+    const early = times({}, '2027-01-10T05:00:00Z'), late = times({}, '2027-01-10T12:07:00Z')
+    expect(early[0]).toBe('2027-01-10T09:30:00.000Z') // opens 11:00, 20 minutes to make it: 11:30
+    expect(late[0]).toBe('2027-01-10T12:30:00.000Z')
+    expect(early).toContain('2027-01-10T23:45:00.000Z') // the last one ends at 02:00
+    expect(early).not.toContain('2027-01-11T00:00:00.000Z')
+    expect(early.at(-1)?.slice(0, 10)).toBe('2027-01-16')
+  })
+  it('hours that overlap give each time once, a pause is for now only, a hidden branch has none', () => {
+    const all = times({ hours: [...everyDay(600, 900), ...everyDay(700, 1000)], isPaused: true }, '2027-01-10T05:00:00Z')
+    expect(new Set(all).size).toBe(all.length)
+    expect(all).toEqual(all.toSorted())
+    expect(all.length).toBeGreaterThan(100)
+    expect(times({ isActive: false }, '2027-01-10T05:00:00Z')).toEqual([])
   })
 })
 

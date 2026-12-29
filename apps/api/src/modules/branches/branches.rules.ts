@@ -57,6 +57,14 @@ export function nextOpening(b: BranchFacts, now: Date): Date | null {
   return null
 }
 
+/** Times to order for: quarters of an hour, a week ahead. The first one leaves time to make the food, after now and after opening. The last one ends when the doors close. */
+export function slots(b: BranchFacts, prepMinutes: number, now: Date): { startsAt: Date; endsAt: Date }[] {
+  if (!b.isActive) return []
+  const size = 15 * MINUTE, prep = prepMinutes * MINUTE, until = now.getTime() + 7 * DAY, starts = new Set<number>()
+  for (const o of openings(b, now)) for (let t = Math.ceil((Math.max(o.from, now.getTime()) + prep) / size) * size; t + size <= o.to && t <= until; t += size) starts.add(t)
+  return [...starts].toSorted((x, y) => x - y).map((t) => ({ startsAt: new Date(t), endsAt: new Date(t + size) }))
+}
+
 const radians = (degrees: number) => (degrees * Math.PI) / 180
 /** In a straight line over the globe. */
 export function distanceKm(a: Place, b: Place): number {

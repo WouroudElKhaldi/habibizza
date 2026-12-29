@@ -12,6 +12,9 @@ import { Auth } from './modules/auth/auth.ts'
 import { identity } from './modules/auth/identity.ts'
 import { KeyRing } from './modules/auth/secrets.ts'
 import { StaffAuth } from './modules/auth/staff.ts'
+import { Branches } from './modules/branches/branches.ts'
+import { Catalog } from './modules/catalog/catalog.ts'
+import { Looks } from './modules/looks/looks.ts'
 import { PublicUrl, Users } from './modules/users/users.ts'
 import { Live, type Rhythm } from './live.ts'
 import { Media, MediaController } from './media.ts'
@@ -41,7 +44,7 @@ export async function createApp(env: Env, { controllers = [], log = print, signI
     async onApplicationShutdown() { await worker?.stop(); await db.close() }
   }
   const parts = [Auth, { provide: Database, useValue: db }, { provide: Limits, useValue: limits }, { provide: Live, useValue: live }, { provide: Media, useValue: media }, { provide: KeyRing, useValue: ring }, { provide: Dashboard, useValue: new Dashboard(settings.dashboardOrigin) }, { provide: PublicUrl, useValue: new PublicUrl(settings.publicUrl) }]
-  Module({ controllers: [...controllers, HealthController, MediaController, Auth, StaffAuth, People, Users], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn ?? identity(db, settings.keys), limits) }] })(AppModule)
+  Module({ controllers: [...controllers, HealthController, MediaController, Auth, StaffAuth, People, Users, Branches, Catalog, Looks], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn ?? identity(db, settings.keys), limits) }] })(AppModule)
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'], bodyParser: false, abortOnError: false })
   app.disable('x-powered-by')
   app.set('trust proxy', settings.proxyHops)
