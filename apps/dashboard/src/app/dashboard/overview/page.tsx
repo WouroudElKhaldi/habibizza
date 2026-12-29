@@ -1,15 +1,16 @@
 'use client'
 import Link from 'next/link'
-import { orderTitle } from '@/lib/api'
+import { branchName, orderTitle } from '@/lib/api'
 import { minutesSince } from '@/lib/format'
-import { useCan, useNow, usePick, useT, useWorld } from '@/lib/store'
+import { setBranch, useCan, useNow, usePick, useT, useWorld } from '@/lib/store'
 import { DayBars, Page, Ranked, Stat } from '@/office/parts'
 import { lateNow, report } from '@/office/report'
+import { useMyBranches } from '@/shell/Branches'
 import { whereTo } from '@/orders/order'
-import { Card, Chip, Empty, Icon, Money } from '@/ui'
+import { Button, Card, Chip, Empty, Icon, Money } from '@/ui'
 
 export default function Overview() {
-  const t = useT(), say = usePick(), w = useWorld(), now = useNow(), can = useCan()
+  const t = useT(), say = usePick(), w = useWorld(), now = useNow(), can = useCan(), branches = useMyBranches().map((b) => ({ b, r: report(b, now, 1), late: lateNow(b, now).length }))
   const r = report(w, now, 1), week = report(w, now, 7), late = lateNow(w, now)
   const running = w.orders.filter((o) => ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY'].includes(o.status)), refunds = w.refunds.filter((x) => x.status === 'REQUESTED').length
   const best = week.dishes.slice(0, 6)
@@ -21,6 +22,7 @@ export default function Overview() {
         <Stat label={t('Order to ready', 'من الطلب إلى الجهوزية')} value={r.minutes === null ? '–' : t(`${r.minutes} min`, `${r.minutes} د`)} note={t(`goal ${w.settings.prepMin} min`, `الهدف ${w.settings.prepMin} د`)} />
         <Stat label={t('Late right now', 'متأخرة الآن')} value={late.length} note={late.length ? late.map((o) => `#${o.number}`).join(', ') : t('all on time', 'كلها في الوقت')} {...(late.length ? { tone: 'bad' as const } : {})} />
       </div>
+      {branches.length > 1 && <Card title={t('Every branch today', 'كل الفروع اليوم')} end={<Money minor={branches.reduce((a, x) => a + x.r.sales, 0)} className="price" />}><div className="table-wrap"><table><thead><tr><th>{t('Branch', 'الفرع')}</th><th className="end">{t('Sales', 'المبيعات')}</th><th className="end">{t('Orders', 'الطلبات')}</th><th className="end">{t('Late now', 'متأخرة الآن')}</th><th /></tr></thead><tbody>{branches.map(({ b, r: x, late: l }) => <tr key={b.branch}><td className="label">{say(branchName(b))}</td><td className="end"><Money minor={x.sales} /></td><td className="end num">{x.orders}</td><td className={l ? 'end num danger' : 'end num'}>{l}</td><td className="end">{b.branch === w.branch ? <Chip tone="brand">{t('Shown here', 'المعروض هنا')}</Chip> : <Button small onClick={() => setBranch(b.branch)}>{t('Open', 'افتح')}</Button>}</td></tr>)}</tbody></table></div></Card>}
       {refunds > 0 && can('refunds.approve') && <Link href="/dashboard/money?tab=refunds" className="note note-warn go"><Icon name="money" /><span className="grow label">{refunds === 1 ? t('One refund waits for a second person.', 'استرداد واحد بانتظار شخص ثانٍ.') : t(`${refunds} refunds wait for a second person.`, `${refunds} استردادات بانتظار شخص ثانٍ.`)}</span><Icon name="next" /></Link>}
       <div className="split">
         <Card title={t('Sales, last 7 days', 'المبيعات، آخر 7 أيام')} end={<Money minor={week.sales} className="price" />}>{week.sales ? <DayBars days={week.byDay} label={t('Sales per day', 'المبيعات اليومية')} /> : <Empty icon="chart" title={t('No sales yet. They show up here with the first payment.', 'لا مبيعات بعد. ستظهر هنا مع أول دفعة.')} />}</Card>
