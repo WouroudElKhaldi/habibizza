@@ -87,6 +87,8 @@ export type World = {
   settings: Settings; demo: Demo; tables: Table[]; plan: Plan; sessions: Record<string, Session>; orders: Order[]; calls: Call[]
   roles: Role[]; staff: Staff[]; drawers: Drawer[]; payments: Payment[]; refunds: Refund[]; audit: Audit[]; promos: Promo[]
   look: { draft: Look; live: Look; past: { at: number; by: string; look: Look }[] }
+  /** Only from the server, which also knows holidays. Minutes from midnight; later than 1440 is after midnight. */
+  hours?: { openNow: boolean; today: [number, number][]; everyDay: boolean }
 }
 
 /** Every change to the fake restaurant. `by` is a staff id for staff actions; the reducer checks that person's permission. */

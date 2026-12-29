@@ -115,6 +115,7 @@ export function lineAvailable(w: World, pick: Pick): Text[] {
   return contentsOf(p, pick, product(w, pick.other)).filter((k) => w.soldOut.includes(k)).map((k): Text => { const i = ingredient(k); return [i.name, i.nameAr] })
 }
 export function isOpen(w: World, now = Date.now()) {
+  if (w.hours) return w.hours.openNow
   const h = new Date(now).getHours(), { openHour, closeHour, paused } = w.settings
   return !paused && branchOf(w)?.active !== false && w.demo.screen !== 'closed' && h >= openHour && h < closeHour
 }
