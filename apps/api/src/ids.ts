@@ -17,5 +17,7 @@ export function newId(clock: Clock = systemClock) {
   b.writeUInt8((b.readUInt8(8) & 0x3f) | 0x80, 8)
   return b.toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
 }
+/** The smallest version 7 id of a moment, to look for everything after it by id. */
+export const firstIdOf = (d: Date) => d.getTime().toString(16).padStart(12, '0').replace(/^(.{8})(.{4})$/, '$1-$2-7000-8000-000000000000')
 /** When a version 7 id was made. */
 export const timeOf = (id: string) => new Date(parseInt(id.replaceAll('-', '').slice(0, 12), 16))
