@@ -4,14 +4,20 @@ import { guestFloors, nameOf, placesToFind, spotOfTable, tablesByPlace, whereIs,
 import { useApp } from '../state/app'
 import { Button, Pill, Press } from '../ui/controls'
 import { Icon } from '../ui/Icon'
-import { Sheet, useToTop } from '../ui/layout'
+import { Card, Sheet, useToTop } from '../ui/layout'
 import { rad, s, sp, sz, Txt, useColors } from '../ui/theme'
+import { BranchRow } from '../branch/BranchRow'
 import { RoomMap, type Focus } from './RoomMap'
 import { nextOf, seatsText } from './view'
 
 /** The restaurant for a guest: which tables are free and where things are. It never shows who sits where. */
 export function Room() {
-  const { world, t, lang, me } = useApp(), c = useColors(), win = useWindowDimensions(), toTop = useToTop(), i = lang === 'ar' ? 1 : 0
+  const { visit } = useApp()
+  // Another restaurant is another plan: begin again.
+  return <><Card><BranchRow /></Card><Plan key={visit.branch} /></>
+}
+function Plan() {
+  const { visit: world, t, lang, me } = useApp(), c = useColors(), win = useWindowDimensions(), toTop = useToTop(), i = lang === 'ar' ? 1 : 0
   // Only the plan as guests may see it is used on this page, also for the names of places in the list.
   const seen = useMemo(() => ({ plan: { ...world.plan, floors: guestFloors(world.plan) }, tables: world.tables }), [world.plan, world.tables]), floors = seen.plan.floors
   const [at, setAt] = useState(0), [focus, setFocus] = useState<Focus>(), [open, setOpen] = useState<string | null>(null), [last, setLast] = useState<Table>()
