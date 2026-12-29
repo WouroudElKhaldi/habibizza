@@ -734,6 +734,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        "304":
+          description: Not changed since the ETag in If-None-Match
   /menu:
     get:
       tags:
@@ -768,6 +770,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "304":
+          description: Not changed since the ETag in If-None-Match
   /categories:
     get:
       tags:
@@ -859,6 +869,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /products/{slug}:
     get:
       tags:
@@ -939,6 +955,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/recommendations:
     get:
       tags:
@@ -9149,6 +9171,162 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /menu/price:
+    post:
+      tags:
+      - Menu
+      summary: Price, halal and allergens of one choice before it is in the basket
+      operationId: postMenuPrice
+      security:
+      - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriceAsk"
+            example:
+              branchId: 019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01
+              variantId: 019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01
+              choices: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceAnswer"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: OPTION_RULE_VIOLATED, VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tables/{qrToken}:
+    get:
+      tags:
+      - Table ordering
+      summary: What a scanned code belongs to, before joining. How many guests sit there, never their names
+      operationId: getTablesQrToken
+      security:
+      - {}
+      parameters:
+      - name: qrToken
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 120
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TablePreview"
+        "404":
+          description: TABLE_INACTIVE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /branches/{id}/tables/{tableId}/join:
+    post:
+      tags:
+      - Table ordering
+      summary: Join a table chosen on the floor plan. The first round always waits for the waiter
+      operationId: postBranchesIdTablesTableIdJoin
+      security:
+      - {}
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: tableId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableJoin"
+            example:
+              displayName: Lina
+              joinCode: "4821"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TableJoined"
+        "404":
+          description: TABLE_INACTIVE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: JOIN_CODE_REQUIRED, BRANCH_CLOSED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: JOIN_CODE_INVALID, VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     customerToken:
@@ -9577,6 +9755,15 @@ components:
           type:
           - string
           - "null"
+        exchangeRate:
+          anyOf:
+          - $ref: "#/components/schemas/RateInput"
+          - type: "null"
+          description: For the second price on the screen. A payment keeps the rate it was made with
+        taxPercent:
+          type: number
+        pricesIncludeTax:
+          type: boolean
       required:
       - name
       - currency
@@ -9587,6 +9774,9 @@ components:
       - termsUrl
       - privacyUrl
       - nameAr
+      - exchangeRate
+      - taxPercent
+      - pricesIncludeTax
     Branch:
       type: object
       additionalProperties: false
@@ -9669,6 +9859,22 @@ components:
           format: int64
           minimum: 0
           description: Minor units, for example cents
+        paymentMethods:
+          type: array
+          items:
+            type: string
+            enum:
+            - CASH_ON_DELIVERY
+            - CASH_ON_PICKUP
+            - CASH_AT_TABLE
+            - WHISH
+            - WHISH_QR
+            - ONLINE_CARD
+        codLimitMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Minor units, for example cents
       required:
       - id
       - name
@@ -9688,6 +9894,8 @@ components:
       - deliveryKm
       - deliveryFeeMinor
       - minOrderMinor
+      - paymentMethods
+      - codLimitMinor
     BranchList:
       type: object
       additionalProperties: false
@@ -9955,8 +10163,11 @@ components:
           minimum: 0
           description: Minor units, for example cents
         thumbnailUrl:
-          type: string
+          type:
+          - string
+          - "null"
           format: uri
+          description: "Null: drawn from its ingredients"
         isAvailable:
           type: boolean
         dietaryTags:
@@ -9973,6 +10184,25 @@ components:
           - 'null'
         ratingCount:
           type: integer
+        categoryIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        badgeAr:
+          type:
+          - string
+          - "null"
+        isHalal:
+          type: boolean
+          description: "By everything that is in it now. False with an empty containsHaram: nobody has confirmed it"
+        containsHaram:
+          type: array
+          items:
+            type: string
+            enum:
+            - pork
+            - alcohol
       required:
       - id
       - slug
@@ -9986,6 +10216,10 @@ components:
       - spiceLevel
       - ratingAverage
       - ratingCount
+      - categoryIds
+      - badgeAr
+      - isHalal
+      - containsHaram
     ProductPage:
       type: object
       additionalProperties: false
@@ -10024,6 +10258,10 @@ components:
           type: number
         isDefault:
           type: boolean
+        nameAr:
+          type:
+          - string
+          - "null"
       required:
       - id
       - code
@@ -10032,6 +10270,7 @@ components:
       - priceMinor
       - visualScale
       - isDefault
+      - nameAr
     Option:
       type: object
       additionalProperties: false
@@ -10066,6 +10305,10 @@ components:
           type: array
           items:
             type: string
+        ingredientKey:
+          type:
+          - string
+          - "null"
       required:
       - id
       - name
@@ -10077,6 +10320,7 @@ components:
       - isAvailable
       - dietaryTags
       - allergens
+      - ingredientKey
     OptionGroup:
       type: object
       additionalProperties: false
@@ -10104,6 +10348,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Option'
+        key:
+          type: string
+          description: crust, sauce, cheese, topping, extra, or a name of its own
+        allowsHalves:
+          type: boolean
       required:
       - id
       - name
@@ -10112,6 +10361,8 @@ components:
       - minSelect
       - maxSelect
       - options
+      - key
+      - allowsHalves
     OptionGroupList:
       type: object
       additionalProperties: false
@@ -10226,6 +10477,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductIngredient"
+        popularOptionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
       required:
       - card
       - description
@@ -10239,6 +10495,7 @@ components:
       - groups
       - art
       - ingredients
+      - popularOptionIds
     Menu:
       type: object
       additionalProperties: false
@@ -10255,12 +10512,18 @@ components:
         products:
           type: array
           items:
-            $ref: '#/components/schemas/Product'
+            $ref: "#/components/schemas/MenuProduct"
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuGroup"
+          description: Every group of options once. A product says only which ones it has
       required:
       - branchId
       - version
       - categories
       - products
+      - groups
     Choice:
       type: object
       additionalProperties: false
@@ -10477,6 +10740,10 @@ components:
               priceDeltaMinor:
                 type: integer
                 format: int64
+              nameAr:
+                type:
+                - string
+                - "null"
             required:
             - optionId
             - name
@@ -10484,6 +10751,7 @@ components:
             - intensity
             - quantity
             - priceDeltaMinor
+            - nameAr
         quantity:
           type: integer
         unitPriceMinor:
@@ -10535,6 +10803,18 @@ components:
           type: array
           items:
             type: string
+        isHalal:
+          type: boolean
+          description: "By everything that is in it now. False with an empty containsHaram: nobody has confirmed it"
+        guestId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        variantNameAr:
+          type:
+          - string
+          - "null"
       required:
       - id
       - productId
@@ -10554,6 +10834,9 @@ components:
       - removedIngredientIds
       - removed
       - removedAr
+      - isHalal
+      - guestId
+      - variantNameAr
     Cart:
       type: object
       additionalProperties: false
@@ -11002,6 +11285,9 @@ components:
           type: array
           items:
             type: string
+        isHalal:
+          type: boolean
+          description: "By everything that is in it now. False with an empty containsHaram: nobody has confirmed it"
       required:
       - id
       - productName
@@ -11019,6 +11305,7 @@ components:
       - containsHaram
       - removed
       - removedAr
+      - isHalal
     Tracking:
       type: object
       additionalProperties: false
@@ -11153,6 +11440,53 @@ components:
         createdAt:
           type: string
           format: date-time
+        branchId:
+          type: string
+          format: uuid
+        branchName:
+          type: string
+        branchNameAr:
+          type:
+          - string
+          - "null"
+        tableNumber:
+          type:
+          - string
+          - "null"
+        roundNumber:
+          type:
+          - integer
+          - "null"
+        paymentMethod:
+          type:
+          - string
+          - "null"
+          enum:
+          - CASH_ON_DELIVERY
+          - CASH_ON_PICKUP
+          - CASH_AT_TABLE
+          - WHISH
+          - WHISH_QR
+          - ONLINE_CARD
+          - null
+        paymentStatus:
+          type:
+          - string
+          - "null"
+          enum:
+          - PENDING
+          - REQUIRES_ACTION
+          - AUTHORIZED
+          - CAPTURED
+          - FAILED
+          - CANCELLED
+          - PARTIALLY_REFUNDED
+          - REFUNDED
+          - null
+        rejectReason:
+          type:
+          - string
+          - "null"
       required:
       - id
       - orderNumber
@@ -11164,6 +11498,14 @@ components:
       - timeline
       - canCancel
       - createdAt
+      - branchId
+      - branchName
+      - branchNameAr
+      - tableNumber
+      - roundNumber
+      - paymentMethod
+      - paymentStatus
+      - rejectReason
     OrderPage:
       type: object
       additionalProperties: false
@@ -11298,6 +11640,18 @@ components:
             $ref: '#/components/schemas/Order'
         bill:
           $ref: '#/components/schemas/Bill'
+        tableId:
+          type: string
+          format: uuid
+        branchId:
+          type: string
+          format: uuid
+        branchName:
+          type: string
+        branchNameAr:
+          type:
+          - string
+          - "null"
       required:
       - id
       - tableNumber
@@ -11308,6 +11662,10 @@ components:
       - cart
       - rounds
       - bill
+      - tableId
+      - branchId
+      - branchName
+      - branchNameAr
     RoundCreate:
       type: object
       additionalProperties: false
@@ -11436,6 +11794,29 @@ components:
             required:
             - orderItemId
             - allocatedMinor
+        guestId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        method:
+          type:
+          - string
+          - "null"
+          enum:
+          - CASH_ON_DELIVERY
+          - CASH_ON_PICKUP
+          - CASH_AT_TABLE
+          - WHISH
+          - WHISH_QR
+          - ONLINE_CARD
+          - null
+        expiresAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: Ten minutes to pay (BR-45). Null once paid
       required:
       - id
       - label
@@ -11444,6 +11825,9 @@ components:
       - amountMinor
       - tipMinor
       - items
+      - guestId
+      - method
+      - expiresAt
     Bill:
       type: object
       additionalProperties: false
@@ -11480,6 +11864,21 @@ components:
                 format: int64
                 minimum: 0
                 description: Minor units, for example cents
+              guestId:
+                type:
+                - string
+                - "null"
+                format: uuid
+              nameAr:
+                type:
+                - string
+                - "null"
+              variantName:
+                type: string
+              variantNameAr:
+                type:
+                - string
+                - "null"
             required:
             - orderItemId
             - name
@@ -11487,6 +11886,10 @@ components:
             - lineTotalMinor
             - coveredMinor
             - paidMinor
+            - guestId
+            - nameAr
+            - variantName
+            - variantNameAr
         totals:
           $ref: '#/components/schemas/Quote'
         adjustmentsMinor:
@@ -12305,6 +12708,9 @@ components:
             - pork
             - alcohol
           description: "Empty: halal by its ingredients"
+        isHalal:
+          type: boolean
+          description: "By everything that is in it now. False with an empty containsHaram: nobody has confirmed it"
       required:
       - id
       - orderNumber
@@ -12322,6 +12728,7 @@ components:
       - nameAr
       - variantNameAr
       - containsHaram
+      - isHalal
     KitchenQueue:
       type: object
       additionalProperties: false
@@ -14068,6 +14475,19 @@ components:
           type: array
           items:
             type: string
+        key:
+          type: string
+          description: Never changes. The drawing of the pizza goes by it
+        kind:
+          type: string
+        portion:
+          type: string
+          enum:
+          - WHOLE
+          - LEFT
+          - RIGHT
+        isAvailable:
+          type: boolean
       required:
       - id
       - name
@@ -14075,6 +14495,10 @@ components:
       - isRemovable
       - dietaryTags
       - allergens
+      - key
+      - kind
+      - portion
+      - isAvailable
     PinSet:
       type: object
       additionalProperties: false
@@ -14104,3 +14528,221 @@ components:
             - fullName
       required:
       - items
+    MenuGroup:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        nameAr:
+          type:
+          - string
+          - "null"
+        display:
+          type: string
+          enum:
+          - single
+          - multiple
+          - removal
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/Option"
+        key:
+          type: string
+          description: crust, sauce, cheese, topping, extra, or a name of its own
+        allowsHalves:
+          type: boolean
+      required:
+      - id
+      - name
+      - nameAr
+      - display
+      - options
+      - key
+      - allowsHalves
+    MenuProduct:
+      type: object
+      additionalProperties: false
+      properties:
+        card:
+          $ref: "#/components/schemas/ProductCard"
+        description:
+          type: string
+        descriptionAr:
+          type:
+          - string
+          - "null"
+        kind:
+          type: string
+          enum:
+          - PIZZA
+          - BUILDER
+          - SIDE
+          - DRINK
+          - DESSERT
+          - DIP
+        ingredientTags:
+          type: array
+          items:
+            type: string
+        allergens:
+          type: array
+          items:
+            type: string
+        caloriesKcal:
+          type:
+          - integer
+          - "null"
+        allowsHalves:
+          type: boolean
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/Variant"
+        groups:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              minSelect:
+                type: integer
+              maxSelect:
+                type: integer
+            required:
+            - id
+            - minSelect
+            - maxSelect
+        art:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArtLayer"
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductIngredient"
+        popularOptionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - card
+      - description
+      - descriptionAr
+      - kind
+      - ingredientTags
+      - allergens
+      - caloriesKcal
+      - allowsHalves
+      - variants
+      - groups
+      - art
+      - ingredients
+      - popularOptionIds
+    PriceAsk:
+      type: object
+      additionalProperties: false
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        variantId:
+          type: string
+          format: uuid
+        choices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Choice"
+          maxItems: 40
+        otherHalfProductId:
+          type: string
+          format: uuid
+        removedIngredientIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 30
+          description: Left out, for example without onion. The price stays the same (BR-08)
+      required:
+      - branchId
+      - variantId
+      - choices
+    PriceAnswer:
+      type: object
+      additionalProperties: false
+      properties:
+        unitPriceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Minor units, for example cents
+        isHalal:
+          type: boolean
+          description: "By everything that is in it now. False with an empty containsHaram: nobody has confirmed it"
+        containsHaram:
+          type: array
+          items:
+            type: string
+            enum:
+            - pork
+            - alcohol
+        allergens:
+          type: array
+          items:
+            type: string
+        isAvailable:
+          type: boolean
+      required:
+      - unitPriceMinor
+      - isHalal
+      - containsHaram
+      - allergens
+      - isAvailable
+    TablePreview:
+      type: object
+      additionalProperties: false
+      properties:
+        tableId:
+          type: string
+          format: uuid
+        tableNumber:
+          type: string
+        branch:
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            nameAr:
+              type:
+              - string
+              - "null"
+          required:
+          - id
+          - name
+          - nameAr
+        isOpenNow:
+          type: boolean
+        isTaken:
+          type: boolean
+        guestCount:
+          type: integer
+      required:
+      - tableId
+      - tableNumber
+      - branch
+      - isOpenNow
+      - isTaken
+      - guestCount

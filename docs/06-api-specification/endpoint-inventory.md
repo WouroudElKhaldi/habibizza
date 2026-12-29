@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**172 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**175 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -43,6 +43,7 @@
 | Method and path | What it does | Who | Permission | Notes |
 |---|---|---|---|---|
 | `GET /menu` | Whole menu for a branch, cacheable with ETag | Public |  |  |
+| `POST /menu/price` | Price, halal and allergens of one choice | Public |  |  |
 | `GET /categories` | Active categories | Public |  |  |
 | `GET /products` | Search and filter products | Public |  |  |
 | `GET /products/{slug}` | Product with sizes, options and art layers | Public |  |  |
@@ -98,7 +99,9 @@
 
 | Method and path | What it does | Who | Permission | Notes |
 |---|---|---|---|---|
+| `GET /tables/{qrToken}` | What a scanned code belongs to, without names | Public |  |  |
 | `POST /tables/{qrToken}/join` | Scan a table QR code and join | Public |  | strict rate limit |
+| `POST /branches/{id}/tables/{tableId}/join` | Join a table chosen on the floor plan | Public |  | strict rate limit; first round always waits for the waiter |
 | `GET /table-session` | Everyone, shared basket, rounds and bill | Table guest |  |  |
 | `GET /table-session/events` | Live updates for the table (Server-Sent Events) | Table guest |  |  |
 | `POST /table-session/items` | Add an item to the shared basket under my name | Table guest |  | needs Idempotency-Key |

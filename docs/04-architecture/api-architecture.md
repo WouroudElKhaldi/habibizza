@@ -5,7 +5,7 @@
 - **Pages** use cursors, 20 by default, 100 at most. No endpoint returns an unlimited list.
 - **Repeat safety**: create and money calls need an `Idempotency-Key`. Same key and same content returns the saved answer; other content is refused.
 - **Conflicts**: carts, orders and settings carry a `version`.
-- **Cache**: `/menu` and `/theme` have an ETag and may be cached for 60 s.
+- **Cache**: `/menu` and `/theme` have an ETag and `no-cache`: the client always asks and gets a short 304 when nothing changed. Sold out is gone within 5 seconds (AC-13).
 - **Time** ISO 8601 UTC. **Money** integer minor units. **Language** by `Accept-Language`; both names are sent for the menu.
 - **Every answer** has `X-Request-Id`, also shown in error screens for support.
 - **Limits**: JSON body 100 KB, 40 choices per item, 100 items per till order. Photos go straight to storage by a signed link.

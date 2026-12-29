@@ -2560,6 +2560,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/menu/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Price, halal and allergens of one choice before it is in the basket */
+        post: operations["postMenuPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tables/{qrToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What a scanned code belongs to, before joining. How many guests sit there, never their names */
+        get: operations["getTablesQrToken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/branches/{id}/tables/{tableId}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join a table chosen on the floor plan. The first round always waits for the waiter */
+        post: operations["postBranchesIdTablesTableIdJoin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2675,6 +2726,10 @@ export interface components {
             termsUrl: string;
             privacyUrl: string;
             nameAr: string | null;
+            /** @description For the second price on the screen. A payment keeps the rate it was made with */
+            exchangeRate: components["schemas"]["RateInput"] | null;
+            taxPercent: number;
+            pricesIncludeTax: boolean;
         };
         Branch: {
             /** Format: uuid */
@@ -2709,6 +2764,12 @@ export interface components {
              * @description Minor units, for example cents
              */
             minOrderMinor: number;
+            paymentMethods: ("CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "CASH_AT_TABLE" | "WHISH" | "WHISH_QR" | "ONLINE_CARD")[];
+            /**
+             * Format: int64
+             * @description Minor units, for example cents
+             */
+            codLimitMinor: number;
         };
         BranchList: {
             items: components["schemas"]["Branch"][];
@@ -2804,13 +2865,21 @@ export interface components {
              * @description Minor units, for example cents
              */
             fromPriceMinor: number;
-            /** Format: uri */
-            thumbnailUrl: string;
+            /**
+             * Format: uri
+             * @description Null: drawn from its ingredients
+             */
+            thumbnailUrl: string | null;
             isAvailable: boolean;
             dietaryTags: string[];
             spiceLevel: number;
             ratingAverage: number | null;
             ratingCount: number;
+            categoryIds: string[];
+            badgeAr: string | null;
+            /** @description By everything that is in it now. False with an empty containsHaram: nobody has confirmed it */
+            isHalal: boolean;
+            containsHaram: ("pork" | "alcohol")[];
         };
         ProductPage: {
             items: components["schemas"]["ProductCard"][];
@@ -2829,6 +2898,7 @@ export interface components {
             priceMinor: number;
             visualScale: number;
             isDefault: boolean;
+            nameAr: string | null;
         };
         Option: {
             /** Format: uuid */
@@ -2843,6 +2913,7 @@ export interface components {
             isAvailable: boolean;
             dietaryTags: string[];
             allergens: string[];
+            ingredientKey: string | null;
         };
         OptionGroup: {
             /** Format: uuid */
@@ -2854,6 +2925,9 @@ export interface components {
             minSelect: number;
             maxSelect: number;
             options: components["schemas"]["Option"][];
+            /** @description crust, sauce, cheese, topping, extra, or a name of its own */
+            key: string;
+            allowsHalves: boolean;
         };
         OptionGroupList: {
             items: components["schemas"]["OptionGroup"][];
@@ -2891,13 +2965,16 @@ export interface components {
             groups: components["schemas"]["OptionGroup"][];
             art: components["schemas"]["ArtLayer"][];
             ingredients: components["schemas"]["ProductIngredient"][];
+            popularOptionIds: string[];
         };
         Menu: {
             /** Format: uuid */
             branchId: string;
             version: string;
             categories: components["schemas"]["Category"][];
-            products: components["schemas"]["Product"][];
+            products: components["schemas"]["MenuProduct"][];
+            /** @description Every group of options once. A product says only which ones it has */
+            groups: components["schemas"]["MenuGroup"][];
         };
         Choice: {
             /** Format: uuid */
@@ -3011,6 +3088,7 @@ export interface components {
                 quantity: number;
                 /** Format: int64 */
                 priceDeltaMinor: number;
+                nameAr: string | null;
             }[];
             quantity: number;
             /**
@@ -3033,6 +3111,11 @@ export interface components {
             removedIngredientIds: string[];
             removed: string[];
             removedAr: string[];
+            /** @description By everything that is in it now. False with an empty containsHaram: nobody has confirmed it */
+            isHalal: boolean;
+            /** Format: uuid */
+            guestId: string | null;
+            variantNameAr: string | null;
         };
         Cart: {
             /** Format: uuid */
@@ -3212,6 +3295,8 @@ export interface components {
             containsHaram: ("pork" | "alcohol")[];
             removed: string[];
             removedAr: string[];
+            /** @description By everything that is in it now. False with an empty containsHaram: nobody has confirmed it */
+            isHalal: boolean;
         };
         Tracking: {
             stage: ("QUEUED" | "OVEN" | "SLICE" | "PACK" | "READY" | "SERVED") | null;
@@ -3247,6 +3332,17 @@ export interface components {
             canCancel: boolean;
             /** Format: date-time */
             createdAt: string;
+            /** Format: uuid */
+            branchId: string;
+            branchName: string;
+            branchNameAr: string | null;
+            tableNumber: string | null;
+            roundNumber: number | null;
+            /** @enum {string|null} */
+            paymentMethod: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "CASH_AT_TABLE" | "WHISH" | "WHISH_QR" | "ONLINE_CARD" | null;
+            /** @enum {string|null} */
+            paymentStatus: "PENDING" | "REQUIRES_ACTION" | "AUTHORIZED" | "CAPTURED" | "FAILED" | "CANCELLED" | "PARTIALLY_REFUNDED" | "REFUNDED" | null;
+            rejectReason: string | null;
         };
         OrderPage: {
             items: components["schemas"]["Order"][];
@@ -3293,6 +3389,12 @@ export interface components {
             cart: components["schemas"]["Cart"] | null;
             rounds: components["schemas"]["Order"][];
             bill: components["schemas"]["Bill"];
+            /** Format: uuid */
+            tableId: string;
+            /** Format: uuid */
+            branchId: string;
+            branchName: string;
+            branchNameAr: string | null;
         };
         RoundCreate: {
             cartVersion: number;
@@ -3349,6 +3451,15 @@ export interface components {
                  */
                 allocatedMinor: number;
             }[];
+            /** Format: uuid */
+            guestId: string | null;
+            /** @enum {string|null} */
+            method: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "CASH_AT_TABLE" | "WHISH" | "WHISH_QR" | "ONLINE_CARD" | null;
+            /**
+             * Format: date-time
+             * @description Ten minutes to pay (BR-45). Null once paid
+             */
+            expiresAt: string | null;
         };
         Bill: {
             currency: string;
@@ -3372,6 +3483,11 @@ export interface components {
                  * @description Minor units, for example cents
                  */
                 paidMinor: number;
+                /** Format: uuid */
+                guestId: string | null;
+                nameAr: string | null;
+                variantName: string;
+                variantNameAr: string | null;
             }[];
             totals: components["schemas"]["Quote"];
             /**
@@ -3659,6 +3775,8 @@ export interface components {
             variantNameAr: string | null;
             /** @description Empty: halal by its ingredients */
             containsHaram: ("pork" | "alcohol")[];
+            /** @description By everything that is in it now. False with an empty containsHaram: nobody has confirmed it */
+            isHalal: boolean;
         };
         KitchenQueue: {
             items: components["schemas"]["KitchenItem"][];
@@ -4295,6 +4413,12 @@ export interface components {
             isRemovable: boolean;
             dietaryTags: string[];
             allergens: string[];
+            /** @description Never changes. The drawing of the pizza goes by it */
+            key: string;
+            kind: string;
+            /** @enum {string} */
+            portion: "WHOLE" | "LEFT" | "RIGHT";
+            isAvailable: boolean;
         };
         PinSet: {
             pin: string;
@@ -4305,6 +4429,76 @@ export interface components {
                 id: string;
                 fullName: string;
             }[];
+        };
+        MenuGroup: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            nameAr: string | null;
+            /** @enum {string} */
+            display: "single" | "multiple" | "removal";
+            options: components["schemas"]["Option"][];
+            /** @description crust, sauce, cheese, topping, extra, or a name of its own */
+            key: string;
+            allowsHalves: boolean;
+        };
+        MenuProduct: {
+            card: components["schemas"]["ProductCard"];
+            description: string;
+            descriptionAr: string | null;
+            /** @enum {string} */
+            kind: "PIZZA" | "BUILDER" | "SIDE" | "DRINK" | "DESSERT" | "DIP";
+            ingredientTags: string[];
+            allergens: string[];
+            caloriesKcal: number | null;
+            allowsHalves: boolean;
+            variants: components["schemas"]["Variant"][];
+            groups: {
+                /** Format: uuid */
+                id: string;
+                minSelect: number;
+                maxSelect: number;
+            }[];
+            art: components["schemas"]["ArtLayer"][];
+            ingredients: components["schemas"]["ProductIngredient"][];
+            popularOptionIds: string[];
+        };
+        PriceAsk: {
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            variantId: string;
+            choices: components["schemas"]["Choice"][];
+            /** Format: uuid */
+            otherHalfProductId?: string;
+            /** @description Left out, for example without onion. The price stays the same (BR-08) */
+            removedIngredientIds?: string[];
+        };
+        PriceAnswer: {
+            /**
+             * Format: int64
+             * @description Minor units, for example cents
+             */
+            unitPriceMinor: number;
+            /** @description By everything that is in it now. False with an empty containsHaram: nobody has confirmed it */
+            isHalal: boolean;
+            containsHaram: ("pork" | "alcohol")[];
+            allergens: string[];
+            isAvailable: boolean;
+        };
+        TablePreview: {
+            /** Format: uuid */
+            tableId: string;
+            tableNumber: string;
+            branch: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                nameAr: string | null;
+            };
+            isOpenNow: boolean;
+            isTaken: boolean;
+            guestCount: number;
         };
     };
     responses: never;
@@ -5278,6 +5472,13 @@ export interface operations {
                     "application/json": components["schemas"]["Theme"];
                 };
             };
+            /** @description Not changed since the ETag in If-None-Match */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description RATE_LIMITED */
             429: {
                 headers: {
@@ -5316,6 +5517,22 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Menu"];
+                };
+            };
+            /** @description Not changed since the ETag in If-None-Match */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description RATE_LIMITED */
@@ -5401,6 +5618,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductPage"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description RATE_LIMITED */
@@ -5492,6 +5718,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Home"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description RATE_LIMITED */
@@ -16204,6 +16439,200 @@ export interface operations {
                 };
             };
             /** @description VALIDATION_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postMenuPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "branchId": "019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01",
+                 *       "variantId": "019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01",
+                 *       "choices": []
+                 *     }
+                 */
+                "application/json": components["schemas"]["PriceAsk"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceAnswer"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description OPTION_RULE_VIOLATED, VALIDATION_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getTablesQrToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qrToken: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TablePreview"];
+                };
+            };
+            /** @description TABLE_INACTIVE */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postBranchesIdTablesTableIdJoin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                tableId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "displayName": "Lina",
+                 *       "joinCode": "4821"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TableJoin"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableJoined"];
+                };
+            };
+            /** @description TABLE_INACTIVE */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description JOIN_CODE_REQUIRED, BRANCH_CLOSED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description JOIN_CODE_INVALID, VALIDATION_FAILED */
             422: {
                 headers: {
                     [name: string]: unknown;

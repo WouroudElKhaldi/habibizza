@@ -3,7 +3,7 @@ import Ajv2020 from 'ajv/dist/2020'
 import addFormats from 'ajv-formats'
 import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
-import { baseKeys, billOf, guestFloors, ingredient, removable, tableState, uid, whereIs, type Order, type OrderLine, type Payment, type Product, type World } from '@hbz/fixtures'
+import { baseKeys, billOf, categories, guestFloors, halalFor, ingredient, removable, tableState, uid, whereIs, type Order, type OrderLine, type Payment, type Product, type World } from '@hbz/fixtures'
 import type { Schemas } from '@hbz/contracts'
 import { evening, must } from './help'
 
@@ -19,15 +19,20 @@ function conforms(name: keyof Schemas, value: unknown) {
 }
 const w = evening(), iso = (n: number) => new Date(n).toISOString()
 
+const haram = (p: Product) => { const h = halalFor(p); return h.status === 'HALAL' ? [] : h.because }
+const sideOf = (p: Product, k: string) => { const s = p.base.split; return !s || (s.left.includes(k) && s.right.includes(k)) ? 'WHOLE' : s.left.includes(k) ? 'LEFT' : 'RIGHT' }
 const product = (p: Product): Schemas['Product'] => ({
-  card: { id: p.id, slug: p.slug, name: p.name[0], nameAr: p.name[1], badge: p.badge?.[0] ?? null, fromPriceMinor: Math.min(...p.variants.map((v) => v.priceMinor)), thumbnailUrl: `https://media.example/${p.slug}.webp`, isAvailable: true, dietaryTags: p.tags, spiceLevel: p.spice, ratingAverage: p.rating, ratingCount: p.ratings },
+  card: { id: p.id, slug: p.slug, name: p.name[0], nameAr: p.name[1], badge: p.badge?.[0] ?? null, fromPriceMinor: Math.min(...p.variants.map((v) => v.priceMinor)), thumbnailUrl: `https://media.example/${p.slug}.webp`, isAvailable: true, dietaryTags: p.tags, spiceLevel: p.spice, ratingAverage: p.rating, ratingCount: p.ratings,
+    categoryIds: categories.filter((c) => c.slug === p.category).map((c) => uid('category:' + c.slug)), badgeAr: p.badge?.[1] ?? null, isHalal: halalFor(p).status === 'HALAL', containsHaram: haram(p) },
   description: p.description[0], descriptionAr: p.description[1], kind: p.kind, ingredientTags: [], allergens: p.allergens, caloriesKcal: p.kcal, allowsHalves: p.kind === 'PIZZA',
-  variants: p.variants.map((v) => ({ id: v.id, code: v.code, name: v.name[0], sizeLabel: v.sizeLabel, priceMinor: v.priceMinor, visualScale: v.visualScale, isDefault: v.isDefault })),
-  groups: p.groups.map((g) => ({ id: g.id, name: g.name[0], nameAr: g.name[1], display: g.display, minSelect: g.min, maxSelect: g.max, options: g.options.map((o) => ({ id: o.id, name: o.name[0], nameAr: o.name[1], priceDeltaMinor: o.priceMinor, maxQuantity: 1, iconUrl: null, isDefault: o.isDefault, isAvailable: true, dietaryTags: ingredient(o.key).tags, allergens: ingredient(o.key).allergens })) })), art: [],
-  ingredients: baseKeys(p).map((k) => { const i = ingredient(k); return { id: uid('ingredient:' + k), name: i.name, nameAr: i.nameAr, isRemovable: removable(p).includes(k), dietaryTags: i.tags, allergens: i.allergens } }),
+  variants: p.variants.map((v) => ({ id: v.id, code: v.code, name: v.name[0], nameAr: v.name[1], sizeLabel: v.sizeLabel, priceMinor: v.priceMinor, visualScale: v.visualScale, isDefault: v.isDefault })),
+  groups: p.groups.map((g) => ({ id: g.id, key: g.key, allowsHalves: g.halves, name: g.name[0], nameAr: g.name[1], display: g.display, minSelect: g.min, maxSelect: g.max, options: g.options.map((o) => ({ id: o.id, ingredientKey: o.key, name: o.name[0], nameAr: o.name[1], priceDeltaMinor: o.priceMinor, maxQuantity: 1, iconUrl: null, isDefault: o.isDefault, isAvailable: true, dietaryTags: ingredient(o.key).tags, allergens: ingredient(o.key).allergens })) })), art: [], popularOptionIds: [],
+  ingredients: baseKeys(p).map((k) => { const i = ingredient(k); return { id: uid('ingredient:' + k), key: k, kind: i.kind, portion: sideOf(p, k), isAvailable: true, name: i.name, nameAr: i.nameAr, isRemovable: removable(p).includes(k), dietaryTags: i.tags, allergens: i.allergens } }),
 })
-const orderLine = (l: OrderLine): Schemas['OrderLine'] => ({ id: l.id, productName: l.name[0], variantName: l.variantName[0], choices: l.labels.map((x) => x[0]), quantity: l.qty, unitPriceMinor: l.unitMinor, lineTotalMinor: l.totalMinor, guestName: l.guestName ?? null, kitchenStage: l.stage, productNameAr: l.name[1], variantNameAr: l.variantName[1], choicesAr: l.labels.map((x) => x[1]), allergens: l.allergens, containsHaram: l.haram, removed: l.removed.map((x) => x[0]), removedAr: l.removed.map((x) => x[1]) })
-const bill = (x: World, id: string) => { const b = billOf(x, id); return { currency: b.totals.currency, items: b.items.map((i) => ({ orderItemId: i.lineId, name: i.name[0], guestName: i.guestName ?? null, lineTotalMinor: i.dueMinor, coveredMinor: i.coveredMinor, paidMinor: i.paidMinor })), totals: b.totals, reservedMinor: b.reservedMinor } }
+const orderLine = (l: OrderLine): Schemas['OrderLine'] => ({ id: l.id, productName: l.name[0], variantName: l.variantName[0], choices: l.labels.map((x) => x[0]), quantity: l.qty, unitPriceMinor: l.unitMinor, lineTotalMinor: l.totalMinor, guestName: l.guestName ?? null, kitchenStage: l.stage, productNameAr: l.name[1], variantNameAr: l.variantName[1], choicesAr: l.labels.map((x) => x[1]), allergens: l.allergens, containsHaram: l.haram, isHalal: l.halal, removed: l.removed.map((x) => x[0]), removedAr: l.removed.map((x) => x[1]) })
+/** Guests of the demo have short ids. */
+const guestId = (id?: string) => (id ? uid('guest:' + id) : null)
+const bill = (x: World, id: string) => { const b = billOf(x, id); return { currency: b.totals.currency, items: b.items.map((i) => ({ orderItemId: i.lineId, name: i.name[0], nameAr: i.name[1], variantName: i.variantName[0], variantNameAr: i.variantName[1], guestId: guestId(i.guestId), guestName: i.guestName ?? null, lineTotalMinor: i.dueMinor, coveredMinor: i.coveredMinor, paidMinor: i.paidMinor })), totals: b.totals, reservedMinor: b.reservedMinor } }
 const enumOf = (schema: string, field: string) => must(doc.components.schemas[schema]?.properties?.[field]?.enum, `${schema}.${field}`)
 
 describe('fake data against openapi.yaml', () => {
@@ -46,7 +51,7 @@ describe('fake data against openapi.yaml', () => {
   it('sections of the home screen', () => w.look.live.sections.forEach((s) => expect(enumOf('HomeSection', 'type')).toContain(s.type)))
   it('guests, shares and bills', () => Object.values(w.sessions).forEach((s) => {
     s.guests.forEach((g) => conforms('TableGuest', { id: g.id, displayName: g.name, colorIndex: g.color, isMe: false }))
-    s.shares.forEach((x) => conforms('BillShare', { id: x.id, label: x.label, mode: x.mode, status: x.status, amountMinor: x.amountMinor, tipMinor: x.tipMinor, items: x.items.map((i) => ({ orderItemId: i.lineId, allocatedMinor: i.minor })) }))
+    s.shares.forEach((x) => conforms('BillShare', { id: x.id, label: x.label, mode: x.mode, status: x.status, amountMinor: x.amountMinor, tipMinor: x.tipMinor, guestId: guestId(x.guestId), method: x.method, expiresAt: x.status === 'PAID' ? null : iso(x.at + 600_000), items: x.items.map((i) => ({ orderItemId: i.lineId, allocatedMinor: i.minor })) }))
     const known = Object.keys(must(doc.components.schemas['Bill']?.properties)), mine = bill(w, s.id)
     expect(Object.keys(mine).filter((k) => !known.includes(k))).toEqual([])
     conforms('Quote', mine.totals)
