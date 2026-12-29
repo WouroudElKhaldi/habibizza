@@ -2,14 +2,15 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { dirOf } from '@/lib/api'
-import { useAct, useCan, useLang, useMe, usePersonId, usePick, useT, useWorld, WorldGate } from '@/lib/store'
+import { branchName, dirOf } from '@/lib/api'
+import { setBranch, useAct, useCan, useLang, useMe, usePersonId, usePick, useT, useWorld, WorldGate } from '@/lib/store'
 import { Avatar, Button, cx, Dialog, Empty, Icon, IconButton, LiveBadge, Skeleton } from '@/ui'
 import { Toasts } from '@/ui/toast'
 import { roleName } from '@/lib/roles'
 import { useThemeOnPage } from '@/lib/theme'
 import { LangButton, ThemeButton, ThemeChoiceRow } from './Switches'
 import { DemoPanel } from './DemoPanel'
+import { BranchList, useMyBranches } from './Branches'
 import { homeOf, isSite, pages } from './nav'
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -17,12 +18,12 @@ export function Shell({ children }: { children: ReactNode }) {
   useThemeOnPage()
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = dirOf(lang) }, [lang])
   const front = isSite(usePathname())
-  return <WorldGate fallback={front ? <div className="home-boot"><img src="/brand/logo-light.png" alt="Habibizza" /></div> : <div className="boot"><img src="/brand/mascot.png" alt="" /><Skeleton rows={3} /></div>}><Frame>{children}</Frame></WorldGate>
+  return <WorldGate site={front} fallback={front ? <div className="home-boot"><img src="/brand/logo-light.png" alt="Habibizza" /></div> : <div className="boot"><img src="/brand/mascot.png" alt="" /><Skeleton rows={3} /></div>}><Frame>{children}</Frame></WorldGate>
 }
 
 function Frame({ children }: { children: ReactNode }) {
   const t = useT(), say = usePick(), path = usePathname(), me = useMe(), can = useCan(), w = useWorld(), { demo } = w, [lang] = useLang()
-  const [nav, setNav] = useState(false), [who, setWho] = useState(false), [panel, setPanel] = useState(false)
+  const [nav, setNav] = useState(false), [who, setWho] = useState(false), [panel, setPanel] = useState(false), [where, setWhere] = useState(false), mine = useMyBranches()
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.ctrlKey && e.key === '.') { e.preventDefault(); setPanel((v) => !v) } }
     addEventListener('keydown', key)
@@ -50,6 +51,7 @@ function Frame({ children }: { children: ReactNode }) {
       <header className="top">
         <IconButton icon="menu" className="top-menu" label={t('Menu', 'القائمة')} onClick={() => setNav(true)} />
         <h1>{say(page.name)}</h1>
+        {mine.length > 1 ? <button type="button" className="top-branch" onClick={() => setWhere(true)} aria-label={t(`Branch: ${branchName(w)[0]}. Change`, `الفرع: ${branchName(w)[1]}. تغيير`)}><Icon name="pin" size="sm" /><b>{say(branchName(w))}</b><Icon name="down" size="sm" /></button> : <span className="top-branch"><Icon name="pin" size="sm" /><b>{say(branchName(w))}</b></span>}
         <LiveBadge />
         <div className="top-end">
           {tools}
@@ -59,10 +61,11 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
       </header>
       {demo.screen === 'offline' && <p className="offline-bar" role="status"><Icon name="offline" />{t('You are offline. You see the last list we received.', 'أنت غير متصل. ترى آخر قائمة وصلتنا.')}</p>}
-      <main key={path} id="main" className="page-staff" tabIndex={-1}>
+      <main key={path + w.branch} id="main" className="page-staff" tabIndex={-1}>
         {!allowed ? <NoAccess onSwitch={() => setWho(true)} /> : demo.screen === 'loading' ? <Skeleton rows={8} /> : demo.screen === 'error' ? <Broken /> : children}
       </main>
       {nav && <Dialog side title={t('Go to', 'انتقل إلى')} onClose={() => setNav(false)}>{menu}</Dialog>}
+      {where && <Dialog title={t('Which branch?', 'أي فرع؟')} onClose={() => setWhere(false)}><BranchList onDone={() => setWhere(false)} /></Dialog>}
       {who && <Dialog title={t('Who is working?', 'من يعمل الآن؟')} onClose={() => setWho(false)}><People onPick={() => setWho(false)} /></Dialog>}
       {demoUi}
     </div>
@@ -93,19 +96,20 @@ function Nav({ path, onGo }: { path: string; onGo: () => void }) {
 }
 
 export function People({ onPick }: { onPick?: () => void }) {
-  const w = useWorld(), router = useRouter(), t = useT()
+  const w = useWorld(), router = useRouter(), t = useT(), say = usePick()
+  const groups = [undefined, ...w.branches.map((b) => b.id)].map((id) => ({ id, staff: w.staff.filter((s) => s.status === 'ACTIVE' && (id ? s.branches?.includes(id) : !s.branches?.length)) })).filter((g) => g.staff.length)
   const [, setId] = usePersonId(), me = useMe(), [lang] = useLang()
   return (
-    <div className="people">
-      {w.staff.filter((s) => s.status === 'ACTIVE').map((s) => {
+    <div className="stack">{groups.map((g) => <section key={g.id ?? ''} className="stack"><h2 className="people-of">{g.id ? say(branchName(w, g.id)) : t('Every branch', 'كل الفروع')}</h2><div className="people">
+      {g.staff.map((s) => {
         const role = w.roles.find((r) => r.id === s.roleIds[0])
         return (
-          <button key={s.id} type="button" className={cx('person', s.id === me?.id && 'is-on')} onClick={() => { setId(s.id); router.push(homeOf[role?.home ?? 'ADMIN']); onPick?.() }}>
+          <button key={s.id} type="button" className={cx('person', s.id === me?.id && 'is-on')} onClick={() => { setId(s.id); if (g.id) setBranch(g.id); router.push(homeOf[role?.home ?? 'ADMIN']); onPick?.() }}>
             <Avatar name={s.name} /><span><b>{s.name}</b><small>{role ? roleName(role, lang) : s.title}</small></span>{s.onShift && <i className="on-shift">{t('On shift', 'في الدوام')}</i>}
           </button>
         )
       })}
-    </div>
+    </div></section>)}</div>
   )
 }
 export function ShiftButton() {

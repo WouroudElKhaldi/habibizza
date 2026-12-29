@@ -26,3 +26,6 @@
 @media (max-width: 47.99rem) { .top { padding-inline: var(--x2); gap: var(--x2); } .top h1 { font: var(--t-title); } .me span:last-child, .top .live:not(.live-off) { display: none; } .demo-mark { font-size: 0; gap: 0; } .top .theme-btn { display: none; } .welcome h1 { font: var(--t-h1); } .welcome-mascot { height: calc(var(--size-hero-m) / 2); } }
 /* His green tassel needs a light edge on a dark page. */
 [data-theme=dark] img[src='/brand/mascot.png'] { content: url(/brand/mascot-light.png); }
+.top-branch { display: inline-flex; align-items: center; gap: var(--x2); min-height: var(--size-touch); padding-inline: var(--x3); border-radius: var(--r-full); font: var(--t-label); white-space: nowrap; } button.top-branch { border: var(--line); } .shell-floor .top-branch { border-color: currentColor; }
+.people-of { font: var(--t-title); }
+@media (max-width: 47.99rem) { .top { flex-wrap: wrap; } .top-branch { order: 1; } span.top-branch { min-height: 0; } }
