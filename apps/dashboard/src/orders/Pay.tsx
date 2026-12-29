@@ -2,7 +2,7 @@
 import QRCode from 'qrcode'
 import { paper } from '@/lib/theme-page'
 import { useEffect, useState } from 'react'
-import { billOf, drawerExpected, formatMoney, lbpToUsd, newId, toLbp, type Cash, type Drawer, type Order, type Payment, type Session, type World } from '@/lib/api'
+import { billOf, branchName, drawerExpected, formatMoney, lbpToUsd, newId, toLbp, type Cash, type Drawer, type Order, type Payment, type Session, type World } from '@/lib/api'
 import { dayClock, toMinor } from '@/lib/format'
 import { getStore, useAct, useLang, useMe, useMoney, useNow, usePick, useT, useWorld } from '@/lib/store'
 import { Button, cx, Dialog, Field, Icon, Money, Segmented } from '@/ui'
@@ -91,7 +91,7 @@ export function Receipt({ order, session }: { order?: Order; session?: Session }
   const number = session && (orders[0]?.tableNumber ?? w.tables.find((x) => x.id === session.tableId)?.number ?? ''), open = !!bill && bill.remainingMinor > 0
   return (
     <div className="receipt print" style={paper}>
-      <img src="/brand/logo.png" alt="Habibizza" /><p>{dayClock(session?.closedAt ?? now, lang)}</p>
+      <img src="/brand/logo.png" alt="Habibizza" /><p><b>{say(branchName(w))}</b></p><p>{say([w.settings.addressEn || w.settings.addressAr, w.settings.addressAr || w.settings.addressEn])}</p><p>{dayClock(session?.closedAt ?? now, lang)}</p>
       {open && <p><b>{t('Bill, not paid yet', 'فاتورة غير مدفوعة بعد')}</b></p>}
       <p>{session ? t(`Table ${number}`, `طاولة ${number}`) : t(`Order ${order?.number ?? ''}`, `الطلب ${order?.number ?? ''}`)}</p><hr />
       {orders.flatMap(live).map((l) => <div key={l.id}><span>{l.qty} {say(lineTitle(l))}</span><span dir="ltr">{f(l.totalMinor)}</span></div>)}<hr />

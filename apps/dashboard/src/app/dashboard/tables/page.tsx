@@ -3,7 +3,7 @@ import Link from 'next/link'
 import QRCode from 'qrcode'
 import { paper } from '@/lib/theme-page'
 import { useEffect, useState } from 'react'
-import { newId, tableState, whereIs, type Table } from '@/lib/api'
+import { branchName, newId, tableState, whereIs, type Table } from '@/lib/api'
 import { useAct, usePick, useT, useWorld } from '@/lib/store'
 import { stateName } from '@/orders/TableSheet'
 import { Page } from '@/office/parts'
@@ -33,8 +33,8 @@ function QrCard({ table: x, onEdit, onPrint }: { table: Table; onEdit: () => voi
 }
 /** The card that stands on the table: both languages, always. */
 function Sign({ table }: { table: Table }) {
-  const src = useQr(table.token)
-  return <div className="sign" style={paper}><img className="sign-logo" src="/brand/logo.png" alt="Habibizza" />{src && <img src={src} alt="" />}<b><bdi>Table {table.number}</bdi> · <bdi lang="ar">طاولة {table.number}</bdi></b><span>Scan, choose, eat. No app needed.</span><span lang="ar" dir="rtl">امسح، اختر، وكُل. لا حاجة إلى تطبيق.</span></div>
+  const src = useQr(table.token), [en, ar] = branchName(useWorld())
+  return <div className="sign" style={paper}><img className="sign-logo" src="/brand/logo.png" alt="Habibizza" />{src && <img src={src} alt="" />}<b><bdi>Table {table.number}</bdi> · <bdi lang="ar">طاولة {table.number}</bdi></b><span><bdi>{en}</bdi> · <bdi lang="ar">{ar}</bdi></span><span>Scan, choose, eat. No app needed.</span><span lang="ar" dir="rtl">امسح، اختر، وكُل. لا حاجة إلى تطبيق.</span></div>
 }
 function Editor({ start, onClose }: { start: Table; onClose: () => void }) {
   const t = useT(), w = useWorld(), act = useAct(), [x, setX] = useState(start), [sure, setSure] = useState(false), old = w.tables.some((y) => y.id === x.id), twice = w.tables.some((y) => y.id !== x.id && y.number === x.number.trim())
