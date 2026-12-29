@@ -13,9 +13,10 @@ The living files are in `apps/api/prisma`. The copies in this folder show the pl
 | `migrations/20261229235000_shares_of_the_whole_price` | A guest may pay a dish with its part of tax and service, which is more than the menu price when tax is on top |
 | `migrations/20261229235500_sign_in` | Sessions that belong to one tablet, and recovery codes |
 | `migrations/20261229235900_menu_for_the_screens` | Arabic label of a dish, options shown first, which half an ingredient is on, groups that may go on one half |
+| `migrations/20261230003000_numbers_of_tables_taken_away` | A table that was taken away stays for its history, and its number is free again |
 | `grants.sql` | What the users `app`, `migrate` and `report` may do. Runs after every migration |
 
-**Checked on 29 December 2026, on PostgreSQL 18.7, on Windows:** all eight migrations run on an empty database, and the second round also on a first-round database that was full of demo orders. `prisma migrate diff` between the database and the schema is empty. All 66 database tests pass. With the triggers and checks of the second round taken out, 17 of them fail; with only the two locks taken out, the two tests with two people at the same moment fail.
+**Checked on 29 December 2026, on PostgreSQL 18.7, on Windows:** all nine migrations run on an empty database, and the second round also on a first-round database that was full of demo orders. `prisma migrate diff` between the database and the schema is empty. All 66 database tests pass. With the triggers and checks of the second round taken out, 17 of them fail; with only the two locks taken out, the two tests with two people at the same moment fail.
 **Not checked:** a managed PostgreSQL, and Linux.
 
 ## On your computer, without Docker

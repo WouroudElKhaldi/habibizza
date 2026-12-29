@@ -1499,7 +1499,8 @@ model DiningTable {
   branch   Branch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
   sessions TableSession[]
 
-  @@unique([branchId, number])
+  /// The number is unique among the tables that are there (uq_table_number, in SQL).
+  @@index([branchId])
   @@map("dining_tables")
 }
 
