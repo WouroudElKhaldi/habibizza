@@ -7,12 +7,23 @@ import { route, type Input } from '../../http.ts'
 import { isOpen, nextOpening, slots, type BranchFacts } from './branches.rules.ts'
 
 /** With its hours, and the special days that can still matter. */
-const withHours = (now: Date) => ({ hours: { orderBy: [{ dayOfWeek: 'asc' }, { opensMin: 'asc' }] }, hourExceptions: { where: { date: { gte: new Date(now.getTime() - 3 * 86_400_000) } } } }) satisfies Prisma.BranchInclude
-type Row = Prisma.BranchGetPayload<{ include: ReturnType<typeof withHours> }>
+export const withHours = (now: Date) => ({ hours: { orderBy: [{ dayOfWeek: 'asc' }, { opensMin: 'asc' }] }, hourExceptions: { where: { date: { gte: new Date(now.getTime() - 3 * 86_400_000) } } } }) satisfies Prisma.BranchInclude
+export type Row = Prisma.BranchGetPayload<{ include: ReturnType<typeof withHours> }>
 export const factsOf = (b: Row): BranchFacts => ({
   id: b.id, isActive: b.isActive, isPaused: b.isPaused, acceptsDelivery: b.acceptsDelivery, deliveryKm: Number(b.deliveryKm), latitude: Number(b.latitude), longitude: Number(b.longitude), timezone: b.timezone,
   hours: b.hours, specialDays: b.hourExceptions.map((x) => ({ ...x, date: x.date.toISOString().slice(0, 10) })),
 })
+/** A branch in the words of openapi.yaml. An own QR code without a text leads nowhere, so that way to pay is off. */
+export function shownBranch(b: Row, ownQr: boolean, now: Date) {
+  const facts = factsOf(b)
+  return {
+    id: b.id, name: b.name, nameAr: b.nameAr, phone: b.phone, email: b.email, addressLine: b.addressLine, addressLineAr: b.addressLineAr, latitude: facts.latitude, longitude: facts.longitude,
+    isOpenNow: isOpen(facts, now), isPaused: b.isPaused, nextOpenAt: nextOpening(facts, now), hours: b.hours.map(({ dayOfWeek, opensMin, closesMin }) => ({ dayOfWeek, opensMin, closesMin })),
+    fulfilments: [b.acceptsDelivery && 'DELIVERY', b.acceptsPickup && 'PICKUP', b.acceptsDineIn && 'DINE_IN'].filter(Boolean),
+    prepMinutes: b.prepMinutes, deliveryKm: facts.deliveryKm, deliveryFeeMinor: Number(b.deliveryFeeMinor), minOrderMinor: Number(b.minOrderMinor), codLimitMinor: Number(b.codLimitMinor),
+    paymentMethods: ['WHISH', ownQr && 'WHISH_QR', b.acceptsDelivery && 'CASH_ON_DELIVERY', b.acceptsPickup && 'CASH_ON_PICKUP', b.acceptsDineIn && 'CASH_AT_TABLE'].filter(Boolean),
+  }
+}
 
 type Spot = { kind: string; staffOnly?: boolean; name?: unknown; tone?: unknown }
 type Floor = { spots: Spot[] }
@@ -30,18 +41,8 @@ export class Branches {
     return { taxPercent: taxRateBps / 100, pricesIncludeTax, exchangeRate: rate && { fromCurrency: rate.fromCurrency, toCurrency: rate.toCurrency, rate: rate.rate.toFixed() }, name, nameAr, currency, currencyExponent, cashCurrency, supportPhone, supportEmail, termsUrl, privacyUrl }
   }
   async list() {
-    // An own QR code without a text leads nowhere, so that way to pay is off.
     const now = new Date(), [rows, ownQr] = await Promise.all([this.db.q.branch.findMany({ where: { isActive: true }, include: withHours(now), orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }), setting(this.db, 'payments.whishQrText')])
-    return { items: rows.map((b) => {
-      const facts = factsOf(b)
-      return {
-        id: b.id, name: b.name, nameAr: b.nameAr, phone: b.phone, email: b.email, addressLine: b.addressLine, addressLineAr: b.addressLineAr, latitude: facts.latitude, longitude: facts.longitude,
-        isOpenNow: isOpen(facts, now), isPaused: b.isPaused, nextOpenAt: nextOpening(facts, now), hours: b.hours.map(({ dayOfWeek, opensMin, closesMin }) => ({ dayOfWeek, opensMin, closesMin })),
-        fulfilments: [b.acceptsDelivery && 'DELIVERY', b.acceptsPickup && 'PICKUP', b.acceptsDineIn && 'DINE_IN'].filter(Boolean),
-        prepMinutes: b.prepMinutes, deliveryKm: facts.deliveryKm, deliveryFeeMinor: Number(b.deliveryFeeMinor), minOrderMinor: Number(b.minOrderMinor), codLimitMinor: Number(b.codLimitMinor),
-        paymentMethods: ['WHISH', ownQr && 'WHISH_QR', b.acceptsDelivery && 'CASH_ON_DELIVERY', b.acceptsPickup && 'CASH_ON_PICKUP', b.acceptsDineIn && 'CASH_AT_TABLE'].filter(Boolean),
-      }
-    }) }
+    return { items: rows.map((b) => shownBranch(b, Boolean(ownQr), now)) }
   }
   async slots({ params }: Input) {
     const now = new Date(), b = await this.db.q.branch.findFirst({ where: { id: params['id'] ?? '', isActive: true }, include: withHours(now) })

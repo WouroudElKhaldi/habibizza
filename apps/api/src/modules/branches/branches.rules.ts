@@ -75,3 +75,22 @@ export function distanceKm(a: Place, b: Place): number {
 export function branchFor<T extends Pick<BranchFacts, 'id' | 'isActive' | 'acceptsDelivery' | 'deliveryKm' | 'latitude' | 'longitude'>>(branches: readonly T[], to: Place): T | undefined {
   return branches.filter((b) => b.isActive && b.acceptsDelivery).map((b) => ({ b, km: distanceKm(b, to) })).filter((x) => x.km <= x.b.deliveryKm).toSorted((x, y) => x.km - y.km || (x.b.id < y.b.id ? -1 : 1))[0]?.b
 }
+
+const DAY_MIN = 1440, WEEK = 7 * DAY_MIN
+/** What is wrong with these hours, or nothing. Hours after midnight belong to the evening before, and Saturday night goes into Sunday. */
+export function hoursProblem(weekly: readonly Hours[]): 'length' | 'overlap' | undefined {
+  if (weekly.some((h) => h.closesMin <= h.opensMin || h.closesMin > h.opensMin + DAY_MIN)) return 'length'
+  const spans = weekly.map((h) => ({ from: h.dayOfWeek * DAY_MIN + h.opensMin, to: h.dayOfWeek * DAY_MIN + h.closesMin })).sort((a, b) => a.from - b.from), first = spans[0]
+  if (first && spans.some((s, i) => s.to > (spans[i + 1]?.from ?? first.from + WEEK))) return 'overlap'
+}
+
+type PlanSpot = { id: string; kind: string; x: number; y: number; w: number; h: number; turn: number; tableId?: string }
+type PlanTable = { id: string; number: string; seats: number }
+/** The same rules as on the screen where the plan is drawn. */
+export function planProblem(floors: readonly { id: string; w: number; h: number; spots: readonly PlanSpot[] }[], tables: readonly PlanTable[]): 'noFloor' | 'size' | 'number' | 'place' | undefined {
+  const spots = floors.flatMap((f) => f.spots), placed = spots.filter((s) => s.kind === 'TABLE').map((s) => s.tableId), twice = (list: readonly unknown[]) => new Set(list).size < list.length
+  if (!floors.length) return 'noFloor'
+  if (floors.some((f) => !(f.w >= 100 && f.w <= 100_000 && f.h >= 100 && f.h <= 100_000)) || spots.some((s) => ![s.x, s.y, s.w, s.h, s.turn].every(Number.isFinite) || s.w < 10 || s.h < 10)) return 'size'
+  if (tables.some((t) => !t.number) || twice(tables.map((t) => t.number))) return 'number'
+  if (twice([...floors.map((f) => f.id), ...spots.map((s) => s.id)]) || twice(placed) || twice(tables.map((t) => t.id)) || placed.some((id) => !tables.some((t) => t.id === id)) || spots.some((s) => s.kind !== 'TABLE' && s.tableId)) return 'place'
+}

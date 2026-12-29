@@ -6,6 +6,7 @@ import { route, type Input } from '../../http.ts'
 import { make, type Choice } from '../customization/customization.rules.ts'
 import { unitPrice } from '../pricing/pricing.rules.ts'
 import { PublicUrl } from '../users/users.ts'
+import { homeOf } from './home.ts'
 import { answersOf, readMenu, withGroups, type Dish, type Menu } from './menu.ts'
 import { after, fromCursor, toCursor, type Place } from './pages.ts'
 
@@ -66,18 +67,9 @@ export class Catalog {
     return { items: page.map((x) => x.card), nextCursor: last && hits.length > limit ? toCursor(last.place) : null }
   }
 
-  /** `config.productIds` says what stands in a section: chosen by the staff, or worked out here. */
   async home({ query }: Input) {
-    const [{ answers: { products, categories } }, rows] = await Promise.all([this.fresh(query['branchId'] as string | undefined), this.db.q.homeSection.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] })])
-    const cards = products.map((p) => p.card), pizzas = products.filter((p) => p.kind === 'PIZZA' && p.card.isAvailable).map((p) => p.card)
-    const best = pizzas.toSorted((a, b) => Number(b.badge === 'Best seller') - Number(a.badge === 'Best seller') || b.ratingCount - a.ratingCount).slice(0, 8), hero = pizzas.filter((p) => p.badge === 'New')
-    const used = new Set<string>(), sections = rows.map(({ id, type, title, titleAr, config: raw, isActive }) => {
-      const config = (raw ?? {}) as Record<string, unknown>, chosen = Array.isArray(config['productIds']) ? config['productIds'] : undefined, group = categories.find((c) => c.slug === config['category'])?.id
-      const own = chosen ? chosen.flatMap((x) => cards.find((c) => c.id === x) ?? []) : type === 'best' ? best : type === 'hero' ? (hero.length ? hero : best).slice(0, 1) : type === 'collection' && group ? pizzas.filter((p) => p.categoryIds.includes(group)) : undefined
-      own?.forEach((c) => used.add(c.id))
-      return { id, type, ...(title === null ? {} : { title }), ...(titleAr === null ? {} : { titleAr }), config: own ? { ...config, productIds: own.map((c) => c.id) } : config, isActive }
-    })
-    return { sections, products: cards.filter((c) => used.has(c.id)) }
+    const [{ answers }, rows] = await Promise.all([this.fresh(query['branchId'] as string | undefined), this.db.q.homeSection.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] })])
+    return homeOf(answers, rows)
   }
 
   /** What one dish costs as chosen, before it is in the basket. The basket and the order work it out again. */
