@@ -1,0 +1,32 @@
+{
+  "name": "habibizza",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "packageManager": "pnpm@12.8.1",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "phone": "pnpm --filter @hbz/mobile run phone",
+    "phone:web": "node scripts/phone-web.mjs",
+    "typecheck": "pnpm -r --parallel run typecheck && tsc -p tests/tsconfig.json --noEmit",
+    "test": "node scripts/test.mjs",
+    "e2e": "playwright test",
+    "lint": "node scripts/lint.mjs",
+    "tokens:gen": "node packages/tokens/generate.mjs",
+    "tokens:check": "node packages/tokens/generate.mjs --check",
+    "contracts:gen": "openapi-typescript docs/06-api-specification/openapi.yaml -o packages/contracts/src/schema.ts",
+    "check": "pnpm tokens:check && pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24",
+    "ajv": "8.21.0",
+    "ajv-formats": "^3.0.1",
+    "fast-check": "^4",
+    "openapi-typescript": "7.13.0",
+    "sharp": "^0.34",
+    "typescript": "~6.0.3",
+    "vitest": "5.1.2",
+    "yaml": "^2"
+  }
+}

@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+nodeLinker: hoisted
+allowBuilds:
+  sharp: true
+  esbuild: true
+  '@shopify/react-native-skia': true
+  '@swc/core': true
+overrides:
+  react: 19.3.0
+  react-dom: 19.3.0
