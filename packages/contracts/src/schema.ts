@@ -1537,7 +1537,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Drawers with their differences, newest first */
+        get: operations["getStaffCashShifts"];
         put?: never;
         /** Open the drawer */
         post: operations["postStaffCashShifts"];
@@ -2605,6 +2606,40 @@ export interface paths {
         put?: never;
         /** Join a table chosen on the floor plan. The first round always waits for the waiter */
         post: operations["postBranchesIdTablesTableIdJoin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Refunds, newest first */
+        get: operations["getStaffRefunds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/refunds/{id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The money was sent back by hand */
+        post: operations["postStaffRefundsIdDone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3864,7 +3899,7 @@ export interface components {
             closedAt: string | null;
             openingFloat: components["schemas"]["CashAmounts"];
             /** @description What should be inside. While the drawer is open it is null, unless the caller has audit.read: whoever counts must not know the sum (T-33). After closing everyone who sees the drawer sees it */
-            expectedCash: components["schemas"]["CashAmounts"] | null;
+            expectedCash: components["schemas"]["CashExpected"] | null;
             countedCash: components["schemas"]["CashAmounts"] | null;
         };
         CashPaymentInput: {
@@ -4499,6 +4534,80 @@ export interface components {
             isOpenNow: boolean;
             isTaken: boolean;
             guestCount: number;
+        };
+        /** @description Minor units per currency. Below zero is possible: change given in pounds on a dollar sale, from a drawer that had no pounds */
+        CashExpected: {
+            [key: string]: string;
+        };
+        StaffRefund: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description Minor units, for example cents
+             */
+            amountMinor: number;
+            /** @enum {string} */
+            status: "REQUESTED" | "APPROVED" | "PROCESSING" | "SUCCEEDED" | "FAILED" | "DENIED";
+            reason: string;
+            /** Format: uuid */
+            paymentId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** @enum {string} */
+            method: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "CASH_AT_TABLE" | "WHISH" | "WHISH_QR" | "ONLINE_CARD";
+            /** @description The order or the table it is about, for example "#1042" or "Table 7" */
+            label: string;
+            currency: string;
+            /** Format: date-time */
+            createdAt: string;
+            completedAt: string | null;
+            requestedBy: {
+                /** Format: uuid */
+                id: string;
+                fullName: string;
+            } | null;
+            decidedBy: {
+                /** Format: uuid */
+                id: string;
+                fullName: string;
+            } | null;
+            /** @description Of the transfer that gave the money back */
+            reference: string | null;
+            /** @description Waits for a person to send the money back and type the reference */
+            byHand: boolean;
+        };
+        RefundDone: {
+            reference: string;
+        };
+        StaffRefundPage: {
+            items: components["schemas"]["StaffRefund"][];
+            nextCursor?: string | null;
+        };
+        StaffCashShift: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            openedAt: string;
+            closedAt: string | null;
+            openingFloat: components["schemas"]["CashAmounts"];
+            expectedCash: components["schemas"]["CashExpected"] | null;
+            countedCash: components["schemas"]["CashAmounts"] | null;
+            /** Format: uuid */
+            branchId: string;
+            cashier: {
+                /** Format: uuid */
+                id: string;
+                fullName: string;
+            };
+            /** @description Counted minus expected, null while the drawer is open */
+            difference: components["schemas"]["CashExpected"] | null;
+            /** @description What the drawer before this one was counted at. It should be the opening float */
+            previousCount: components["schemas"]["CashAmounts"] | null;
+        };
+        StaffCashShiftPage: {
+            items: components["schemas"]["StaffCashShift"][];
+            nextCursor?: string | null;
         };
     };
     responses: never;
@@ -11215,6 +11324,67 @@ export interface operations {
             };
         };
     };
+    getStaffCashShifts: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                /** @description Only this branch. Without it: every branch this person works in */
+                branchId?: components["parameters"]["StaffBranchFilter"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCashShiftPage"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     postStaffCashShifts: {
         parameters: {
             query?: never;
@@ -16633,6 +16803,160 @@ export interface operations {
                 };
             };
             /** @description JOIN_CODE_INVALID, VALIDATION_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffRefunds: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                /** @description Only this branch. Without it: every branch this person works in */
+                branchId?: components["parameters"]["StaffBranchFilter"];
+                status?: "REQUESTED" | "APPROVED" | "PROCESSING" | "SUCCEEDED" | "FAILED" | "DENIED";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffRefundPage"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postStaffRefundsIdDone: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID made once per user action and reused on retry. Kept 24 hours */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundDone"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refund"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description CONFLICT, IDEMPOTENCY_IN_PROGRESS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description VALIDATION_FAILED, IDEMPOTENCY_MISMATCH */
             422: {
                 headers: {
                     [name: string]: unknown;

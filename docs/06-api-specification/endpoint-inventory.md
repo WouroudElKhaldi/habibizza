@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**175 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**178 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -190,6 +190,7 @@
 | Method and path | What it does | Who | Permission | Notes |
 |---|---|---|---|---|
 | `POST /staff/cash-shifts` | Open the drawer | Staff | `cash.shift` | needs Idempotency-Key |
+| `GET /staff/cash-shifts` | Drawers with their differences | Staff | `audit.read` |  |
 | `GET /staff/cash-shifts/current` | My open drawer | Staff | `cash.shift` |  |
 | `POST /staff/cash-shifts/current/movements` | Cash in or out | Staff | `cash.shift` | needs Idempotency-Key |
 | `POST /staff/cash-shifts/current/close` | Count and close | Staff | `cash.shift` | needs Idempotency-Key |
@@ -274,8 +275,10 @@
 |---|---|---|---|---|
 | `GET /staff/payments` | Payments | Staff | `payments.read` |  |
 | `POST /staff/payments/{id}/refunds` | Request a refund | Staff | `refunds.request` | needs Idempotency-Key |
+| `GET /staff/refunds` | Refunds, open and done | Staff | `refunds.request` |  |
 | `POST /staff/refunds/{id}/approve` | Approve a refund | Staff | `refunds.approve` | needs Idempotency-Key |
 | `POST /staff/refunds/{id}/deny` | Deny a refund | Staff | `refunds.approve` | needs Idempotency-Key |
+| `POST /staff/refunds/{id}/done` | The money was sent back by hand | Staff | `refunds.approve` | needs Idempotency-Key |
 | `GET /staff/reports/{report}` | Sales, products, hours, staff, payments | Staff | `reports.read` |  |
 | `GET /staff/audit-logs` | Who did what | Staff | `audit.read` |  |
 | `PATCH /staff/reviews/{id}` | Publish or hide a review | Staff | `support.manage` |  |

@@ -5220,6 +5220,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    get:
+      tags:
+      - Cashier
+      summary: Drawers with their differences, newest first
+      operationId: getStaffCashShifts
+      security:
+      - staffCookie: []
+      x-permission: audit.read
+      parameters:
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      - $ref: "#/components/parameters/StaffBranchFilter"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffCashShiftPage"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /staff/cash-shifts/current:
     get:
       tags:
@@ -9327,6 +9370,135 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /staff/refunds:
+    get:
+      tags:
+      - Money and oversight
+      summary: Refunds, newest first
+      operationId: getStaffRefunds
+      security:
+      - staffCookie: []
+      x-permission: refunds.request
+      parameters:
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      - $ref: "#/components/parameters/StaffBranchFilter"
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - REQUESTED
+          - APPROVED
+          - PROCESSING
+          - SUCCEEDED
+          - FAILED
+          - DENIED
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffRefundPage"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/refunds/{id}/done:
+    post:
+      tags:
+      - Money and oversight
+      summary: The money was sent back by hand
+      operationId: postStaffRefundsIdDone
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: refunds.approve
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Refund"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: CONFLICT, IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: VALIDATION_FAILED, IDEMPOTENCY_MISMATCH
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefundDone"
 components:
   securitySchemes:
     customerToken:
@@ -12969,7 +13141,7 @@ components:
           $ref: '#/components/schemas/CashAmounts'
         expectedCash:
           anyOf:
-          - $ref: '#/components/schemas/CashAmounts'
+          - $ref: '#/components/schemas/CashExpected'
           - type: 'null'
           description: "What should be inside. While the drawer is open it is null, unless the caller has audit.read: whoever counts must not know the sum (T-33). After closing everyone who sees the drawer sees it"
         countedCash:
@@ -14746,3 +14918,195 @@ components:
       - isOpenNow
       - isTaken
       - guestCount
+    CashExpected:
+      type: object
+      additionalProperties:
+        type: string
+        pattern: ^-?\d+$
+      description: "Minor units per currency. Below zero is possible: change given in pounds on a dollar sale, from a drawer that had no pounds"
+    StaffRefund:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Minor units, for example cents
+        status:
+          type: string
+          enum:
+          - REQUESTED
+          - APPROVED
+          - PROCESSING
+          - SUCCEEDED
+          - FAILED
+          - DENIED
+        reason:
+          type: string
+        paymentId: &a1
+          type: string
+          format: uuid
+        branchId: *a1
+        method:
+          type: string
+          enum:
+          - CASH_ON_DELIVERY
+          - CASH_ON_PICKUP
+          - CASH_AT_TABLE
+          - WHISH
+          - WHISH_QR
+          - ONLINE_CARD
+        label:
+          type: string
+          description: The order or the table it is about, for example "#1042" or "Table 7"
+        currency:
+          type: string
+          pattern: ^[A-Z]{3}$
+        createdAt: &a2
+          type: string
+          format: date-time
+        completedAt:
+          anyOf:
+          - *a2
+          - type: "null"
+        requestedBy:
+          anyOf:
+          - &a3
+            type: object
+            additionalProperties: false
+            properties:
+              id: *a1
+              fullName:
+                type: string
+            required:
+            - id
+            - fullName
+          - type: "null"
+        decidedBy:
+          anyOf:
+          - *a3
+          - type: "null"
+        reference:
+          type:
+          - string
+          - "null"
+          description: Of the transfer that gave the money back
+        byHand:
+          type: boolean
+          description: Waits for a person to send the money back and type the reference
+      required:
+      - id
+      - amountMinor
+      - status
+      - reason
+      - paymentId
+      - branchId
+      - method
+      - label
+      - currency
+      - createdAt
+      - completedAt
+      - requestedBy
+      - decidedBy
+      - reference
+      - byHand
+    RefundDone:
+      type: object
+      additionalProperties: false
+      properties:
+        reference:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+      - reference
+    StaffRefundPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffRefund"
+        nextCursor:
+          type:
+          - string
+          - "null"
+      required:
+      - items
+    StaffCashShift:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type:
+          - string
+          - "null"
+        openingFloat:
+          $ref: "#/components/schemas/CashAmounts"
+        expectedCash:
+          anyOf:
+          - $ref: "#/components/schemas/CashExpected"
+          - type: "null"
+        countedCash:
+          anyOf:
+          - $ref: "#/components/schemas/CashAmounts"
+          - type: "null"
+        branchId: &a4
+          type: string
+          format: uuid
+        cashier:
+          type: object
+          additionalProperties: false
+          properties:
+            id: *a4
+            fullName:
+              type: string
+          required:
+          - id
+          - fullName
+        difference:
+          anyOf:
+          - $ref: "#/components/schemas/CashExpected"
+          - type: "null"
+          description: Counted minus expected, null while the drawer is open
+        previousCount:
+          anyOf:
+          - $ref: "#/components/schemas/CashAmounts"
+          - type: "null"
+          description: What the drawer before this one was counted at. It should be the opening float
+      required:
+      - id
+      - openedAt
+      - closedAt
+      - openingFloat
+      - expectedCash
+      - countedCash
+      - branchId
+      - cashier
+      - difference
+      - previousCount
+    StaffCashShiftPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffCashShift"
+        nextCursor:
+          type:
+          - string
+          - "null"
+      required:
+      - items
