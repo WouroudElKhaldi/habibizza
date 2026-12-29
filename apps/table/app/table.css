@@ -38,8 +38,6 @@ html[lang=ar] :is(p,h1,h2,h3,small,b){line-height:1.55}
 .mascot{block-size:calc(var(--x16)*3)}
 .join>p{font:var(--t-body-lg);color:var(--text-muted)}
 .join form{display:grid;gap:var(--x4);inline-size:100%;padding:var(--x5);border-radius:var(--r-card);background:var(--surface);text-align:start}
-.faces{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--x3)}
-.faces span:not(.ui-avatar){display:flex;align-items:center;gap:var(--x2);font:var(--t-label)}
 .tables{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--x3);inline-size:100%}
 .tables a{display:grid;padding:var(--x3);border-radius:var(--r-lg);background:var(--brand);color:var(--on-brand);text-decoration:none}
 .tables-at{display:grid;gap:var(--x3);inline-size:100%;text-align:start} .tables-at h2{font:var(--t-title)}
