@@ -53,13 +53,14 @@ export function IconButton({ name, label, onPress, tone = 'plain', size = sz.tou
   )
 }
 
-/** Halal is a calm green moon. Not halal is a solid dark plum label that says why. Never colour alone. */
+/** Halal is a calm green moon. Not halal is a solid dark plum label that says why. Not confirmed is only an outline. Never colour alone. */
 export function HalalMark({ halal, size = 'full' }: { halal: Halal; size?: 'full' | 'short' }) {
-  const c = useColors(), { lang } = useApp(), ok = halal.status === 'HALAL'
+  const c = useColors(), { lang } = useApp(), ok = halal.status === 'HALAL', open = !ok && !halal.because.length
+  const ink = ok ? 'onHalal' : open ? 'nonHalal' : 'onNonHalal'
   const words = size === 'full' ? halalLabel(halal) : halalShort(halal)
   return (
-    <View accessible accessibilityLabel={halalLabel(halal)[lang === 'ar' ? 1 : 0]} style={[s.row, { gap: sp.x1, alignSelf: 'flex-start', borderRadius: rad.full, paddingVertical: sp.x1, paddingHorizontal: sp.x3, backgroundColor: ok ? c.halal : c.nonHalal }]}>
-      <Icon name={ok ? 'crescent' : 'warning'} size={14} stroke={2.4} color={ok ? c.onHalal : c.onNonHalal} /><Txt v="caption" w={700} c={ok ? 'onHalal' : 'onNonHalal'} words={words} />
+    <View accessible accessibilityLabel={halalLabel(halal)[lang === 'ar' ? 1 : 0]} style={[s.row, { gap: sp.x1, alignSelf: 'flex-start', borderRadius: rad.full, paddingVertical: sp.x1, paddingHorizontal: sp.x3, borderWidth: 1.5, borderColor: ok ? c.halal : c.nonHalal, backgroundColor: ok ? c.halal : open ? c.surfaceRaised : c.nonHalal }]}>
+      <Icon name={ok ? 'crescent' : open ? 'info' : 'warning'} size={14} stroke={2.4} color={c[ink]} /><Txt v="caption" w={700} c={ink} words={words} />
     </View>
   )
 }

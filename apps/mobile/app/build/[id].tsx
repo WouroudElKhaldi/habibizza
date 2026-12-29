@@ -4,10 +4,10 @@ import { ScrollView, useWindowDimensions, View, type HostInstance } from 'react-
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { allergensFor, halalFor, lineAvailable, priceOf, removable, visibleProducts, type Choice, type GroupKey, type Pick } from '@hbz/fixtures'
-import { allergenNames, formatMoney, type Text } from '@hbz/shared'
+import { allergenNames, formatMoney, halalLabel, halalShort, type Text } from '@hbz/shared'
 import { haptic, useSpringValue } from '../../src/motion'
 import { direction } from '../../src/motion/dir'
-import { defaultPick, findProduct, haramIn, isPizza, nameOf, sceneFor, soldOut } from '../../src/menu/data'
+import { defaultPick, findProduct, halalIn, isHalal, isPizza, nameOf, sceneFor, soldOut } from '../../src/menu/data'
 import { crustName, SizeSwitch } from '../../src/menu/OrderCard'
 import { IngredientPicture, ProductPicture } from '../../src/menu/pictures'
 import { DetailsSheet } from '../../src/menu/sheets'
@@ -51,13 +51,13 @@ export default function Builder() {
     setPick((p) => ({ ...p, choices: [...p.choices, { key, portion: 'WHOLE', intensity: 'NORMAL' }] }))
   }
   const surprise = () => {
-    const pool = product.groups.filter((g) => g.key === 'topping' || g.key === 'extra').flatMap((g) => g.options).filter((o) => !world.soldOut.includes(o.key) && !haramIn(o.key))
+    const pool = product.groups.filter((g) => g.key === 'topping' || g.key === 'extra').flatMap((g) => g.options).filter((o) => !world.soldOut.includes(o.key) && isHalal(o.key))
     const chosen = [...pool].sort(() => Math.random() - 0.5).slice(0, 3)
     setPick((p) => ({ ...p, removed: [], choices: chosen.map((o) => ({ key: o.key, portion: 'WHOLE', intensity: 'NORMAL' })) }))
     say(t(`Chef's mood: ${chosen.map((o) => o.name[0].toLowerCase()).join(', ')}`, `مزاج الشيف: ${chosen.map((o) => o.name[1]).join('، ')}`), () => setPick(pick))
   }
   const group = product.groups.find((g) => g.key === step), keys = new Set(group?.options.map((o) => o.key))
-  const options = group?.options.filter((o) => !me.halalOnly || !haramIn(o.key)) ?? [], hidden = (group?.options.length ?? 0) - options.length
+  const options = group?.options.filter((o) => !me.halalOnly || isHalal(o.key)) ?? [], hidden = (group?.options.length ?? 0) - options.length
   const count = (k: Step) => { const g = product.groups.find((x) => x.key === k); return k === 'off' ? pick.removed.length : g?.display === 'multiple' ? pick.choices.filter((x) => g.options.some((o) => o.key === x.key)).length : 0 }
   return (
     <View style={[s.fill, { backgroundColor: c.bg, paddingTop: inset.top }]}>
@@ -84,15 +84,15 @@ export default function Builder() {
           </View>}
         </View>}
         {group && step === 'sauce' && (other || product.base.split) ? <Card tone="peach"><Txt>{t('Each half keeps its own sauce. That is the point of two halves.', 'كل نصف يحتفظ بصلصته. هذه فكرة النصفين.')}</Txt></Card> : group && options.map((o) => {
-          const single = group.display === 'single', chosen = pick.choices.find((x) => x.key === o.key), on = single ? (step === 'crust' ? pick.crust : pick.sauce) === o.key : !!chosen, off = world.soldOut.includes(o.key), haram = haramIn(o.key)
+          const single = group.display === 'single', chosen = pick.choices.find((x) => x.key === o.key), on = single ? (step === 'crust' ? pick.crust : pick.sauce) === o.key : !!chosen, off = world.soldOut.includes(o.key), h = halalIn(o.key), no = h.status === 'NOT_HALAL'
           const mine = single && (step === 'crust' ? product.base.crust : product.base.sauce) === o.key, name = step === 'crust' ? crustName(product, { ...pick, crust: o.key })[i] : o.name[i]
           // Large words on a small phone: the price goes under the name, so the name keeps its room.
           const tight = k > 1 && win.width < 400, cost = mine ? null : <Txt c="textMuted">{o.priceMinor ? `+${money(o.priceMinor)}` : t('Free', 'مجانًا')}</Txt>
           return (
             <View key={o.key} style={{ borderRadius: rad.lg, borderWidth: 2, borderColor: on ? c.brandInk : c.border, backgroundColor: c.surfaceRaised }}>
-              <Press role={single ? 'radio' : 'checkbox'} checked={on} disabled={off} label={`${name}${haram ? t(`, contains ${haram}`, haram === 'pork' ? '، يحتوي على خنزير' : '، يحتوي على كحول') : ''}`} onPress={() => (single ? setPick((p) => ({ ...p, [step]: o.key })) : toggle(group.key, o.key, group.max, keys))} style={[s.row, { gap: sp.x3, padding: sp.x2, paddingEnd: sp.x4, minHeight: sz.button }]}>
+              <Press role={single ? 'radio' : 'checkbox'} checked={on} disabled={off} label={`${name}${no ? t(`, ${halalLabel(h)[0]}`, `، ${halalLabel(h)[1]}`) : ''}`} onPress={() => (single ? setPick((p) => ({ ...p, [step]: o.key })) : toggle(group.key, o.key, group.max, keys))} style={[s.row, { gap: sp.x3, padding: sp.x2, paddingEnd: sp.x4, minHeight: sz.button }]}>
                 <IngredientPicture id={o.key} size={44} />
-                <View style={s.fill}><Txt v="label">{name}</Txt>{tight && cost}{off ? <Txt v="caption" c="danger">{t('Sold out today', 'نفد اليوم')}</Txt> : haram ? <Txt v="caption" c="nonHalal" w={700}>{haram === 'pork' ? t('Not halal: pork', 'غير حلال: خنزير') : t('Not halal: alcohol', 'غير حلال: كحول')}</Txt> : mine ? <Txt v="caption" c="textMuted">{t('Our recipe', 'وصفتنا')}</Txt> : null}</View>
+                <View style={s.fill}><Txt v="label">{name}</Txt>{tight && cost}{off ? <Txt v="caption" c="danger">{t('Sold out today', 'نفد اليوم')}</Txt> : no ? <Txt v="caption" c="nonHalal" w={700} words={halalShort(h)} /> : mine ? <Txt v="caption" c="textMuted">{t('Our recipe', 'وصفتنا')}</Txt> : null}</View>
                 {!tight && cost}
                 <View style={[s.center, { width: sp.x6, height: sp.x6, borderRadius: rad.full, backgroundColor: on ? c.brand : c.peach }]}><Icon name={on ? 'check' : 'plus'} size={16} stroke={3} color={on ? c.onBrand : c.brandInk} /></View>
               </Press>
@@ -102,7 +102,7 @@ export default function Builder() {
               </View>}
             </View>)
         })}
-        {hidden > 0 && <Txt v="caption" c="textMuted">{t(`${hidden} non-halal choices are hidden because "Halal only" is on.`, `أُخفي ${hidden} من الخيارات غير الحلال لأن "حلال فقط" مفعّل.`)}</Txt>}
+        {hidden > 0 && <Txt v="caption" c="textMuted">{t(`"Halal only" is on. Hidden choices, not halal or not confirmed: ${hidden}.`, `"حلال فقط" مفعّل. الخيارات المخفية، غير الحلال أو غير المؤكدة: ${hidden}.`)}</Txt>}
         {step === 'off' && [...new Set([...removable(product), ...(other ? removable(other) : [])])].map((k) => { const gone = pick.removed.includes(k); return <Press key={k} role="checkbox" checked={gone} label={t(`No ${nameOf(k)[0]}`, `بدون ${nameOf(k)[1]}`)} onPress={() => setPick((p) => ({ ...p, removed: gone ? p.removed.filter((x) => x !== k) : [...p.removed, k] }))} style={[s.row, { gap: sp.x3, padding: sp.x2, paddingEnd: sp.x4, minHeight: sz.button, borderRadius: rad.lg, borderWidth: 2, borderColor: gone ? c.danger : c.border, backgroundColor: c.surfaceRaised }]}><IngredientPicture id={k} size={44} /><Txt v="label" style={[s.fill, gone && { textDecorationLine: 'line-through' }]}>{nameOf(k)[i]}</Txt><Txt v="label" c={gone ? 'danger' : 'brandInk'}>{gone ? t('Left out', 'بدون') : t('Take off', 'أزل')}</Txt></Press> })}
       </ScrollView>
       <View style={[s.wrap, { alignItems: 'center', gap: sp.x3, padding: sp.x4, paddingBottom: Math.max(inset.bottom, sp.x4), borderTopWidth: 1, borderColor: c.border, width: col }]}>

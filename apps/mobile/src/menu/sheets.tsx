@@ -9,7 +9,7 @@ import { Button, HalalMark, IconButton, Press } from '../ui/controls'
 import { Card, Sheet } from '../ui/layout'
 import { rad, s, sp, sz, Txt, useColors } from '../ui/theme'
 import { IngredientPicture, ProductPicture } from './pictures'
-import { haramIn, isPizza, nameOf } from './data'
+import { halalIn, isPizza, nameOf } from './data'
 
 export function CrustSheet({ open, onClose, product, pick, setPick }: { open: boolean; onClose: () => void; product: Product; pick: Pick; setPick: (p: Pick) => void }) {
   const { t, lang, world } = useApp(), c = useColors(), i = lang === 'ar' ? 1 : 0
@@ -49,8 +49,8 @@ export function DetailsSheet({ open, onClose, product, pick, onAdd }: { open: bo
       {inside.length > 0 && <View style={{ gap: sp.x2 }}>
         <Txt v="label">{t('What is on it', 'المكونات')}</Txt>
         <View style={[s.wrap, { gap: sp.x2 }]}>{inside.map((key) => {
-          const haram = haramIn(key)
-          return <View key={key} style={[s.row, { gap: sp.x2, paddingEnd: sp.x3, paddingStart: sp.x1, height: sz.pill, borderRadius: rad.full, backgroundColor: c.peach, borderWidth: haram ? 1.5 : 0, borderColor: c.nonHalal }]}><IngredientPicture id={key} size={30} /><Txt v="caption">{nameOf(key)[i]}</Txt>{haram && <Txt v="caption" w={700} c="nonHalal">{haram === 'pork' ? t('pork', 'خنزير') : t('alcohol', 'كحول')}</Txt>}</View>
+          const h = halalIn(key), no = h.status === 'NOT_HALAL'
+          return <View key={key} style={[s.row, { gap: sp.x2, paddingEnd: sp.x3, paddingStart: sp.x1, height: sz.pill, borderRadius: rad.full, backgroundColor: c.peach, borderWidth: no ? 1.5 : 0, borderColor: c.nonHalal }]}><IngredientPicture id={key} size={30} /><Txt v="caption">{nameOf(key)[i]}</Txt>{no && <Txt v="caption" w={700} c="nonHalal">{h.because.length ? h.because.map((b) => (b === 'pork' ? t('pork', 'خنزير') : t('alcohol', 'كحول'))).join(t(', ', '، ')) : t('not confirmed', 'غير مؤكد')}</Txt>}</View>
         })}</View>
       </View>}
       <Card tone="peach">

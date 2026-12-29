@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { categories, contentsOf, halalFor, ingredient, lineAvailable, priceOf, sceneOf, visibleProducts, type Pick, type Product, type World } from '@hbz/fixtures'
-import { matches, type Text } from '@hbz/shared'
+import { halalOf, matches, type Halal, type Text } from '@hbz/shared'
 import type { IconName } from '../ui/Icon'
 import { useApp } from '../state/app'
 
@@ -12,8 +12,9 @@ export const isPizza = (p: Product) => !!p.base.crust
 /** Where a dish opens: a pizza among its relatives, a side on its own page. */
 export const productPage = (p: Product) => (isPizza(p) ? { pathname: '/pizza' as const, params: { id: p.id } } : { pathname: '/build/[id]' as const, params: { id: p.id } })
 export const nameOf = (key: string): Text => { const i = ingredient(key); return [i.name, i.nameAr] }
-/** Pork or alcohol in this ingredient, if any. */
-export const haramIn = (key: string): 'pork' | 'alcohol' | undefined => { const tags = ingredient(key).tags; return tags.includes('contains-pork') ? 'pork' : tags.includes('contains-alcohol') ? 'alcohol' : undefined }
+/** What one ingredient alone does to the dish: halal, not halal, or not confirmed yet. */
+export const halalIn = (key: string): Halal => halalOf([ingredient(key).tags])
+export const isHalal = (key: string) => halalIn(key).status === 'HALAL'
 export const findProduct = (w: World, id?: string) => w.products.find((p) => p.id === id)
 export const sceneFor = (w: World, pick: Pick) => { const p = findProduct(w, pick.productId); return p && isPizza(p) ? sceneOf(p, pick, findProduct(w, pick.other)) : undefined }
 export const fromPrice = (w: World, p: Product) => Math.min(...p.variants.map((v) => priceOf(w, { ...defaultPick(p), size: v.code })))

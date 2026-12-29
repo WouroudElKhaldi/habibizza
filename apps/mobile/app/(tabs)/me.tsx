@@ -33,7 +33,7 @@ export default function MeTab() {
         {row('chat', t('Help', 'المساعدة'), t('Problem with an order, call, message', 'مشكلة في طلب، اتصال، رسالة'), () => router.push('/help'))}
       </Card>
       <Card>
-        {flip('crescent', t('Halal only', 'حلال فقط'), t('Hides everything with pork or alcohol, everywhere', 'يخفي كل ما فيه خنزير أو كحول في كل مكان'), me.halalOnly, (halalOnly) => setMe({ halalOnly }))}
+        {flip('crescent', t('Halal only', 'حلال فقط'), t('Hides everything with pork or alcohol, or not confirmed as halal', 'يخفي كل ما فيه خنزير أو كحول، أو لم يُؤكَّد أنه حلال'), me.halalOnly, (halalOnly) => setMe({ halalOnly }))}
         {row('globe', t('Language', 'اللغة'), lang === 'ar' ? 'العربية' : 'English', () => setOpen('language'))}
         {row(theme === 'dark' ? 'moon' : 'sun', t('Light or dark', 'فاتح أو داكن'), themes.find(([k]) => k === me.theme)?.[1] ?? '', () => setOpen('theme'))}
         {flip('info', t('Large text', 'نص كبير'), t('Bigger words everywhere', 'كلمات أكبر في كل مكان'), me.bigText, (bigText) => setMe({ bigText }))}

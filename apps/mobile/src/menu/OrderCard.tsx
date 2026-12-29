@@ -3,13 +3,13 @@ import { View } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
 import { halalFor, optionCatalog, priceOf, type Pick, type Product } from '@hbz/fixtures'
-import { formatMoney, moneyInText } from '@hbz/shared'
+import { formatMoney, halalLabel, moneyInText } from '@hbz/shared'
 import { ms, useTimedValue } from '../motion'
 import { useApp } from '../state/app'
 import { Icon } from '../ui/Icon'
 import { Button, HalalMark, Press, Price } from '../ui/controls'
 import { rad, s, sp, sz, Txt, useColors, useScale } from '../ui/theme'
-import { haramIn, nameOf } from './data'
+import { halalIn, nameOf } from './data'
 import { IngredientPicture } from './pictures'
 import type { Swipe } from './Hero'
 
@@ -86,11 +86,11 @@ export function SizeSwitch({ product, pick, setPick, light, width }: { product: 
   )
 }
 function Extra({ id, on, onPress }: { id: string; on: boolean; onPress: () => void }) {
-  const c = useColors(), k = useScale(), { world, lang, t } = useApp(), price = extraPrice(id), name = nameOf(id)[lang === 'ar' ? 1 : 0], haram = haramIn(id)
+  const c = useColors(), k = useScale(), { world, lang, t } = useApp(), price = extraPrice(id), name = nameOf(id)[lang === 'ar' ? 1 : 0], h = halalIn(id), no = h.status === 'NOT_HALAL'
   const cost = price ? `+${formatMoney(price, world.settings.currency, lang).replace(/[.٫]00/, '')}` : t('Free', 'مجانًا')
   return (
-    <Press role="checkbox" checked={on} label={`${name}, ${cost}`} onPress={onPress} style={{ alignItems: 'center', width: 50 * k }}>
-      <View style={[s.center, { width: 46 * k, height: 46 * k, borderRadius: rad.full, backgroundColor: on ? c.surfaceRaised : c.brandTrack, borderWidth: haram ? 2 : 0, borderColor: c.nonHalal }]}><IngredientPicture id={id} size={34 * k} /></View>
+    <Press role="checkbox" checked={on} label={`${name}, ${cost}${no ? t(`, ${halalLabel(h)[0]}`, `، ${halalLabel(h)[1]}`) : ''}`} onPress={onPress} style={{ alignItems: 'center', width: 50 * k }}>
+      <View style={[s.center, { width: 46 * k, height: 46 * k, borderRadius: rad.full, backgroundColor: on ? c.surfaceRaised : c.brandTrack, borderWidth: no ? 2 : 0, borderColor: c.nonHalal }]}><IngredientPicture id={id} size={34 * k} /></View>
       {on && <View style={[s.center, { position: 'absolute', top: -2, end: 0, width: sp.x5, height: sp.x5, borderRadius: rad.full, backgroundColor: c.gold }]}><Icon name="check" size={12} stroke={3.5} color={c.onGold} /></View>}
       <Txt v="caption" c="onBrandMuted" numberOfLines={1} style={{ fontVariant: ['tabular-nums'] }}>{cost}</Txt>
     </Press>
