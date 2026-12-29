@@ -12,3 +12,6 @@ test-results
 playwright-report
 docs/01-reference-analysis/screenshots/
 docs/01-reference-analysis/animation-frames/
+
+# Local database, letters and uploads of the server
+/infra/local/
