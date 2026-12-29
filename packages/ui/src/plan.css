@@ -1,0 +1,20 @@
+/* The floor of the restaurant. Shared by the dashboard and the table page. */
+.plan{display:grid;gap:var(--x3);min-inline-size:0}
+.plan-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--x2)}
+.plan-floors,.plan-zoom{display:flex;gap:var(--x1);padding:var(--x1);border-radius:var(--r-lg);background:var(--peach);color:var(--text)} .plan-floors{overflow-x:auto;max-inline-size:100%} .plan-zoom{margin-inline-start:auto}
+.plan-floors button,.plan-zoom button{display:inline-flex;align-items:center;justify-content:center;gap:var(--x2);flex:none;min-inline-size:var(--size-touch);min-block-size:var(--size-touch);padding-inline:var(--x3);border-radius:var(--r-md);font:var(--t-label);white-space:nowrap} .plan-floors [aria-pressed=true]{background:var(--brand);color:var(--on-brand)}
+.plan-view{overflow:auto;max-block-size:74dvh;border-radius:var(--r-lg);border:thin solid var(--border);background:var(--surface);overscroll-behavior:contain}
+.plan-sheet{position:relative;margin-inline:auto;overflow:clip;isolation:isolate;background:var(--surface);user-select:none;-webkit-user-select:none}
+.plan-spot{position:absolute;inset-block-start:0;inset-inline-start:0;display:block;padding:0;border:0;background:none;font:var(--t-caption);color:var(--text)}
+/* A thin wall is still easy to catch. */
+.plan-spot::after{content:'';position:absolute;inset:min(0px,calc((100% - var(--x6)) / 2))}
+.plan-body{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border-radius:var(--x2);border:thin solid color-mix(in srgb,currentColor 28%,transparent)} .plan-body.is-round{border-radius:50%}
+.plan-ZONE{border-style:dashed;align-items:end;opacity:.55} .plan-WALL,.plan-PILLAR{border:0} .plan-WALL,.plan-WINDOW,.plan-DOOR{border-radius:var(--x1)} .plan-CLOSED{background:repeating-linear-gradient(135deg,var(--surface-raised) 0 var(--x2),var(--peach) var(--x2) var(--x4))!important}
+.plan-label{display:grid;justify-items:center;align-content:center;gap:var(--x1);max-inline-size:none;padding-inline:var(--x1);text-align:center;font:var(--t-overline)}
+.plan-icon{inline-size:var(--x5);block-size:var(--x5);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.plan-table{background:var(--surface-raised);border:medium solid var(--border);border-radius:var(--x3);overflow:visible} .plan-no{font:var(--t-label);font-variant-numeric:tabular-nums;white-space:nowrap}
+.plan-chair{position:absolute;inset-block-start:0;inset-inline-start:0;border-radius:35%;background:color-mix(in srgb,var(--text-muted) 45%,var(--surface))}
+.plan-badge-at{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1} .plan-badge{padding-inline:var(--x2);border-radius:var(--r-full);font:var(--t-overline);white-space:nowrap;background:var(--text);color:var(--bg)}
+button.plan-spot{cursor:pointer} button.plan-spot:active .plan-table{scale:.96} .plan-spot:focus-visible{outline:medium solid var(--brand-ink);outline-offset:var(--x1);border-radius:var(--x3)}
+.is-wanted{z-index:2} .is-wanted .plan-body{box-shadow:0 0 0 3px var(--surface),0 0 0 var(--x2) var(--tomato);animation:plan-here var(--ms-one-cut) 4 alternate var(--ease-in-out)} @keyframes plan-here{to{box-shadow:0 0 0 3px var(--surface),0 0 0 var(--x3) var(--tomato)}}
+@media(prefers-reduced-motion:reduce){.is-wanted .plan-body{animation:none}}
