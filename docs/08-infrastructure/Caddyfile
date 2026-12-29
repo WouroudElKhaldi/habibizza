@@ -1,0 +1,35 @@
+{
+	servers {
+		timeouts {
+			read_header 5s
+		}
+	}
+}
+(common) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+api.{$DOMAIN} {
+	import common
+	request_body {
+		max_size 100KB
+	}
+	reverse_proxy api:3000 {
+		flush_interval -1
+		health_uri /v1/health/ready
+		health_interval 5s
+	}
+}
+staff.{$DOMAIN} {
+	import common
+	reverse_proxy dashboard:3000
+}
+table.{$DOMAIN} {
+	import common
+	reverse_proxy table:3000
+}

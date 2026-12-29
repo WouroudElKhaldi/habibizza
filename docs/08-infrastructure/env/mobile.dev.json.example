@@ -1,0 +1,5 @@
+{
+  "API_URL": "http://10.0.2.2:3000/v1",
+  "TABLE_LINK_HOST": "table.example.com",
+  "SENTRY_DSN": ""
+}
