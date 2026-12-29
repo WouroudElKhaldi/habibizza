@@ -9,10 +9,11 @@ import { unitPrice } from '../pricing/pricing.rules.ts'
 import { PublicUrl } from '../users/users.ts'
 import { readMenu, type Dish, type Menu } from './menu.ts'
 
-/** So old may the menu be that a guest reads. A dish that ran out must be gone everywhere within 5 seconds (AC-13). */
-const FRESH_MS = 2_000
+/** A dish that ran out must be gone everywhere within 5 seconds (AC-13). After 1.5 seconds the menu is read again while guests still get the old one; after 3.5 they wait for the new one. */
+const FRESH_MS = 1_500, OLD_MS = 3_500
 
 type Answers = ReturnType<Catalog['answers']>
+type Kept = { at: number; menu: Promise<{ menu: Menu; answers: Answers }> }
 type Search = { branchId?: string; q?: string; category?: string; dietary?: string; maxSpice?: number; maxPriceMinor?: number; cursor?: string; limit?: number }
 /** Hits by name first, then as on the menu. */
 type Place = [rank: number, sort: number, id: string]
@@ -32,18 +33,22 @@ const fits = (d: Dish, wish: string) => wish === 'halal' ? d.isHalal : d.row.die
 export class Catalog {
   private readonly db: Database
   private readonly files: string
-  private readonly kept = new Map<string, { at: number; menu: Promise<{ menu: Menu; answers: Answers }> }>()
+  private readonly kept = new Map<string, Kept>()
+  private readonly reading = new Map<string, Kept>()
   constructor(db: Database, address: PublicUrl) { this.db = db; this.files = address.url }
 
   /** Many guests at once ask the database only once. */
   private fresh(branchId?: string) {
-    const key = branchId ?? '', old = this.kept.get(key), at = Date.now()
-    if (old && at - old.at < FRESH_MS) return old.menu
-    const menu = readMenu(this.db.q, branchId, new Date(at)).then((m) => ({ menu: m, answers: this.answers(m) }))
-    this.kept.set(key, { at, menu })
-    // Neither an error nor a branch that does not exist is kept.
-    menu.catch(() => { if (this.kept.get(key)?.menu === menu) this.kept.delete(key) })
-    return menu
+    const key = branchId ?? '', old = this.kept.get(key), at = Date.now(), age = old ? at - old.at : Infinity
+    if (old && age < FRESH_MS) return old.menu
+    let next = this.reading.get(key)
+    if (!next) {
+      const made: Kept = { at, menu: readMenu(this.db.q, branchId, new Date(at)).then((m) => ({ menu: m, answers: this.answers(m) })) }
+      this.reading.set(key, next = made)
+      // Only what was read well is kept: no error, and no branch that does not exist or was hidden.
+      made.menu.then(() => this.kept.set(key, made), () => this.kept.delete(key)).finally(() => this.reading.delete(key))
+    }
+    return old && age < OLD_MS ? old.menu : next.menu
   }
   private url(key: string) { return `${this.files}/${key}` }
 
