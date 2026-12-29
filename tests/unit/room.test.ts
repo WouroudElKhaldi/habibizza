@@ -2,7 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { translator } from '@hbz/shared'
 import type { Floor, Spot } from '@hbz/fixtures'
-import { firstScale, fitScale, hold, nextOf, seatsText, spotAt, ZOOM, zoomIn } from '../../apps/mobile/src/room/view'
+import { areaName, firstScale, fitScale, hold, nextOf, seatsText, spotAt, ZOOM, zoomIn } from '../../apps/mobile/src/room/view'
 
 const spot = (o: Partial<Spot>): Spot => ({ id: 's', kind: 'KITCHEN', x: 100, y: 100, w: 200, h: 100, turn: 0, ...o })
 const floor = (...spots: Spot[]): Floor => ({ id: 'f', name: ['Floor', 'طابق'], w: 1600, h: 1000, spots })
@@ -49,6 +49,11 @@ describe('the restaurant plan on the phone', () => {
     for (let i = 0; i < 4; i++) { now = nextOf([at('first'), at('ground'), at('roof')], steady, now)?.spot.id; seen.push(now ?? '') }
     expect(seen).toEqual(['first', 'roof', 'ground', 'first'])
     expect(nextOf([], [])).toBeUndefined()
+  })
+  it('the name of an area is not hidden behind the entrance', () => {
+    const z = spot({ id: 'z', kind: 'ZONE', x: 0, y: 0, w: 1000, h: 800 }), door = spot({ id: 'e', kind: 'ENTRANCE', x: 400, y: 740, w: 200, h: 60 })
+    expect(areaName(floor(z), z, 200, 80)).toBe('bottom'); expect(areaName(floor(z, door), z, 200, 80)).toBe('top')
+    expect(areaName(floor(z, door, spot({ x: 400, y: 0 })), z, 200, 80)).toBe('middle')
   })
   it('counts seats in both languages', () => {
     const en = translator('en'), ar = translator('ar')

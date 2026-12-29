@@ -11,7 +11,7 @@ import { useApp } from '../state/app'
 import { Press } from '../ui/controls'
 import { Icon } from '../ui/Icon'
 import { rad, s, sp, sz, Txt, useColors, useScale } from '../ui/theme'
-import { firstScale, fitScale, hold, spotAt, ZOOM, zoomIn } from './view'
+import { areaName, firstScale, fitScale, hold, spotAt, ZOOM, zoomIn } from './view'
 
 export type Seen = { number: string; seats: number; taken: boolean }
 /** Bring this object into sight. A new `n` does it again. */
@@ -21,7 +21,7 @@ function Glyph({ kind, color }: { kind: Spot['kind']; color: string }) {
   return <Svg width={sp.x5} height={sp.x5} viewBox="0 0 24 24"><Path d={spotKinds[kind].icon} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" /></Svg>
 }
 /** One object at its place. Words always stand upright, also on a turned object. */
-function Art({ spot: o, scale, table }: { spot: Spot; scale: number; table?: Seen }) {
+function Art({ floor, spot: o, scale, table }: { floor: Floor; spot: Spot; scale: number; table?: Seen }) {
   const c = useColors(), k = useScale(), { lang } = useApp(), [back, front] = tones[toneOf(o)], w = o.w * scale, h = o.h * scale
   const turned = Math.abs((((o.turn % 180) + 180) % 180) - 90) < 45, wide = turned ? h : w, tall = turned ? w : h, upright = { transform: [{ rotate: `${-o.turn}deg` }] }
   const place: ViewStyle = { position: 'absolute', start: o.x * scale, top: o.y * scale, width: w, height: h, transform: [{ rotate: `${o.turn}deg` }] }
@@ -37,8 +37,9 @@ function Art({ spot: o, scale, table }: { spot: Spot; scale: number; table?: See
     )
   }
   const name = nameOf(o)[lang === 'ar' ? 1 : 0], fit = spotKinds[o.kind].quiet && !o.name ? 'none' : labelFit(name, wide, tall, k), zone = o.kind === 'ZONE'
+  const at = zone ? { bottom: 'flex-end' as const, top: 'flex-start' as const, middle: 'center' as const }[areaName(floor, o, Math.min(wide, name.length * 8 * k) / scale, 48 * k / scale)] : 'center'
   return (
-    <View style={[place, s.center, { overflow: 'hidden', borderRadius: o.round ? rad.full : Math.min(rad.sm, w / 5, h / 5), backgroundColor: zone ? 'transparent' : c[back] }, zone && { justifyContent: 'flex-end', paddingBottom: sp.x1 }, back === 'surfaceRaised' && !zone && { borderWidth: 1, borderColor: c.border }]}>
+    <View style={[place, s.center, { overflow: 'hidden', borderRadius: o.round ? rad.full : Math.min(rad.sm, w / 5, h / 5), backgroundColor: zone ? 'transparent' : c[back] }, zone && { justifyContent: at, paddingVertical: sp.x1 }, back === 'surfaceRaised' && !zone && { borderWidth: 1, borderColor: c.border }]}>
       {/* An area only tints the floor; its name stays as dark as every other word. */}
       {zone && <View style={[s.abs, { backgroundColor: c[back], opacity: 0.3, borderWidth: 1, borderColor: c.textMuted, borderStyle: 'dashed', borderRadius: rad.sm }]} />}
       {fit !== 'none' && <View style={[s.center, upright, { width: wide, gap: 2 }]}>{fit !== 'name' && <Glyph kind={o.kind} color={zone ? c.text : c[front]} />}{fit !== 'icon' && <Txt v="caption" w={700} c={zone ? 'text' : front} style={{ textAlign: 'center' }}>{name}</Txt>}</View>}
@@ -131,7 +132,7 @@ function Sheet({ floor, table, at, wanted, n, view: { w, h, cx, cy, scale } }: {
   return (
     <Animated.View style={[{ position: 'absolute', start: 0, top: 0, width: 0, height: 0 }, st]}>
       <View style={{ position: 'absolute', start: 0, top: 0, width: floor.w * at, height: floor.h * at, backgroundColor: c.surface }} />
-      {floor.spots.map((o) => { const seen = o.tableId ? table(o.tableId) : undefined; return o.kind === 'TABLE' && !seen ? null : <Art key={o.id} spot={o} scale={at} table={seen} /> })}
+      {floor.spots.map((o) => { const seen = o.tableId ? table(o.tableId) : undefined; return o.kind === 'TABLE' && !seen ? null : <Art key={o.id} floor={floor} spot={o} scale={at} table={seen} /> })}
       {wanted && <Ring key={n} spot={wanted} scale={at} />}
     </Animated.View>
   )
