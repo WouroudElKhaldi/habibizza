@@ -16,5 +16,5 @@ export const withoutPersonal = (value: unknown, hidden = false): Prisma.InputJso
 export async function record(db: Database, { action, entity, entityId, branchId, by, changes }: Entry) {
   if (!db.inTransaction) throw new Error(`The audit entry ${action} needs the transaction of its change`)
   const c = context()
-  await db.q.auditLog.create({ data: { id: newId(), action, entityType: entity, entityId: entityId ?? null, branchId: branchId ?? null, actorType: by ?? (c?.userId ? 'STAFF' : 'SYSTEM'), actorUserId: c?.userId ?? null, requestId: c?.requestId ?? null, ipAddress: c?.ip ?? null, ...(changes ? { changes: withoutPersonal(changes) } : {}) } })
+  await db.q.auditLog.create({ data: { id: newId(), action, entityType: entity, entityId: entityId ?? null, branchId: branchId ?? null, actorType: by ?? c?.kind ?? (c?.userId ? 'STAFF' : 'SYSTEM'), actorUserId: c?.userId ?? null, requestId: c?.requestId ?? null, ipAddress: c?.ip ?? null, ...(changes ? { changes: withoutPersonal(changes) } : {}) } })
 }

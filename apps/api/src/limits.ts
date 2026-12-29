@@ -21,4 +21,26 @@ export class Limits {
       ON CONFLICT (key, window_start) DO UPDATE SET hits = rate_limits.hits + 1 RETURNING hits`
     if ((row?.hits ?? 0) > max) throw new DomainError('RATE_LIMITED', { retryAfter: Math.max(1, Math.ceil((end.getTime() - now) / 1_000)) })
   }
+  private name(name: string, who: string) { return `${name}:${createHmac('sha256', this.key).update(who).digest('hex')}` }
+  /**
+   * Counts a try before the password is looked at, so that many tries at once cannot slip through. Call `right` when it was right.
+   * After 5 wrong ones: wait 1 minute, then 2, 4 … up to an hour. Forgotten a day after the last try.
+   */
+  async tries(name: string, who: string) {
+    const key = this.name(`wrong-${name}`, who), start = new Date(0)
+    const [row] = await this.db.apart.$queryRaw<{ hits: number }[]>`
+      INSERT INTO rate_limits (key, window_start, hits, expires_at) VALUES (${key}, ${start}, 1, now() + interval '1 day')
+      ON CONFLICT (key, window_start) DO UPDATE SET hits = CASE WHEN rate_limits.expires_at < now() THEN 1 ELSE rate_limits.hits + 1 END, expires_at = now() + interval '1 day'
+      WHERE rate_limits.hits < 5 OR now() >= rate_limits.expires_at - interval '1 day' + make_interval(secs => least(60 * power(2, least(rate_limits.hits, 30) - 5), 3600))
+      RETURNING hits`
+    if (row) return
+    const [wait] = await this.db.apart.$queryRaw<{ s: number }[]>`
+      SELECT extract(epoch FROM expires_at - interval '1 day' + make_interval(secs => least(60 * power(2, least(hits, 30) - 5), 3600)) - now())::float8 AS s FROM rate_limits WHERE key = ${key} AND window_start = ${start}`
+    throw new DomainError('ACCOUNT_LOCKED', { retryAfter: Math.max(1, Math.ceil(wait?.s ?? 1)) })
+  }
+  async right(name: string, who: string) { await this.db.apart.$executeRaw`DELETE FROM rate_limits WHERE key = ${this.name(`wrong-${name}`, who)}` }
+  /** True only for the first who asks. For codes that work once. */
+  async first(name: string, who: string, seconds: number) {
+    return (await this.db.apart.$executeRaw`INSERT INTO rate_limits (key, window_start, hits, expires_at) VALUES (${this.name(name, who)}, ${new Date(0)}, 1, now() + make_interval(secs => ${seconds}::float8)) ON CONFLICT DO NOTHING`) === 1
+  }
 }

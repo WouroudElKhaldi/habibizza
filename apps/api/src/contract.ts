@@ -10,7 +10,9 @@ type Param = { $ref?: string; name: string; in: 'path' | 'query' | 'header'; req
 type Raw = { security?: Json[]; parameters?: Param[]; requestBody?: { required?: boolean; content?: Json }; responses: Record<string, { content?: Json }>; 'x-permission'?: string }
 export type Wrong = { field: string; rule: string }
 export type Operation = {
-  name: string; method: string; path: string; status: number; isPublic: boolean; permission: string | undefined; needsKey: boolean; isStream: boolean
+  name: string; method: string; path: string; status: number; isPublic: boolean
+  /** Ways to sign in that the operation accepts, like `customerToken`. */
+  by: string[]; permission: string | undefined; needsKey: boolean; isStream: boolean
   /** Turns the text of an address into numbers and booleans, in place. */
   wrongIn: (part: 'path' | 'query' | 'body', value: unknown) => Wrong[]
   wrongAnswer: (value: unknown) => string[]
@@ -45,7 +47,7 @@ export function operation(name: string): Operation {
   const made = new Map<string, ValidateFunction>(), check = (part: string, make: () => ValidateFunction) => { const c = made.get(part) ?? make(); made.set(part, c); return c }
   const object = (where: 'path' | 'query') => { const mine = params.filter((p) => p.in === where); return { type: 'object', additionalProperties: false, properties: Object.fromEntries(mine.map((p) => [p.name, outside(p.schema)])), required: mine.filter((p) => p.required).map((p) => p.name) } }
   const op: Operation = {
-    name, method, path: address, status: Number(good), isPublic: (raw.security ?? []).some((s) => !Object.keys(s).length), permission: raw['x-permission'],
+    name, method, path: address, status: Number(good), isPublic: (raw.security ?? []).some((s) => !Object.keys(s).length), by: (raw.security ?? []).flatMap((s) => Object.keys(s)), permission: raw['x-permission'],
     needsKey: params.some((p) => p.name === 'Idempotency-Key'), isStream: Boolean(answer?.['text/event-stream']),
     wrongIn(part, value) {
       if (part === 'body') {

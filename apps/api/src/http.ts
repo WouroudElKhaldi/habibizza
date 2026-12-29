@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Catch, createParamDecorator, HttpCode, HttpException, Req, RequestMapping, RequestMethod, Res, SetMetadata, type ArgumentsHost, type CallHandler, type CanActivate, type ExceptionFilter, type ExecutionContext, type NestInterceptor } from '@nestjs/common'
 import { map } from 'rxjs'
 import { operation, type Operation } from './contract.ts'
+import type { Access } from './modules/access/access.rules.ts'
 import { DomainError, errors, type ErrorCode } from './errors.ts'
 import { strictOf, type Limits } from './limits.ts'
 
@@ -12,8 +13,10 @@ export type Request = IncomingMessage & { method: string; ip?: string; params: R
 export type Response = ServerResponse & { status: (code: number) => Response; json: (body: unknown) => Response }
 export type Next = (e?: unknown) => void
 
+/** `who` is `user:<id>`, `device:<id>`, `guest:<cart id>` or `table:<guest id>`. */
+export type Person = { who: string; userId?: string; sessionId?: string; kind?: 'CUSTOMER' | 'STAFF'; staff?: { access: Access; isOwner: boolean; homeScreen: string; branches: 'everywhere' | ReadonlySet<string>; device?: string }; device?: { id: string; branchId: string } }
 /** What belongs to the request that is being answered, reachable everywhere without passing it on. */
-export type Context = { requestId: string; ip?: string; who?: string; userId?: string }
+export type Context = { requestId: string; ip?: string; agent?: string; cookie?: (line: string) => void } & Partial<Person>
 const running = new AsyncLocalStorage<Context>()
 export const context = () => running.getStore()
 
@@ -48,8 +51,8 @@ export function route<T extends object>(controller: { prototype: T }, method: ke
   if (op.isStream) { Req()(controller.prototype, method, 1); Res()(controller.prototype, method, 2) }
 }
 
-/** Who asks: `user:<id>`, `guest:<cart id>` or `table:<guest id>`. Undefined: nobody we know. Refuses with FORBIDDEN when `op.permission` is missing. */
-export type SignIn = (req: Request, op: Operation) => Promise<{ who: string; userId?: string } | undefined>
+/** Who asks. Undefined: nobody we know. Refuses with FORBIDDEN when `op.permission` is missing. */
+export type SignIn = (req: Request, op: Operation) => Promise<Person | undefined>
 
 /** Every route is closed, unless the contract says that nobody has to sign in. It also counts, so that nobody can try without end. */
 export class Door implements CanActivate {
@@ -113,7 +116,7 @@ Catch()(ErrorAnswers)
 
 /** First step of every request: its number, safe headers, and one log line at the end. */
 export const begin = (log: Log) => (req: Request, res: Response, next: Next) => {
-  const started = performance.now(), mine: Context = { requestId: `req_${randomBytes(8).toString('hex')}`, ...(req.ip ? { ip: req.ip } : {}) }
+  const started = performance.now(), mine: Context = { requestId: `req_${randomBytes(8).toString('hex')}`, ...(req.ip ? { ip: req.ip } : {}), ...(req.headers['user-agent'] ? { agent: req.headers['user-agent'].slice(0, 255) } : {}), cookie: (line) => res.setHeader('Set-Cookie', line) }
   res.setHeader('X-Request-Id', mine.requestId)
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
@@ -126,9 +129,9 @@ export const begin = (log: Log) => (req: Request, res: Response, next: Next) => 
   })
   running.run(mine, next)
 }
-/** `is` gives null without a body and false for another kind. */
+/** `is` gives null without a body and false for another kind. A browser sends "length 0" for a call without a body, and that is no kind at all. */
 export const onlyJson = (req: Request, _: Response, next: Next) => {
   const slow = setTimeout(() => { if (!req.complete) req.destroy() }, 10_000).unref()
   req.once('close', () => clearTimeout(slow))
-  next(req.is('application/json') === false ? new DomainError('VALIDATION_FAILED', { fields: [{ field: '', rule: 'contentType' }] }) : undefined)
+  next(req.headers['content-length'] !== '0' && req.is('application/json') === false ? new DomainError('VALIDATION_FAILED', { fields: [{ field: '', rule: 'contentType' }] }) : undefined)
 }

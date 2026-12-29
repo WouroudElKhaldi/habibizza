@@ -1,0 +1,24 @@
+import { DomainError } from '../../errors.ts'
+import { context } from '../../http.ts'
+import { may } from './access.rules.ts'
+
+/** The member of the staff who asks. Only for staff routes: the door has checked the permission of the route already. */
+export function me() {
+  const c = context()
+  if (!c?.staff || !c.userId || !c.sessionId) throw new DomainError('UNAUTHENTICATED')
+  return { userId: c.userId, sessionId: c.sessionId, ...c.staff }
+}
+/** The customer who asks. */
+export function customer() {
+  const c = context()
+  if (c?.kind !== 'CUSTOMER' || !c.userId || !c.sessionId) throw new DomainError('UNAUTHENTICATED')
+  return { userId: c.userId, sessionId: c.sessionId }
+}
+/** Call this with the branch of the record. A record of another branch looks as if it did not exist. */
+export function mustBeIn(permission: string, branchId: string) { if (!may(me().access, permission, branchId)) throw new DomainError('NOT_FOUND') }
+/** For lists: the branches to show. Undefined means all of them. */
+export function branchFilter(permission: string, asked?: string): string[] | undefined {
+  const where = me().access.get(permission)
+  if (asked) { mustBeIn(permission, asked); return [asked] }
+  return where === 'everywhere' ? undefined : [...(where ?? [])]
+}
