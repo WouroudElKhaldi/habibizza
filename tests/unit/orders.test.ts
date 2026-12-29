@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { billOf, can, nextStages, permissionList, permissionsOf, quoteLines, type Action, type Order, type World } from '@hbz/fixtures'
+import { billOf, can, drawerExpected, nextStages, permissionList, permissionsOf, quoteLines, type Action, type Order, type World } from '@hbz/fixtures'
 import { toLbp } from '@hbz/shared'
 import { blank, evening, line, must, NOW, refusal, roleOf, run, staffWith } from './help'
 
@@ -92,6 +92,27 @@ describe('paying an order', () => {
   it('cash is not taken for an order that was cancelled', () => {
     const w = blank(), by = owner(w), x = run(w, place(w), { type: 'drawer.open', by, float: { USD: 0, LBP: 0 } }, { type: 'order.cancel', id: 'o1' })
     expect(refusal(x, { type: 'cash.take', by, orderId: 'o1', tendered: { USD: 5000, LBP: 0 }, changeIn: 'USD' })).toBe('ORDER_STATE_INVALID')
+  })
+})
+
+describe('cash that goes back', () => {
+  const sold = () => { const w = blank(), by = owner(w), x = run(w, place(w), { type: 'drawer.open', by, float: { USD: 5000, LBP: 0 } }), due = order(x).quote.totalMinor; return { by, due, w: run(x, { type: 'cash.take', by, orderId: 'o1', tendered: { USD: due, LBP: 0 }, changeIn: 'USD' }) } }
+  it('leaves the drawer of the person who asked, else of the one who agrees, else it is refused', () => {
+    const { by, due, w } = sold(), boss = must(w.staff.find((s) => s.id !== by && can(w, s.id, 'refunds.approve'))).id, ask = { type: 'refund.ask', by, paymentId: must(w.payments[0]).id, amountMinor: 300, reason: 'Cold pizza' } as const
+    const yes = (z: World) => ({ type: 'refund.decide', by: boss, id: must(z.refunds[0]).id, ok: true }) as const
+    const a = run(w, ask, yes)
+    expect(drawerExpected(must(a.drawers[0]))).toEqual({ USD: 5000 + due - 300, LBP: 0 })
+    const shut = run(w, ask, { type: 'drawer.close', by, counted: { USD: 5000 + due, LBP: 0 } })
+    expect(refusal(shut, yes(shut))).toBe('NO_OPEN_SHIFT')
+    const b = run(shut, { type: 'drawer.open', by: boss, float: { USD: 1000, LBP: 0 } }, yes)
+    expect(b.drawers.map((d) => [d.staffId === boss, drawerExpected(d).USD])).toEqual([[true, 700], [false, 5000 + due]])
+  })
+  it('a cancelled order gives back only what is left, or leaves a line when the drawer was counted', () => {
+    const { by, due, w } = sold(), stopped = { type: 'order.stop', by, id: 'o1', reason: 'Oven broke' } as const
+    expect(drawerExpected(must(run(w, stopped).drawers[0]))).toEqual({ USD: 5000, LBP: 0 })
+    const late = run(w, { type: 'drawer.close', by, counted: { USD: 5000 + due, LBP: 0 } }, stopped)
+    expect(drawerExpected(must(late.drawers[0])).USD).toBe(5000 + due)
+    expect(late.audit.some((x) => x.what === 'Cash to give back by hand')).toBe(true)
   })
 })
 

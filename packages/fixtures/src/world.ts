@@ -247,6 +247,8 @@ function makeShare(w: World, s: Session, a: { guestId: string; shareId: string; 
   return share
 }
 const openDrawer = (w: World, staffId: string) => w.drawers.find((d) => d.staffId === staffId && !d.closedAt)
+/** Cash that goes back to a guest leaves a real drawer, or the count at closing is short. */
+const cashOut = (d: Drawer, p: Payment, minor: number, now: number) => d.moves.push({ at: now, kind: 'OUT', cash: { USD: minor, LBP: 0 }, note: `Refund · ${p.label}` })
 /** Dishes still on the kitchen screen leave it with the guests. Going through every status keeps the order rules true. */
 const dineIn: OrderStatus[] = ['CONFIRMED', 'PREPARING', 'READY', 'DELIVERED']
 function closeSession(w: World, s: Session, now: number, by: string) {
@@ -263,7 +265,14 @@ function closeSession(w: World, s: Session, now: number, by: string) {
 }
 /** Money that comes in after the order was stopped goes straight back (edge-cases.md). */
 const ended = (o: Order) => o.status === 'CANCELLED' || o.status === 'REJECTED'
-function finishRefund(w: World, o: Order, now: number) { if (o.payment.status === 'CAPTURED') { o.payment.status = 'REFUNDED'; w.payments.filter((x) => x.orderId === o.id).forEach((p) => { p.refundedMinor = p.amountMinor + p.tipMinor; p.status = 'REFUNDED' }); move(w, o, 'REFUNDED', now, 'Habibizza') } }
+/** A cancelled order that was paid in cash: out of the drawer that took it, or a line for the manager when that one is already counted. */
+function cashBack(w: World, o: Order, p: Payment, now: number) {
+  const left = p.amountMinor + p.tipMinor - p.refundedMinor, d = w.drawers.find((x) => !x.closedAt && x.moves.some((m) => m.kind === 'SALE' && m.note === `Order ${o.number}`))
+  if (!p.method.startsWith('CASH') || left <= 0) return
+  if (d) cashOut(d, p, left, now)
+  else w.audit.unshift({ id: newId(), at: now, by: 'Habibizza', what: 'Cash to give back by hand', detail: `Order ${o.number}: ${left / 100} USD`, branch: w.branch })
+}
+function finishRefund(w: World, o: Order, now: number) { if (o.payment.status === 'CAPTURED') { o.payment.status = 'REFUNDED'; w.payments.filter((x) => x.orderId === o.id).forEach((p) => { cashBack(w, o, p, now); p.refundedMinor = p.amountMinor + p.tipMinor; p.status = 'REFUNDED' }); move(w, o, 'REFUNDED', now, 'Habibizza') } }
 
 /** One step of the automatic kitchen, for looking at the phone app without anyone in the kitchen. */
 function tick(w: World, now: number) {
@@ -515,8 +524,10 @@ function apply(w: World, a: Action, now: number): void {
     }
     case 'refund.decide': {
       const r = need(w.refunds.find((x) => x.id === a.id)); if (r.status !== 'REQUESTED') stop('ORDER_STATE_INVALID'); if (r.requestedBy === a.by) stop('SAME_PERSON')
-      r.status = a.ok ? 'SUCCEEDED' : 'DENIED'; r.decidedBy = a.by
       const p = w.payments.find((x) => x.id === r.paymentId)
+      // The person who asked stands in front of the guest; without an open drawer there, the money comes from the one who says yes.
+      if (a.ok && p?.method.startsWith('CASH')) cashOut(need(openDrawer(w, r.requestedBy) ?? openDrawer(w, a.by), 'NO_OPEN_SHIFT'), p, r.amountMinor, now)
+      r.status = a.ok ? 'SUCCEEDED' : 'DENIED'; r.decidedBy = a.by
       if (a.ok && p) { p.refundedMinor += r.amountMinor; if (p.refundedMinor >= p.amountMinor + p.tipMinor) p.status = 'REFUNDED' }
       audit(a.ok ? 'Refund approved' : 'Refund denied', p?.label ?? ''); return
     }
