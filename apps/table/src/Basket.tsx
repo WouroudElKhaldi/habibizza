@@ -44,7 +44,7 @@ export function Basket({ adding, sending, onSend, onEdit, onMenu }: { adding: st
                     <p>{pickWords(p, l.pick, t, tx)}</p>
                     {l.note && <p><bdi>“{l.note}”</bdi></p>}
                     <HalalMark halal={halalFor(p, l.pick, other)} lang={lang} />
-                    {!ok && <p className="error"><Icon name="warn" size="sm" />{t('We just ran out of this. Please change it.', 'نفد هذا للتو. غيّره من فضلك.')}</p>}
+                    {!ok && <p className="error"><Icon name="warn" size="sm" />{g.id === me.id ? t('We just ran out of this. Please change it.', 'نفد هذا للتو. غيّره من فضلك.') : t(`We just ran out of this. Ask ${g.name} to change it.`, `نفد هذا للتو. اطلب من ${g.name} تغييره.`)}</p>}
                   </div>
                   <div className="line-foot">
                     {mine ? <Stepper bin value={l.qty} onChange={(n) => change(l, n)} less={l.qty === 1 ? t('Remove', 'إزالة') : t('One less', 'أقل')} more={t('One more', 'أكثر')} /> : <span className="ui-num">× {l.qty}</span>}
