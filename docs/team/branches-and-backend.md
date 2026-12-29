@@ -34,8 +34,9 @@ B builds
 | Phase | Session | Files |
 |---|---|---|
 | 7 Database | C, now | `apps/api/prisma`, `apps/api/test/db`, `docs/07-database` |
-| 8 Foundations | D, now; C after phase 7 if D stays closed | `apps/api/src`, `.env.example`; task in `backend-phase-8.md` |
-| 7, second round | C | `docs/team/backend-second-round.md` |
+| 8 Foundations | D, now | `apps/api/src`, `.env.example`; task in `backend-phase-8.md` |
+| 7, second round | C, now | `docs/team/backend-second-round.md` |
+| Contract, `openapi.yaml` | A, now | `docs/06-api-specification/openapi.yaml`, `packages/contracts` |
 | 9 and later | split here when 7 and 8 are done | |
 
 - Contract gaps in `docs/design-review/contract-changes.md`: not in the first round. C and D build the base first: what does not depend on branches, the floor plan or ordering at a table. When A and B are done with those, A writes here what the schema and the contract need.
