@@ -11,7 +11,7 @@
 ## Take over from the shop till
 | Rule | Why | What we have |
 |---|---|---|
-| Blind close: type the count, send, only then see the difference. Seeing the sum before is a permission of its own | Theft and honest mistakes become visible | Missing, see fault 1. `expectedCash` may already be null in the contract |
+| Blind close: type the count, send, only then see the difference. Only who has `audit.read` may see the sum before | Theft and honest mistakes become visible | Missing, see fault 1. `expectedCash` may already be null in the contract |
 | Count when opening too. A difference is written to the drawer before the shift starts | A gap stays with the shift where it happened | Opening amount is typed, never compared |
 | Both currencies must be counted, also when one is zero | A forgotten currency hides a loss | We have it |
 | Drawer = a list of movements per currency, each with kind, person, rate and what it belongs to. The balance is always their sum | Nothing can be changed quietly | Payments and movements are in two tables; the sum must come from both |
@@ -34,6 +34,6 @@ Not needed in a restaurant: wholesale prices, vans, quotes, cartons, customer de
 
 ## Proposed order
 1. Front end now: faults 1 and 2.
-2. Contract and database, one round: permission `cash.see_expected`; opening count next to the expected amount; rounding on a payment; which drawer a refund left from; smallest note per currency.
+2. Contract and database, in one round before phase 12, still open: opening count next to the expected amount; what rounding kept on a payment; which drawer a cash refund left from; smallest note per currency. No new permission: whoever has `audit.read` sees the expected sum, because the closing line in the audit log shows it anyway (decided by the coordinating session).
 3. Phase 12: the rate confirmed each day, change in three ways, message to the manager.
 4. Later: safe and bank as places, counting by note.
