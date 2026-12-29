@@ -1,7 +1,7 @@
 export type Env = Record<string, string | undefined>
 
 /** The parts that can pretend. Names and values as in docs/08-infrastructure/env/api.env.example. */
-const parts = ['PAYMENT_WHISH_MODE', 'SMS_PROVIDER'] as const
+const parts = ['PAYMENT_WHISH_MODE', 'EMAIL_PROVIDER'] as const
 const pretending = ['', 'fake', 'console', 'simulation', 'demo']
 
 /** A forgotten setting counts as pretending. */
