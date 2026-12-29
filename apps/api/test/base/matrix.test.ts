@@ -35,7 +35,7 @@ afterAll(() => r.app.close())
 /** Only the door is looked at: with an empty body and an unknown id nothing is changed behind it. */
 const knock = async (name: string, headers: Record<string, string>) => {
   const [method = '', address = ''] = name.split(' ')
-  const res = await fetch(r.base + address.replace(/\{\w+\}/g, '00000000-0000-7000-8000-000000000000'), { method, headers: { ...headers, ...(method === 'GET' ? {} : { 'content-type': 'application/json' }) }, ...(method === 'GET' ? {} : { body: '{"unknown":1}' }) })
+  const res = await fetch(r.base + address.replace(/\{\w+\}/g, '00000000-0000-7000-8000-000000000000'), { method, headers: { ...headers, ...(method === 'GET' ? {} : { 'content-type': 'application/json' }) }, ...(method === 'GET' ? {} : { body: '{"unknown":1}' }) }).catch((e: Error) => { throw new Error(`${name} got no answer: ${String(e.cause)}`) })
   return res.status === 401 || res.status === 403 ? res.status : 'in'
 }
 const all = async (names: string[], headers: Record<string, string>) => Object.fromEntries(await Promise.all(names.map(async (n) => [n, await knock(n, headers)] as const)))

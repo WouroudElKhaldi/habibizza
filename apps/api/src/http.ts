@@ -121,6 +121,8 @@ export const begin = (log: Log) => (req: Request, res: Response, next: Next) => 
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
   res.setHeader('Strict-Transport-Security', 'max-age=31536000')
+  // Whoever sends the mark of the last answer asks whether it is still right. With "no-cache" next to it Express would send everything again.
+  delete req.headers['cache-control']
   // Nothing is kept unless a route says so.
   res.setHeader('Cache-Control', 'no-store')
   res.once('close', () => {

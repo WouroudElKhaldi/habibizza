@@ -89,6 +89,12 @@ describe('a request', () => {
     expect((await s.call('GET', '/branches')).status).toBe(500)
     expect(s.lines.find((l) => l.event === 'broke')?.error).toContain('The answer of GET /branches breaks the contract')
   })
+  it('with the mark of the last answer gets an empty one, also with "no-cache"', async () => {
+    const first = await s.call('GET', '/health/live'), again = await s.call('GET', '/health/live', undefined, { 'if-none-match': first.headers.get('etag') ?? '', 'cache-control': 'no-cache' })
+    expect([again.status, again.text]).toEqual([304, ''])
+    // Longer than the 60 and 120 seconds of the usual proxies.
+    expect(first.headers.get('keep-alive')).toBe('timeout=125')
+  })
   it('from another website may not read the answer', async () => {
     const from = async (origin: string) => { const { headers } = await s.call('GET', '/health/live', undefined, { origin }); return [headers.get('access-control-allow-origin'), headers.get('access-control-allow-credentials')] }
     expect(await from('http://localhost:3000')).toEqual(['http://localhost:3000', 'true'])

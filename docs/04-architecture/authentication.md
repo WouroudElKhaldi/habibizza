@@ -16,7 +16,7 @@ sequenceDiagram
 ```
 - Refresh tokens are 256 random bits. Only the SHA-256 is saved. Each use replaces it.
 - A 30-second grace answers a repeat of the last token with the same result, because mobile networks drop answers. Later use counts as theft.
-- Every request checks the session's state in Redis (falls back to PostgreSQL), so sign-out works at once.
+- Every request checks the session's state in PostgreSQL, so sign-out works at once.
 
 ## Life of a session
 | Event | Result |

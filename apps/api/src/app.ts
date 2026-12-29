@@ -69,6 +69,8 @@ export async function createApp(env: Env, { controllers = [], log = print, signI
   app.enableShutdownHooks()
   // For a photo on a slow line; `onlyJson` allows everything else 10 seconds.
   app.getHttpServer().requestTimeout = 60_000
+  // Longer than a proxy keeps an idle line, so that never both use and close it in the same moment.
+  app.getHttpServer().keepAliveTimeout = 125_000
   await live.start()
   await worker?.start()
   return { app, settings, db }
