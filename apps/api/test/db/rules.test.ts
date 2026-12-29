@@ -269,3 +269,10 @@ describe('dishes and paying', () => {
     await expect(ask('CASH', other.first)).rejects.toThrow('service_requests belongs to another branch or party')
   })
 })
+
+it('jobs and counters: app may use them, a job is not both done and given up', async () => {
+  const job = await insert('outbox_events', { type: 'nightly', payload: '{}' })
+  await db.query("INSERT INTO rate_limits VALUES ('hash', now(), 1, now()) ON CONFLICT (key, window_start) DO UPDATE SET hits = rate_limits.hits + 1")
+  expect((await db.query('DELETE FROM rate_limits')).rowCount).toBe(1)
+  await expect(db.query('UPDATE outbox_events SET published_at = now(), failed_at = now() WHERE id = $1', [job])).rejects.toThrow('ck_outbox_end')
+})

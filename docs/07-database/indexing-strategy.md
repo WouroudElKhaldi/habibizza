@@ -8,7 +8,7 @@ Every foreign key has an index, or is the first column of one, except audit-styl
 | My orders, newest first | `orders (user_id, created_at desc)` |
 | Kitchen queue of a station | `order_items (station_id, kitchen_stage)` |
 | Open party of a table | `uq_session_open_table` |
-| Unsent events | `ix_outbox_pending`, only unsent |
+| Unsent events | `ix_outbox_pending`, only unsent and not given up, by the time of the next try |
 | Search by name | `ix_products_search`, trigram |
 | Refresh token | unique hash |
 

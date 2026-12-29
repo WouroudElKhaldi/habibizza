@@ -1309,14 +1309,33 @@ model AuditLog {
 model OutboxEvent {
   id          String    @id @db.Uuid
   type        String    @db.VarChar(80)
-  aggregateId String    @map("aggregate_id") @db.Uuid
+  /// Empty for timed jobs that belong to no order.
+  aggregateId String?   @map("aggregate_id") @db.Uuid
   payload     Json      @db.JsonB
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
   attempts    Int       @default(0) @db.SmallInt
+  nextTryAt   DateTime  @default(now()) @map("next_try_at") @db.Timestamptz(3)
+  /// After the last try. Such a row is an alert and is never deleted silently.
+  failedAt    DateTime? @map("failed_at") @db.Timestamptz(3)
+  /// Name or code of the error only, no personal data.
+  lastError   String?   @map("last_error") @db.VarChar(200)
 
   @@index([publishedAt, createdAt])
   @@map("outbox_events")
+}
+
+/// Counters for limits. The table is UNLOGGED: empty after a crash.
+model RateLimit {
+  /// Holds a hash, never an address or phone number.
+  key         String   @db.VarChar(160)
+  windowStart DateTime @map("window_start") @db.Timestamptz(3)
+  hits        Int
+  expiresAt   DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@id([key, windowStart])
+  @@index([expiresAt])
+  @@map("rate_limits")
 }
 
 /// Work details of a staff member.
