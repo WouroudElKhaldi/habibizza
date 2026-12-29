@@ -2,6 +2,8 @@ import { useRouter } from 'expo-router'
 import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { categories } from '@hbz/fixtures'
+import { Ways } from '../../src/branch/Ways'
+import { BackToTable } from '../../src/room/BackToTable'
 import { DOCK } from '../../src/menu/Dock'
 import { fromPrice, isPizza, useProducts } from '../../src/menu/data'
 import { ProductPicture } from '../../src/menu/pictures'
@@ -25,6 +27,8 @@ export default function Menu() {
     <View style={[s.fill, { paddingTop: inset.top }]}>
       <View style={[s.row, { minHeight: TOP, paddingStart: sp.x5, paddingEnd: sp.x2 }]}><Txt v="h1" accessibilityRole="header" style={s.fill}>{t('Menu', 'القائمة')}</Txt><IconButton name="search" label={t('Search', 'بحث')} onPress={() => router.navigate('/search')} /></View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: sp.x4, gap: sp.x3, paddingBottom: DOCK + inset.bottom + sp.x8 }}>
+        <Ways />
+        <BackToTable />
         <View style={[s.between, s.wrap, { gap: sp.x2 }]}><Txt c="textMuted">{t('What are you in the mood for?', 'ماذا تشتهي اليوم؟')}</Txt><Pill title={t('Halal only', 'حلال فقط')} icon="crescent" on={me.halalOnly} onPress={() => setMe({ halalOnly: !me.halalOnly })} /></View>
         {screen === 'loading' ? [0, 1, 2, 3].map((n) => <Skeleton key={n} w="100%" h={CARD} r={rad.card} />) : screen === 'empty' ? <Empty title={t('No pizza here right now', 'لا توجد بيتزا هنا الآن')} text={t('The menu is empty at the moment.', 'القائمة فارغة في الوقت الحالي.')} action={t('Show everything', 'اعرض الكل')} onAction={normal} />
           : groups.map((k) => { const sides = k.slug === 'sides', from = Math.min(...k.list.map((p) => fromPrice(world, p))), [first, second] = k.list.filter((p) => sides || isPizza(p)); return (

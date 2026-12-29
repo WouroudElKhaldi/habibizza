@@ -9,6 +9,8 @@ import logoLight from '../../assets/logo-light.png'
 import { ms, spring, timing, useReducedMotion } from '../../src/motion'
 import { Reveal, RevealItem } from '../../src/ui/Reveal'
 import { BranchSheet } from '../../src/branch/BranchRow'
+import { Ways } from '../../src/branch/Ways'
+import { BackToTable } from '../../src/room/BackToTable'
 import { labelOf, reaches } from '../../src/map/places'
 import { AddressPicker } from '../../src/me/addresses'
 import { defaultPick, findProduct, isPizza, sceneFor, soldOut, useProducts } from '../../src/menu/data'
@@ -120,14 +122,6 @@ export default function Home() {
       case 'builder': { const m = world.products.find((q) => q.slug === 'margherita'); return m && <View style={{ paddingHorizontal: sp.x4 }}><Card tone="peach" style={[s.row, { overflow: 'hidden' }]}><View style={[s.fill, { gap: sp.x3 }]}><Txt v="title">{x.title[i]}</Txt><Txt c="textMuted">{t('Start from a plain base. Two halves, any topping, your rules.', 'ابدأ من عجينة بسيطة. نصفان وأي إضافة، وأنت تقرر.')}</Txt><Button kind="dark" title={t('Start building', 'ابدأ')} onPress={() => router.push(`/build/${m.id}`)} style={{ alignSelf: 'flex-start' }} /></View><View style={{ /* lint-ok: the pizza runs off the card */ marginEnd: -56 }}><ProductPicture product={m} size={148} /></View></Card></View> }
     }
   }
-  const here = (
-    <Reveal scroll={scroll} ready={rise} style={{ paddingHorizontal: sp.x4 }}>
-      <Press label={t('In the restaurant: tables and toilets on the plan', 'في المطعم: الطاولات والحمامات على المخطط')} onPress={() => router.push('/restaurant')} style={[s.row, shadow.card, { gap: sp.x3, padding: sp.x4, borderRadius: rad.card, backgroundColor: c.surface }]}>
-        <View style={[s.center, { width: sz.touch, height: sz.touch, borderRadius: rad.full, backgroundColor: c.peach }]}><Icon name="table" color={c.brandInk} size={26} /></View>
-        <View style={s.fill}><Txt v="label">{t('Are you in the restaurant?', 'هل أنت في المطعم؟')}</Txt><Txt v="caption" c="textMuted">{t('See free tables, the toilets and the bar on the plan', 'شاهد الطاولات المتاحة والحمامات والبار على المخطط')}</Txt></View>
-        <Icon name="chevron" color={c.textMuted} rtl={lang === 'ar'} />
-      </Press>
-    </Reveal>)
   if (screen === 'offline' || screen === 'error') return <View style={[s.fill, { paddingTop: inset.top, paddingBottom: DOCK }]}><Trouble kind={screen} onRetry={() => dispatch({ type: 'demo.set', patch: { screen: 'normal' } })} /></View>
   return (
     <View style={s.fill}>
@@ -146,13 +140,14 @@ export default function Home() {
             <Txt v="h1" accessibilityRole="header">{hello}{name ? t(`, ${name}`, ` ${name}`) : ''}</Txt>
             <Press onPress={() => (pickup ? setWhich(true) : setWhere(true))} label={pickup ? t('Pickup time and restaurant', 'وقت الاستلام والمطعم') : t('Delivery time and address', 'وقت التوصيل والعنوان')} style={[s.row, { gap: sp.x2, minHeight: sz.touch }]}><Icon name={pickup || nobody ? 'bag' : 'scooter'} color={c.brandInk} size={22} /><Txt c="textMuted" style={{ flexShrink: 1 }}>{!nobody && <Txt v="label">{t(`${prep + (pickup ? 0 : 5)}–${prep + 10} min`, `${prep + (pickup ? 0 : 5)}–${prep + 10} دقيقة`)}</Txt>}{how}</Txt><View style={{ transform: [{ rotate: '90deg' }] }}><Icon name="chevron" size={16} color={c.textMuted} /></View></Press>
           </View>
+          <Ways />
+          <BackToTable />
           <Press label={t('Search for a pizza or a topping', 'ابحث عن بيتزا أو مكوّن')} onPress={() => router.navigate('/search')} style={[s.row, shadow.card, { minHeight: sz.input, borderRadius: rad.full, backgroundColor: c.surface, paddingHorizontal: sp.x4, gap: sp.x3 }]}><Icon name="search" color={c.brandInk} size={22} /><Txt c="textMuted" style={s.fill} numberOfLines={2}>{t('Search a pizza or a topping', 'ابحث عن بيتزا أو مكوّن')}</Txt></Press>
           {!open && <View style={[s.row, { padding: sp.x3, gap: sp.x2, borderRadius: rad.md, backgroundColor: c.warningSoft }]}><Icon name="clock" color={c.warning} /><Txt style={s.fill}>{t(`We open at ${world.settings.openHour || 11}:00. You can order now for later.`, `نفتح الساعة ${world.settings.openHour || 11}:00. يمكنك الطلب الآن لوقت لاحق.`)}</Txt></View>}
           {live && <Press label={t(`Follow order ${live.number}`, `تابع الطلب ${live.number}`)} onPress={() => router.push(live.payment.status === 'PENDING' ? `/pay/${live.id}` : `/order/${live.id}`)} style={[s.row, { gap: sp.x3, padding: sp.x4, borderRadius: rad.lg, backgroundColor: c.brandDeep }]}><Glow><Icon name="oven" color={c.gold} size={26} /></Glow><View style={s.fill}><Txt v="caption" c="onBrandMuted">{t(`Order ${live.number}`, `طلب ${live.number}`)}</Txt><Txt v="label" c="onBrand">{live.payment.status === 'PENDING' ? t('Waiting for your payment', 'بانتظار الدفع') : orderTitle(live)[i]}</Txt></View><Icon name="chevron" color={c.onBrand} rtl={lang === 'ar'} /></Press>}
         </Animated.View>
-        {screen === 'normal' && !hasHero && here}
         {screen === 'loading' ? <Loading /> : screen === 'empty' ? <Empty title={t('No pizza here right now', 'لا توجد بيتزا هنا الآن')} text={t('The menu is empty at the moment.', 'القائمة فارغة في الوقت الحالي.')} action={t('Show everything', 'اعرض الكل')} onAction={() => dispatch({ type: 'demo.set', patch: { screen: 'normal' } })} />
-          : sections.map((x) => { const body = section(x); return body ? (x.type === 'hero' ? <Fragment key={x.type}><View style={{ zIndex: 2 }}>{body}</View>{here}</Fragment> : <Reveal key={x.type} scroll={scroll} ready={rise}>{body}</Reveal>) : null })}
+          : sections.map((x) => { const body = section(x); return body ? (x.type === 'hero' ? <Fragment key={x.type}><View style={{ zIndex: 2 }}>{body}</View></Fragment> : <Reveal key={x.type} scroll={scroll} ready={rise}>{body}</Reveal>) : null })}
         {screen === 'normal' && <Reveal scroll={scroll} ready={rise} style={{ paddingHorizontal: sp.x4 }}><Card><View style={[s.row, { gap: sp.x3 }]}><Icon name="crescent" color={c.brandInk} size={26} /><Txt style={s.fill}>{t('Every dish says if it is halal. If it has pork or alcohol, it says so clearly.', 'كل طبق يوضّح إن كان حلالًا، وإن احتوى على لحم خنزير أو كحول فذلك مكتوب بوضوح.')}</Txt></View><View style={{ alignSelf: 'flex-start' }}><Pill title={t('Show halal only', 'اعرض الحلال فقط')} icon="crescent" on={me.halalOnly} onPress={() => setMe({ halalOnly: !me.halalOnly })} /></View></Card></Reveal>}
       </Animated.ScrollView>
       {opening && <Pressable accessibilityLabel={t('Skip', 'تخطي')} onPress={skip} style={[s.abs, { zIndex: 9 }]} />}
