@@ -13,7 +13,7 @@ const part = (key: string) => { const i = ingredient(key); return { id: key, kin
 const stored = (p: ScreenProduct): Product => ({
   id: p.id, allowsHalves: p.kind === 'PIZZA', allergens: p.allergens, dietaryTags: p.tags,
   ingredients: p.base.crust ? [{ ingredient: part(p.base.crust), isRemovable: false }, ...baseKeys(p).map((k) => ({ ingredient: part(k), isRemovable: removable(p).includes(k) }))] : [],
-  groups: p.groups.map((g): Group => ({ id: g.key, display: g.display, minSelect: g.min, maxSelect: g.max, options: g.options.map((o) => ({ id: `${g.key}:${o.key}`, priceDeltaMinor: BigInt(o.priceMinor), maxQuantity: g.display === 'single' ? 1 : 2, isAvailable: true, ingredient: part(o.key) })) })),
+  groups: p.groups.map((g): Group => ({ id: g.key, display: g.display, allowsHalves: g.halves, minSelect: g.min, maxSelect: g.max, options: g.options.map((o) => ({ id: `${g.key}:${o.key}`, priceDeltaMinor: BigInt(o.priceMinor), maxQuantity: g.display === 'single' ? 1 : 2, isAvailable: true, ingredient: part(o.key) })) })),
 })
 const bySlug = (slug: string) => need(screens().products.find((p) => p.slug === slug)), menu = (slug: string) => stored(bySlug(slug))
 const take = (optionId: string, more: Partial<Choice> = {}): Choice => ({ optionId, quantity: 1, portion: 'WHOLE', intensity: 'NORMAL', ...more })

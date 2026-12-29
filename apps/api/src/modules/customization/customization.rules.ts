@@ -6,7 +6,7 @@ import type { Extra } from '../pricing/pricing.rules.ts'
 
 export type Ingredient = { id: string; /** crust, sauce, cheese, meat … */ kind: string; allergens: readonly string[]; dietaryTags: readonly string[] }
 export type Option = { id: string; priceDeltaMinor: bigint; maxQuantity: number; /** False also when its ingredient is sold out here. */ isAvailable: boolean; ingredient: Ingredient | null }
-export type Group = { id: string; display: string; minSelect: number; maxSelect: number; options: readonly Option[] }
+export type Group = { id: string; display: string; /** May go on one half only. */ allowsHalves: boolean; minSelect: number; maxSelect: number; options: readonly Option[] }
 export type Product = {
   id: string
   allowsHalves: boolean
@@ -44,6 +44,7 @@ export function make(product: Product, wish: Wish, other?: Product): Made {
     const group = product.groups.find((g) => g.options.some((o) => o.id === c.optionId)), option = group?.options.find((o) => o.id === c.optionId)
     if (!group || !option) throw refuse({ optionId: c.optionId })
     if (!option.isAvailable) throw new DomainError('ITEM_UNAVAILABLE', { optionId: option.id })
+    if (c.portion !== 'WHOLE' && !group.allowsHalves) throw refuse({ optionId: option.id, portion: c.portion })
     const single = group.display === 'single'
     if (!Number.isInteger(c.quantity) || c.quantity < 1 || c.quantity > (single ? 1 : option.maxQuantity) || (single && (c.portion !== 'WHOLE' || c.intensity !== 'NORMAL'))) throw refuse({ optionId: option.id, max: option.maxQuantity })
     return { ...c, group, option, single }
@@ -64,13 +65,19 @@ export function make(product: Product, wish: Wish, other?: Product): Made {
 
   const off = new Set([...wish.removedIngredientIds, ...replaced])
   const on = [...own.map((x) => x.ingredient).filter((i) => !off.has(i.id)), ...chosen.flatMap((c) => c.option.ingredient ?? [])]
-  const products = other ? [product, other] : [product]
-  const tags = [...on.flatMap((i) => i.dietaryTags), ...products.filter((p) => !p.ingredients.length).flatMap((p) => p.dietaryTags)]
-  const containsHaram = (['pork', 'alcohol'] as const).filter((x) => tags.includes(`contains-${x}`))
   return {
     // What the menu puts on it anyway costs nothing.
     extras: chosen.map((c) => ({ priceMinor: c.single && product.ingredients.some((x) => x.ingredient.id === c.option.ingredient?.id) ? 0n : c.option.priceDeltaMinor, quantity: c.quantity, portion: c.portion, intensity: c.intensity })),
     ingredientIds: [...new Set(on.map((i) => i.id))],
+    ...safety(other ? [product, other] : [product], on),
+  }
+}
+
+/** What a guest must know about these dishes with exactly these ingredients. */
+export function safety(products: readonly Product[], on: readonly Ingredient[]): Pick<Made, 'allergens' | 'isHalal' | 'containsHaram'> {
+  const tags = [...on.flatMap((i) => i.dietaryTags), ...products.filter((p) => !p.ingredients.length).flatMap((p) => p.dietaryTags)]
+  const containsHaram = (['pork', 'alcohol'] as const).filter((x) => tags.includes(`contains-${x}`))
+  return {
     // An allergen that the chef noted and no ingredient explains stays, whatever is taken off.
     allergens: [...new Set([...on.flatMap((i) => i.allergens), ...products.flatMap((p) => p.allergens.filter((a) => !p.ingredients.some((x) => x.ingredient.allergens.includes(a))))])].sort(),
     isHalal: !containsHaram.length && !tags.includes('religious-review') && on.every((i) => i.dietaryTags.includes('halal-possible')),
