@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Habibizza", "slug": "habibizza", "scheme": "habibizza", "version": "0.1.0", "orientation": "portrait", "icon": "./assets/icon.png", "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.habibizza.app" },
+    "android": { "package": "com.habibizza.app", "adaptiveIcon": { "backgroundColor": "#FBF3E4", "foregroundImage": "./assets/android-foreground.png" } },
+    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/icon-256.png", "name": "Habibizza" },
+    "plugins": ["expo-router", "expo-font", ["expo-location", { "locationWhenInUsePermission": "Only when you press \"Use my location\": to put the pin on your door, so the rider finds you.", "locationAlwaysAndWhenInUsePermission": false, "locationAlwaysPermission": false }]],
+    "locales": { "en": "./languages/en.json", "ar": "./languages/ar.json" },
+    "extra": { "data": "fixtures" }
+  }
+}
