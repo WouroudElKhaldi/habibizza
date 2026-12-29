@@ -84,6 +84,7 @@ test('the maps: move the restaurant, pin a phone order, show it to the desk and 
   expect(saved.latitude).toBeGreaterThan(before.latitude)
 
   // Dragging the map to the left moves the pin to the east.
+  await map.scrollIntoViewIfNeeded() // the test tool may have scrolled to reach the button
   const box = await map.boundingBox()
   if (!box) throw new Error('no map')
   await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
