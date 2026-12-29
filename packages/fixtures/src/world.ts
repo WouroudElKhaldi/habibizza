@@ -1,11 +1,12 @@
 import { unreadable } from '@hbz/tokens'
-import { planProblem } from './floor'
+import { planProblem, starterPlan, type Plan } from './floor'
 import { inDeliveryArea, pointOf } from './places'
 import { allocate, lbpToUsd, splitEqually, toLbp, type Text } from '@hbz/shared'
+import { branchOf, forAllBranches, ownSettings, partOf, putBack, viewOf, worksIn } from './branches'
 import { allergensFor, contentsOf, fromCatalogue, halalFor, ingredient, uid, type Pick, type Product } from './menu'
 import { lineLabels, priceOf, quoteLines, bestPromo } from './pricing'
-import { emptyWorld, people, structuredCopy } from './seed'
-import type { Action, Bill, Cash, Drawer, ErrorCode, Line, Order, OrderLine, OrderStatus, Payment, Result, Session, Share, Stage, Staff, Table, TableState, World } from './types'
+import { emptyWorld, people, person, structuredCopy } from './seed'
+import type { Action, Bill, Branch, BranchPart, Cash, Drawer, ErrorCode, Line, Order, OrderLine, OrderStatus, Payment, Result, Session, Share, Stage, Staff, Table, TableState, World } from './types'
 
 let counter = 0
 export const newId = () => uid(`${Date.now()}:${Math.random()}:${counter++}`)
@@ -29,14 +30,19 @@ export const isOwner = (w: World, s?: Staff) => !!s && w.roles.some((r) => r.key
 export function permissionsOf(w: World, staffId: string, now = Date.now()): Set<string> {
   const s = w.staff.find((x) => x.id === staffId)
   if (!s || s.status !== 'ACTIVE') return new Set()
+  if (!isOwner(w, s) && !worksIn(s, w.branch)) return new Set()
   if (isOwner(w, s)) return new Set(permissionList.map((p) => p.key)) // no switch and no exception makes the owner smaller
   const set = new Set(w.roles.filter((r) => s.roleIds.includes(r.id)).flatMap((r) => r.permissions))
   const live = s.overrides.filter((o) => !o.until || o.until > now)
   live.filter((o) => o.effect === 'ALLOW').forEach((o) => set.add(o.permission))
   live.filter((o) => o.effect === 'DENY').forEach((o) => set.delete(o.permission)) // a personal "deny" beats every "allow"
+  if (s.branches?.length) forAllBranches.forEach((p) => set.delete(p)) // one menu for all: not for someone from one branch
   return set
 }
 export const can = (w: World, staffId: string, permission: string) => permissionsOf(w, staffId).has(permission)
+
+/** Tax, currency, payments and sign-in count in every branch. Hours, delivery and address belong to one. */
+export const maySetAll = (w: World, staffId: string) => can(w, staffId, 'settings.manage') && (isOwner(w, w.staff.find((s) => s.id === staffId)) || !w.staff.find((s) => s.id === staffId)?.branches?.length)
 
 // ---- order rules ---------------------------------------------------------------
 export const transitions: Record<OrderStatus, OrderStatus[]> = {
@@ -108,7 +114,7 @@ export function lineAvailable(w: World, pick: Pick): Text[] {
 }
 export function isOpen(w: World, now = Date.now()) {
   const h = new Date(now).getHours(), { openHour, closeHour, paused } = w.settings
-  return !paused && w.demo.screen !== 'closed' && h >= openHour && h < closeHour
+  return !paused && branchOf(w)?.active !== false && w.demo.screen !== 'closed' && h >= openHour && h < closeHour
 }
 export function drawerExpected(d: Drawer): Cash {
   return d.moves.reduce((c, m) => { const k = m.kind === 'OUT' ? -1 : 1; return { USD: c.USD + k * m.cash.USD, LBP: c.LBP + k * m.cash.LBP } }, { ...d.float })
@@ -166,8 +172,8 @@ const permissionFor: Partial<Record<Action['type'], string | readonly string[]>>
   'staff.order': 'orders.create', 'order.accept': 'orders.accept', 'order.reject': 'orders.accept', 'order.stop': 'orders.cancel', 'order.handover': 'orders.progress', 'line.void': 'orders.adjust',
   'stock.set': 'menu.availability', 'product.stock': 'menu.availability', 'party.open': 'tables.serve', 'party.approve': 'tables.serve', 'party.move': 'tables.serve', 'party.close': ['tables.serve', 'payments.take'], 'guest.add': 'tables.serve', 'call.done': 'tables.serve',
   'cash.take': 'payments.take', 'qr.confirm': 'payments.take', 'drawer.move': 'payments.take', 'drawer.close': 'payments.take', 'drawer.open': 'payments.take', 'delivery.assign': 'deliveries.assign', 'delivery.step': 'deliveries.progress',
-  'product.save': 'menu.manage', 'product.show': 'menu.manage', 'catalogue.import': 'menu.manage', 'promo.save': 'promotions.manage', 'settings.save': 'settings.manage', 'look.draft': 'looks.manage', 'look.publish': 'looks.publish', 'look.back': 'looks.publish',
-  'role.save': 'roles.manage', 'role.delete': 'roles.manage', 'staff.save': 'staff.manage', 'staff.shift': 'shifts.own', 'table.save': 'tables.manage', 'table.newQr': 'tables.manage', 'plan.save': 'tables.manage', 'refund.ask': 'refunds.request', 'refund.decide': 'refunds.approve',
+  'product.save': 'menu.manage', 'product.show': 'menu.manage', 'catalogue.import': 'menu.manage', 'promo.save': 'promotions.manage', 'settings.save': ['settings.manage', 'branches.manage'], 'look.draft': 'looks.manage', 'look.publish': 'looks.publish', 'look.back': 'looks.publish',
+  'role.save': 'roles.manage', 'role.delete': 'roles.manage', 'staff.save': 'staff.manage', 'staff.shift': 'shifts.own', 'table.save': 'tables.manage', 'table.newQr': 'tables.manage', 'plan.save': 'tables.manage', 'branch.save': 'branches.manage', 'refund.ask': 'refunds.request', 'refund.decide': 'refunds.approve',
 }
 
 function resolve(w: World, l: Line, now: number, guests: Session['guests'] = []): OrderLine {
@@ -293,7 +299,7 @@ function apply(w: World, a: Action, now: number): void {
     else if (![permissionFor[a.type] ?? 'none'].flat().some((p) => can(w, a.by, p))) stop('FORBIDDEN')
   }
   const by = me?.name ?? 'Guest'
-  const audit = (what: string, detail: string) => w.audit.unshift({ id: newId(), at: now, by, what, detail })
+  const audit = (what: string, detail: string) => w.audit.unshift({ id: newId(), at: now, by, what, detail, branch: w.branch })
   const order = (id: string) => need(w.orders.find((o) => o.id === id))
   const session = (id: string) => { const s = need(w.sessions[id]); if (s.status === 'CLOSED') stop('SESSION_CLOSED'); return s }
   const go = (o: Order, to: OrderStatus, reason?: string) => { const e = move(w, o, to, now, by, reason); if (e) stop(e) }
@@ -447,7 +453,7 @@ function apply(w: World, a: Action, now: number): void {
     case 'product.show': w.hidden = a.on ? w.hidden.filter((x) => x !== a.productId) : [...new Set([...w.hidden, a.productId])]; audit(a.on ? 'Shown on the menu' : 'Hidden from the menu', product(w, a.productId)?.name[0] ?? ''); return
     case 'catalogue.import': for (const n of a.names) { const p = fromCatalogue(n); if (!w.products.some((x) => x.id === p.id || x.name[0] === p.name[0])) { w.products.push(p); w.hidden.push(p.id) } } audit('Catalogue import', `${a.names.length} pizzas, switched off`); return
     case 'promo.save': w.promos = w.promos.some((p) => p.id === a.promo.id) ? w.promos.map((p) => (p.id === a.promo.id ? a.promo : p)) : [...w.promos, a.promo]; audit('Promotion saved', a.promo.name); return
-    case 'settings.save': Object.assign(w.settings, a.patch); audit('Settings changed', Object.entries(a.patch).map(([k, v]) => `${k}: ${String(v)}`).join(', ')); return
+    case 'settings.save': if (!maySetAll(w, a.by) && Object.keys(a.patch).some((k) => !(ownSettings as readonly string[]).includes(k))) stop('FORBIDDEN'); Object.assign(w.settings, a.patch); audit('Settings changed', Object.entries(a.patch).map(([k, v]) => `${k}: ${String(v)}`).join(', ')); return
     case 'look.draft': w.look.draft = a.look; return
     case 'look.publish': {
       const bad = unreadable(w.look.draft.tokens)[0]
@@ -467,6 +473,9 @@ function apply(w: World, a: Action, now: number): void {
     case 'role.delete': { const r = need(w.roles.find((x) => x.id === a.id)); if (r.key === 'owner') stop('LAST_OWNER'); if (w.staff.some((s) => s.roleIds.includes(a.id))) stop('ROLE_IN_USE'); w.roles = w.roles.filter((x) => x.id !== a.id); audit('Role deleted', r.name); return }
     case 'staff.save': {
       const old = w.staff.find((s) => s.id === a.staff.id), mine = permissionsOf(w, a.by, now), access = (s?: Staff) => JSON.stringify([s?.roleIds, s?.overrides])
+      // Someone from Tripoli cannot change a person from Beirut, and cannot send anybody there.
+      const reach = me?.branches ?? [], inside = (s: Staff) => !!s.branches?.length && s.branches.every((b) => reach.includes(b))
+      if (reach.length && !isOwner(w, me) && !((!old || inside(old)) && inside(a.staff))) stop('FORBIDDEN')
       if (isOwner(w, old) && a.by !== a.staff.id) stop('FORBIDDEN') // not the access, and not the email the sign-in code goes to
       if (old && access(old) !== access(a.staff) && !can(w, a.by, 'roles.manage')) stop('FORBIDDEN')
       if (a.staff.overrides.some((o) => o.effect === 'ALLOW' && !mine.has(o.permission))) stop('PRIVILEGE_ESCALATION')
@@ -474,6 +483,15 @@ function apply(w: World, a: Action, now: number): void {
       // There is one owner. The owner cannot lose it by a wrong tap, and cannot hand it to a second person here.
       if (isOwner(w, old) ? access(old) !== access(a.staff) || a.staff.status !== 'ACTIVE' : isOwner(w, a.staff)) stop('LAST_OWNER')
       w.staff = old ? w.staff.map((s) => (s.id === a.staff.id ? a.staff : s)) : [...w.staff, a.staff]; audit(old ? 'Person changed' : 'Person added', a.staff.name); return
+    }
+    case 'branch.save': {
+      if (me?.branches?.length && !isOwner(w, me)) stop('FORBIDDEN')
+      const old = branchOf(w, a.branch.id), name = a.branch.name.map((x) => x.trim()) as unknown as Branch['name'], same = (b: Branch) => b.id !== a.branch.id && b.name.some((x) => name.some((y) => y.toLowerCase() === x.toLowerCase()))
+      if (!name[0] || !name[1] || w.branches.some(same)) stop('VALIDATION_FAILED', { wrong: 'NAME' })
+      const next = { ...a.branch, name }, list = old ? w.branches.map((b) => (b.id === next.id ? next : b)) : [...w.branches, next]
+      if (!list.some((b) => b.active)) stop('VALIDATION_FAILED', { wrong: 'LAST_BRANCH' })
+      if (!old) w.parts[next.id] = newPart(w, next.id, starterPlan(next.id), { addressEn: name[0], addressAr: name[1], paused: next.active })
+      w.branches = list; audit(old ? 'Branch changed' : 'Branch added', next.name[0]); return
     }
     case 'staff.shift': need(me).onShift = a.on; return
     case 'table.save': renumber(w, a.table); w.plan.version++; w.tables = w.tables.some((t) => t.id === a.table.id) ? w.tables.map((t) => (t.id === a.table.id ? a.table : t)) : [...w.tables, a.table]; audit('Table saved', a.table.number); return
@@ -519,6 +537,15 @@ const hashCode = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) 
 function addGuest(s: Session, id: string, name: string, byStaff = false) {
   const clean = name.trim().slice(0, 40) || 'Guest', same = s.guests.filter((g) => g.name === clean || g.name.startsWith(clean + ' ')).length
   s.guests.push({ id, name: same ? `${clean} ${same + 1}` : clean, color: s.guests.length % 8, ...(byStaff ? { byStaff } : {}) })
+}
+
+/** An empty branch: its own tables and plan, the rest as in the branch it was made from. */
+function newPart(w: World, key: string, plan: Plan, patch: Partial<BranchPart['settings']>): BranchPart {
+  const spots = plan.floors.flatMap((f) => f.spots).filter((s) => s.tableId)
+  return {
+    soldOut: [], soldOutProducts: [], sessions: {}, orders: [], calls: [], drawers: [], payments: [], refunds: [], plan,
+    tables: spots.map((s, i): Table => ({ id: s.tableId ?? '', number: String(i + 1), seats: i % 3 === 1 ? 6 : 4, token: `${key}-${i + 1}` })), settings: { ...partOf(w).settings, ...patch },
+  }
 }
 
 /** Pure: world + action = next world. A refused action changes nothing. */
@@ -622,5 +649,45 @@ export function seedWorld(now: number): World {
   run(280, { type: 'product.stock', by: manager.id, productId: pid('ayran'), off: false })
   w.audit.sort((x, y) => y.at - x.at); w.payments.sort((x, y) => y.at - x.at); w.orders.sort((x, y) => y.createdAt - x.createdAt)
   w.demo.kitchen = 'AUTO'
-  return w
+  return withBranches(w, now)
+}
+
+/** Two more example branches next to Beirut, each with a small evening of its own. Also for a restaurant that was saved before there were branches: nothing in it changes. */
+export function withBranches(main: World, now: number): World {
+  let all: World = { ...main, branch: 'beirut', branches: [{ id: 'beirut', name: ['Beirut', 'بيروت'], active: true }], parts: {} }
+  const about: { id: string; name: Text; plan: Plan; staff: [key: string, name: string, title: string, role: string][]; patch: Partial<BranchPart['settings']>; orders: number }[] = [
+    { id: 'tripoli', name: ['Tripoli', 'طرابلس'], plan: starterPlan('tripoli', 8), orders: 13, patch: { latitude: 34.4356, longitude: 35.8362, deliveryKm: 5, openHour: 0, closeHour: 24, addressEn: 'Example street, Tripoli', addressAr: 'شارع المثال، طرابلس' }, staff: [['omar', 'Omar Merhi', 'Tripoli manager', 'manager'], ['ghida', 'Ghida Hallab', 'Cashier', 'cashier'], ['bilal', 'Bilal Kabbara', 'Chef', 'chef'], ['rana', 'Rana Zock', 'Waiter', 'waiter']] },
+    { id: 'jbeil', name: ['Jbeil', 'جبيل'], plan: starterPlan('jbeil', 6, true), orders: 8, patch: { latitude: 34.1208, longitude: 35.6481, deliveryKm: 7, deliveryFeeMinor: 300, openHour: 0, closeHour: 24, addressEn: 'Example street, Jbeil', addressAr: 'شارع المثال، جبيل' }, staff: [['carine', 'Carine Khalil', 'Jbeil manager', 'manager'], ['tony', 'Tony Akl', 'Waiter', 'waiter'], ['maher', 'Maher Sfeir', 'Chef', 'chef']] },
+  ]
+  for (const b of about) {
+    all.branches.push({ id: b.id, name: b.name, active: true })
+    all.parts[b.id] = newPart(all, b.id, b.plan, b.patch)
+    all.staff = [...all.staff, ...b.staff.filter(([key]) => !all.staff.some((s) => s.id === uid('staff:' + key))).map(([key, name, title, role]) => ({ ...person(key, name, title, role), branches: [b.id] }))]
+    const w = structuredCopy(viewOf(all, b.id)), boss = people.owner.id, kitchen = w.demo.kitchen
+    try { smallEvening(w, b.id, b.orders, boss, now) } catch (e) { if (!(e instanceof Refuse)) throw e /* the saved restaurant has other rules or no such pizza: this branch starts empty */ }
+    w.demo.kitchen = kitchen; w.audit = all.audit
+    w.payments.sort((x, y) => y.at - x.at); w.orders.sort((x, y) => y.createdAt - x.createdAt)
+    all = putBack(all, w)
+  }
+  return all
+}
+function smallEvening(w: World, key: string, many: number, by: string, now: number) {
+  if (!now) return
+  w.demo.kitchen = 'STAFF'
+  const run = (ago: number, a: Action) => apply(w, a, now - ago * 60_000), names = ['Nabil', 'Samar', 'Fadi', 'Lina', 'Walid', 'Dima', 'Rabih'], menu = visibleProducts(w).filter((p) => p.kind === 'PIZZA')
+  const line = (i: number, guestId?: string): Line => { const p = need(menu[i % menu.length]); return { id: uid(`${key}-line:${i}${guestId ?? ''}`), qty: 1 + (i % 2), pick: { productId: p.id, size: p.variants.length === 1 ? 'ONE' : 'M', choices: [], removed: [] }, ...(guestId ? { guestId } : {}) } }
+  const cook = (ago: number, id: string, to: Stage) => { for (let k = 0; k < (w.orders.find((o) => o.id === id)?.lines.length ?? 0); k++) for (let guard = 0; guard < 6; guard++) { const cur = need(w.orders.find((o) => o.id === id)?.lines[k]), on = nextStages(w, cur, now).on; if (!on || rank(cur.stage) >= rank(to)) break; run(ago, { type: 'line.stage', by, orderId: id, lineId: cur.id, stage: on }) } }
+  for (let i = 0; i < many; i++) {
+    const last = i >= many - 3, ago = last ? 4 + (many - i) * 6 : 240 + Math.floor((many - i) / 2) * 1440 + i * 13, id = uid(`${key}-order:${i}`), lines = [line(i * 3 + 1), ...(i % 2 ? [line(i * 5 + 2)] : [])]
+    run(ago, { type: 'order.place', id, lines, fulfilment: 'PICKUP', contact: { name: names[i % names.length] ?? 'Nabil', phone: '+961 70 000 02' + (i % 10) }, method: 'WHISH', tipMinor: 0, expectedTotalMinor: quoteLines(w, lines, { fulfilment: 'PICKUP', tipMinor: 0 }).totalMinor })
+    run(ago, { type: 'order.pay', id, result: 'CAPTURED' })
+    if (i === many - 1) continue // one waits for an answer
+    run(ago - 1, { type: 'order.accept', by, id, minutes: 20 })
+    cook(ago - (last ? 3 : 15), id, last ? 'OVEN' : 'READY')
+    if (!last) run(ago - 20, { type: 'order.handover', by, id })
+  }
+  const t = need(w.tables[1]), g = uid(key + '-guest')
+  run(20, { type: 'table.join', token: t.token, guestId: g, name: 'Hiba' })
+  const s = () => need(sessionOf(w, t.token)?.session)
+  run(18, { type: 'basket.add', sessionId: s().id, line: line(2, g) }); run(17, { type: 'round.send', sessionId: s().id, guestId: g, basketVersion: s().basketVersion }); run(16, { type: 'party.approve', by, sessionId: s().id })
 }

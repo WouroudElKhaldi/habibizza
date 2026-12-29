@@ -5,11 +5,13 @@ import { seedProducts, uid } from './menu'
 import type { Look, Role, ScreenKey, Staff, World } from './types'
 
 const roles: Role[] = seedRoles.roles.map((r) => ({ id: uid('role:' + r.key), key: r.key, name: r.name, home: r.homeScreen as ScreenKey, permissions: r.permissions, system: true }))
-const person = (key: string, name: string, title: string, role: string, onShift = true): Staff => ({ id: uid('staff:' + key), name, email: `${key}@example.com`, title, status: 'ACTIVE', roleIds: [uid('role:' + role)], overrides: [], onShift })
+export const person = (key: string, name: string, title: string, role: string, onShift = true): Staff => ({ id: uid('staff:' + key), name, email: `${key}@example.com`, title, status: 'ACTIVE', roleIds: [uid('role:' + role)], overrides: [], onShift })
+/** The people on the floor work in one branch; the owner and the manager in all of them. */
+const here = (s: Staff): Staff => ({ ...s, branches: ['beirut'] })
 export const people = {
-  owner: person('nour', 'Nour Haddad', 'Owner', 'owner'), manager: person('samir', 'Samir Khoury', 'Manager', 'manager'), cashier: person('maya', 'Maya Fares', 'Cashier', 'cashier'),
-  waiter: person('rami', 'Rami Saad', 'Waiter', 'waiter'), chef: person('hadi', 'Hadi Mansour', 'Chef', 'chef'), desk: person('dana', 'Dana Aoun', 'Order desk', 'order-desk'),
-  rider: person('ali', 'Ali Hammoud', 'Rider', 'rider'), rider2: person('jad', 'Jad Nassar', 'Rider', 'rider'), marketing: person('tala', 'Tala Rizk', 'Marketing', 'marketing', false),
+  owner: person('nour', 'Nour Haddad', 'Owner', 'owner'), manager: person('samir', 'Samir Khoury', 'Manager', 'manager'), cashier: here(person('maya', 'Maya Fares', 'Cashier', 'cashier')),
+  waiter: here(person('rami', 'Rami Saad', 'Waiter', 'waiter')), chef: here(person('hadi', 'Hadi Mansour', 'Chef', 'chef')), desk: here(person('dana', 'Dana Aoun', 'Order desk', 'order-desk')),
+  rider: here(person('ali', 'Ali Hammoud', 'Rider', 'rider')), rider2: here(person('jad', 'Jad Nassar', 'Rider', 'rider')), marketing: person('tala', 'Tala Rizk', 'Marketing', 'marketing', false),
 }
 const c = tokens.color
 export const builtInLook: Look = {
@@ -24,7 +26,7 @@ export const builtInLook: Look = {
 export const SCHEMA = 9
 export function emptyWorld(): World {
   return {
-    schema: SCHEMA, seq: 1041, products: structuredCopy(seedProducts), hidden: [], soldOut: [], soldOutProducts: [],
+    schema: SCHEMA, branch: 'beirut', branches: [{ id: 'beirut', name: ['Beirut', 'بيروت'], active: true }], parts: {}, seq: 1041, products: structuredCopy(seedProducts), hidden: [], soldOut: [], soldOutProducts: [],
     settings: {
       currency: 'USD', secondCurrency: 'LBP', rate: 89500, taxMode: 'INCLUDED', taxPercent: 11, servicePercent: 0, autoRejectMin: 10, approveFirstRound: true, codLimitMinor: 10000,
       deliveryFeeMinor: 200, minOrderMinor: 800, prepMin: 20, latitude: 33.8975, longitude: 35.523, deliveryKm: 6, // An example spot in Beirut, not a real restaurant.

@@ -47,12 +47,12 @@ export type Bill = { items: BillItem[]; totals: Quote; dueMinor: number; paidMin
 
 export type ScreenKey = 'ADMIN' | 'CASHIER' | 'WAITER' | 'KITCHEN' | 'RIDER' | 'ORDER_BOARD'
 export type Role = { id: string; key: string; name: string; home: ScreenKey; permissions: string[]; system: boolean }
-export type Staff = { id: string; name: string; email: string; title: string; status: 'ACTIVE' | 'SUSPENDED'; roleIds: string[]; overrides: { permission: string; effect: 'ALLOW' | 'DENY'; until?: number }[]; onShift: boolean }
+export type Staff = { id: string; name: string; email: string; title: string; status: 'ACTIVE' | 'SUSPENDED'; roleIds: string[]; overrides: { permission: string; effect: 'ALLOW' | 'DENY'; until?: number }[]; onShift: boolean; /** Where this person works. None: in every branch. */ branches?: string[] }
 export type Cash = { USD: number; LBP: number }
 export type Drawer = { id: string; staffId: string; openedAt: number; closedAt?: number; float: Cash; moves: { at: number; kind: 'IN' | 'OUT' | 'SALE'; cash: Cash; note: string }[]; counted?: Cash }
 export type Payment = { id: string; at: number; orderId?: string; sessionId?: string; shareId?: string; label: string; method: Method; status: PayStatus; amountMinor: number; tipMinor: number; tendered?: Cash; change?: Cash; rate?: number; by: string; refundedMinor: number }
 export type Refund = { id: string; paymentId: string; amountMinor: number; reason: string; status: 'REQUESTED' | 'SUCCEEDED' | 'DENIED'; requestedBy: string; decidedBy?: string; at: number }
-export type Audit = { id: string; at: number; by: string; what: string; detail: string }
+export type Audit = { id: string; at: number; by: string; what: string; detail: string; branch?: string }
 export type Promo = { id: string; name: string; type: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_DELIVERY'; value: number; code?: string; minSubtotalMinor: number; active: boolean; used: number; limit?: number; endsAt?: number }
 export type LookTokens = { brand: string; tomato: string; ember: string; bg: string; surface: string }
 export type HomeSection = { type: 'hero' | 'reorder' | 'categories' | 'best' | 'banner' | 'collection' | 'builder'; on: boolean; title: Text }
@@ -77,7 +77,12 @@ export type Demo = {
   /** AUTO: orders from the app cook themselves. STAFF: the dashboard moves them. */
   kitchen: 'AUTO' | 'STAFF'; speed: 1 | 5 | 20; late: boolean; rejectNext: boolean
 }
+export type Branch = { id: string; name: Text; /** Off: not on the website or in the app, and no new orders. Staff still see it. */ active: boolean }
+type Only<T, K extends keyof T> = { [P in K]: T[P] }
+export type BranchPart = Only<World, 'soldOut' | 'soldOutProducts' | 'tables' | 'plan' | 'sessions' | 'orders' | 'calls' | 'drawers' | 'payments' | 'refunds'> & { settings: Only<Settings, 'latitude' | 'longitude' | 'deliveryKm' | 'deliveryFeeMinor' | 'minOrderMinor' | 'codLimitMinor' | 'autoRejectMin' | 'prepMin' | 'openHour' | 'closeHour' | 'paused' | 'contactPhone' | 'contactEmail' | 'addressEn' | 'addressAr'> }
 export type World = {
+  /** Which branch this is, all branches, and what belongs to the ones that are not the main one (branches.ts). */
+  branch: string; branches: Branch[]; parts: Record<string, BranchPart>
   schema: number; seq: number; products: Product[]; hidden: string[]; soldOut: string[]; soldOutProducts: string[]
   settings: Settings; demo: Demo; tables: Table[]; plan: Plan; sessions: Record<string, Session>; orders: Order[]; calls: Call[]
   roles: Role[]; staff: Staff[]; drawers: Drawer[]; payments: Payment[]; refunds: Refund[]; audit: Audit[]; promos: Promo[]
@@ -113,6 +118,8 @@ export type Action =
   | { type: 'promo.save'; by: string; promo: Promo } | { type: 'settings.save'; by: string; patch: Partial<Settings> }
   | { type: 'look.draft'; by: string; look: Look } | { type: 'look.publish'; by: string } | { type: 'look.back'; by: string }
   | { type: 'role.save'; by: string; role: Role } | { type: 'role.delete'; by: string; id: string } | { type: 'staff.save'; by: string; staff: Staff } | { type: 'staff.shift'; by: string; on: boolean }
+  /** A new branch starts with the hours and prices of delivery of the one it is made from, and with a small floor plan. */
+  | { type: 'branch.save'; by: string; branch: Branch }
   | { type: 'table.save'; by: string; table: Table } | { type: 'table.newQr'; by: string; tableId: string }
   /** The whole plan at once, with the numbers and seats of its tables. A table that is not in the list is taken away. */
   | { type: 'plan.save'; by: string; version: number; floors: Floor[]; tables: PlanTable[] }

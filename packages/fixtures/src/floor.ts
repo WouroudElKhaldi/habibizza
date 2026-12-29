@@ -160,6 +160,18 @@ export const examplePlan = (): Plan => ({ version: 1, floors: [
   ] },
 ] })
 
+/** What a new branch starts with: one floor to arrange. `n` tables in rows, and a terrace when wanted. */
+export function starterPlan(key: string, n = 6, terrace = false): Plan {
+  const id = (s: Spot): Spot => ({ ...s, id: uid(`${key}:${s.id}`), ...(s.tableId ? { tableId: tableIdOf(key, s.tableId) } : {}) }), across = 4, w = 1200
+  const tables = Array.from({ length: n }, (_, i) => table(i + 1, 110 + (i % across) * 280, (terrace ? 420 : 400) + Math.floor(i / across) * 230, 110, 110, i % 3 === 1 ? { round: true } : {}))
+  return { version: 1, floors: [{ id: uid(`${key}:floor`), name: ['Ground floor', 'الطابق الأرضي'], w, h: 900, spots: [
+    ...(terrace ? [put('terrace', 'ZONE', 0, 330, w, 570, { name: ['Terrace by the sea', 'تراس على البحر'], tone: 'green' as const })] : []),
+    put('kitchen', 'KITCHEN', 0, 0, 420, 240), put('oven', 'OVEN', 440, 20), put('till', 'TILL', 780, 0), put('toilet', 'TOILET', 980, 0), put('entrance', 'ENTRANCE', 500, 840), ...tables,
+  ].map(id) }] }
+}
+/** The example tables are called table:1, table:2, … in the main branch; every other branch has its own. */
+export const tableIdOf = (key: string, id: string) => uid(`${key}:${id}`)
+
 /** A table needs the floor under its chairs as well. */
 const room = (s: Spot) => { const b = around(s), pad = s.kind === 'TABLE' ? CHAIR : 0; return { x: b.x - pad, y: b.y - pad, w: b.w + pad * 2, h: b.h + pad * 2 } }
 /** The nearest place around where `s` stands that nothing else covers. On a full floor it stays where it is. */
