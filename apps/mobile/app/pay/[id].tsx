@@ -13,7 +13,7 @@ import { rad, s, sp, Txt, useColors } from '../../src/ui/theme'
 
 /** Stands in for the Whish page. The result comes from the "provider", never from a button that says "I paid". */
 export default function Pay() {
-  const { id } = useLocalSearchParams<{ id: string }>(), { t, world, dispatch } = useApp(), router = useRouter(), c = useColors()
+  const { id } = useLocalSearchParams<{ id: string }>(), { t, world: here, worldOf, placeOf, dispatch } = useApp(), world = worldOf(id) ?? here, place = placeOf(id), router = useRouter(), c = useColors()
   const order = world.orders.find((o) => o.id === id), [state, setState] = useState<'ready' | 'waiting' | 'unknown'>('ready')
   const paid = order?.payment.status === 'CAPTURED', failed = order?.payment.status === 'FAILED', method = order?.payment.method
   const done = useCallback(() => router.replace(`/order/${id}`), [router, id])
@@ -28,7 +28,7 @@ export default function Pay() {
   if (!order) return <Page title={t('Pay', 'الدفع')} onBack={() => router.replace('/')}><Empty title={t('We cannot find this order', 'لم نجد هذا الطلب')} text={t('It may belong to another phone.', 'ربما يعود إلى هاتف آخر.')} action={t('Back to menu', 'العودة إلى القائمة')} onAction={() => router.replace('/menu')} /></Page>
   const cash: Method = order.fulfilment === 'PICKUP' ? 'CASH_ON_PICKUP' : 'CASH_ON_DELIVERY'
   const whole = String(order.number).replace('-', '\u2060-\u2060') // The number never breaks over two lines.
-  const total = <View style={{ alignItems: 'center', gap: sp.x1 }}><Txt c="textMuted">{t(`Order ${order.number}`, `طلب ${order.number}`)}</Txt><Price minor={order.quote.totalMinor} v="h2" /></View>
+  const total = <View style={{ alignItems: 'center', gap: sp.x1 }}><Txt c="textMuted">{t(`Order ${order.number}`, `طلب ${order.number}`)}{place && ` · ${place}`}</Txt><Price minor={order.quote.totalMinor} v="h2" /></View>
   return (
     <Page title={method === 'WHISH_QR' ? t('Scan to pay', 'امسح للدفع') : 'Whish'} close onBack={() => router.replace(`/order/${id}`)}>
       <Card tone="peach"><View style={[s.row, { gap: sp.x2 }]}><Icon name="info" color={c.brandInk} /><Txt style={s.fill}>{t('Test version. No real money moves.', 'نسخة تجريبية. لا تُنقل أي أموال حقيقية.')}</Txt></View></Card>

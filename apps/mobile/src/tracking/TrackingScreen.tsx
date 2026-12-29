@@ -23,6 +23,8 @@ export type TrackingProps = {
   /** Demo speed: 1, 5 or 20. Clocks show restaurant time, so 90 s in the oven count down from 1:30 at any speed. */
   speed: number
   onBack: () => void; onCancel: () => void; onTip: (minor: number) => void; onRate: (stars: number, comment: string) => void; onReorder: () => void
+  /** The branch that makes it, and where its counter is. */
+  place?: string; counter?: string
   /** Lab only: a fixed clock, and slow motion. */
   now?: number; slow?: number
 }
@@ -64,11 +66,11 @@ export function TrackingScreen(p: TrackingProps) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.content, { paddingTop: insets.top + X.x5, paddingBottom: insets.bottom + X.x5 }]} keyboardShouldPersistTaps="handled">
         <View style={{ width, gap: X.x5, flexGrow: 1 }}>
           <View accessibilityLiveRegion="polite">
-            <Txt type="overline" lang={lang} color="nightTextMuted">{t(`Order ${order.number}`, `طلب ${order.number}`)}</Txt>
+            <Txt type="overline" lang={lang} color="nightTextMuted">{t(`Order ${order.number}`, `طلب ${order.number}`)}{!!p.place && ` · ${p.place}`}</Txt>
             <BlurSwitcher id={title}><Txt type="h1" lang={lang} accessibilityRole="header">{title}</Txt></BlurSwitcher>
           </View>
           {view.kind === 'still' ? <Still {...p} />
-            : ticket ? <Ticket order={order} lang={lang} width={width} onDone={endTicket} slow={p.slow} speed={p.speed} hurry={showStages.indexOf(view.stage) >= showStages.indexOf('SLICE')} />
+            : ticket ? <Ticket order={order} place={p.place} lang={lang} width={width} onDone={endTicket} slow={p.slow} speed={p.speed} hurry={showStages.indexOf(view.stage) >= showStages.indexOf('SLICE')} />
             : <Show key={order.id} {...p} target={view.stage} progress={view.progress} late={view.late} remainingSec={view.remainingSec} width={width} onParty={() => setBits((n) => n + 1)} />}
           <View style={s.end}>
             {canCancel(order) && !ticket && <Cancel lang={lang} onCancel={p.onCancel} />}
@@ -82,7 +84,7 @@ export function TrackingScreen(p: TrackingProps) {
 }
 
 type ShowProps = TrackingProps & { target: ShowStage; progress: number; late: boolean; remainingSec: number; width: number; onParty: () => void }
-function Show({ order, scene, lang, speed, target, progress, late, remainingSec, width, slow = 1, onParty, onTip, onRate, onReorder }: ShowProps) {
+function Show({ order, place, counter, scene, lang, speed, target, progress, late, remainingSec, width, slow = 1, onParty, onTip, onRate, onReorder }: ShowProps) {
   const t = translator(lang)
   const reduced = useReducedMotion()
   // `shown` follows the real stage. When the kitchen is faster, the rest of the picture plays in 400 ms first.
@@ -153,7 +155,7 @@ function Show({ order, scene, lang, speed, target, progress, late, remainingSec,
         </Rise>
       )}
       {shown === 'RIDE' && order.fulfilment === 'DELIVERY' && <Rise delay={280 * slow} still={reduced}><Rider order={order} lang={lang} onTip={onTip} /></Rise>}
-      {shown === 'DONE' && <Rise delay={(before.current === 'DONE' ? 0 : 700) * slow} still={reduced}><After order={order} lang={lang} onRate={onRate} onReorder={onReorder} /></Rise>}
+      {shown === 'DONE' && <Rise delay={(before.current === 'DONE' ? 0 : 700) * slow} still={reduced}><After order={order} place={place} counter={counter} lang={lang} onRate={onRate} onReorder={onReorder} /></Rise>}
     </>
   )
 }
@@ -228,11 +230,11 @@ function Rider({ order, lang, onTip }: { order: Order; lang: Lang; onTip: (minor
   )
 }
 
-function After({ order, lang, onRate, onReorder }: { order: Order; lang: Lang; onRate: (stars: number, comment: string) => void; onReorder: () => void }) {
+function After({ order, place, counter, lang, onRate, onReorder }: { place?: string; counter?: string; order: Order; lang: Lang; onRate: (stars: number, comment: string) => void; onReorder: () => void }) {
   const t = translator(lang)
   const [stars, setStars] = useState(order.rating?.stars ?? 0)
   const [comment, setComment] = useState(''), big = useScale()
-  if (order.fulfilment === 'PICKUP' && order.status !== 'DELIVERED') return <Card><Txt lang={lang} style={s.centerText}>{t(`Show order ${order.number} at the counter.`, `أظهر الطلب ${order.number} عند الصندوق.`)}</Txt></Card>
+  if (order.fulfilment === 'PICKUP' && order.status !== 'DELIVERED') return <Card><Txt lang={lang} style={s.centerText}>{t(`Show order ${order.number} at the counter.`, `أظهر الطلب ${order.number} عند الصندوق.`)}</Txt>{!!(place || counter) && <Txt lang={lang} color="nightTextMuted" style={s.centerText}>{[place, counter].filter(Boolean).join(t(', ', '، '))}</Txt>}</Card>
   const rated = !!order.rating
   return (
     <View style={{ gap: X.x3 }}>

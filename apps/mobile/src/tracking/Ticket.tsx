@@ -17,7 +17,7 @@ const TEAR_AT = 48, TEAR_SPEED = 700
 const resist = (d: number) => { 'worklet'; return 60 * (1 - Math.exp(-Math.max(0, d) / 60)) }
 
 /** Prints in steps, bottom first. Pull it to tear it off, tap the button, or wait. `slow` is for the lab. */
-export function Ticket({ order, lang, width, onDone, slow = 1, speed = 1, hurry = false }: { order: Order; lang: Lang; width: number; onDone: () => void; slow?: number; /** Demo speed: a fast kitchen would be past the oven after six seconds. */ speed?: number; /** The kitchen is already far ahead: do not wait for a pull. */ hurry?: boolean }) {
+export function Ticket({ order, place, lang, width, onDone, slow = 1, speed = 1, hurry = false }: { order: Order; place?: string; lang: Lang; width: number; onDone: () => void; slow?: number; /** Demo speed: a fast kitchen would be past the oven after six seconds. */ speed?: number; /** The kitchen is already far ahead: do not wait for a pull. */ hurry?: boolean }) {
   const t = translator(lang)
   const reduced = useReducedMotion()
   const paper = Math.min(width - X.x10, 300)
@@ -72,6 +72,7 @@ export function Ticket({ order, lang, width, onDone, slow = 1, speed = 1, hurry 
       <Image source={require('../../assets/logo.png')} resizeMode="contain" accessibilityLabel={t('Habibizza', 'حبيبيتزا')} accessibilityIgnoresInvertColors style={{ width: paper * 0.6, height: paper * 0.2, alignSelf: 'center' }} />
       {/* The picture says it in English already. */}
       {lang === 'ar' && <Txt type="caption" lang={lang} color="textMuted" style={s.center}>مصنوعة بحب يا حبيبي.</Txt>}
+      {!!place && <Txt type="caption" lang={lang} color="textMuted" style={s.center}>{t(`${place} branch`, `فرع ${place}`)}</Txt>}
       <View style={s.rule} />
       {row(t(`Order ${order.number}`, `طلب ${order.number}`), order.fulfilment === 'DELIVERY' ? t('Delivery', 'توصيل') : order.fulfilment === 'PICKUP' ? t('Pickup', 'استلام') : t('Table', 'طاولة'))}
       <View style={s.rule} />
