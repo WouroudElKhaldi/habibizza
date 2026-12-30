@@ -68,3 +68,4 @@ B builds
 | 30 Dec | A | Staff sign-in and the menu page on the server, tried in a browser. The other staff pages still show the pretend restaurant |
 | 30 Dec | C, D | Phase 13 and what the screens asked for: orders, kitchen, tables, riders, corrections, refunds by hand, reports, reviews, complaints. Each with its tests on real PostgreSQL |
 | 30 Dec | A | Every page of the office on the server: overview, branches, menu, looks, promotions, floor plan, tables, money, staff, roles, settings, history; also kitchen and online orders. Each tried in a browser |
+| 30 Dec | A, D | Till, waiter and rider on the server; two new pages that the example does not have: messages and reviews, customers |
