@@ -3,10 +3,9 @@
 ## Adapter
 ```ts
 interface PaymentProvider {
-  createPayment(p: { paymentId: string; amountMinor: bigint; currency: string; returnUrl: string }): Promise<{ redirectUrl: string; reference: string }>;
-  getStatus(reference: string, currency: string): Promise<'PENDING' | 'CAPTURED' | 'FAILED' | 'REFUNDED' | 'UNKNOWN'>;
-  refund(reference: string, amountMinor: bigint): Promise<{ status: 'SUCCEEDED' | 'PROCESSING' | 'NOT_SUPPORTED'; reference?: string }>;
-  parseNotification(req: RawRequest): { reference: string; eventId: string; signatureVerified: boolean } | null;
+  createPayment(p: { paymentId; amountMinor; currency; returnUrl; callbackUrl }): Promise<{ redirectUrl; reference }>;
+  getStatus(reference): Promise<{ status: 'CAPTURED'; amountMinor; currency } | { status: 'PENDING' | 'FAILED' | 'REFUNDED' | 'UNKNOWN' }>;
+  refund(p: { reference; refundId; amountMinor }): Promise<'SUCCEEDED' | 'PROCESSING' | 'NOT_SUPPORTED' | 'FAILED'>;
 }
 ```
 
@@ -28,6 +27,16 @@ sequenceDiagram
   S->>S: transaction: lock payment, CAPTURED once, outbox
   S-->>C: live update
 ```
+
+## As built
+`apps/api/src/modules/payments`. Only a pretended Whish exists; the real one waits for their document and test account.
+- The app gets a link to **our own** address, `/pay/<ticket>`. When the guest opens it, the server asks the provider for its page and sends the guest there. So no provider is called inside the transaction that saves the order, and tapping twice makes one payment.
+- `/pay/<ticket>/back` is where the guest returns, `/pay/<ticket>/told` is what the provider calls. Both only make the server ask, at most once in 2 seconds.
+- The worker asks every 5 seconds for 3 minutes, every 30 seconds up to 30 minutes, then every 10 minutes. After 30 minutes an unfinished link is over (`EXPIRED`); "unknown" is not, and the staff is told once. Closed payments are still asked about every hour for 2 days, because of money that comes late.
+- Late money goes back by itself. When the order was already paid by another payment, the late one stays `CANCELLED` with `LATE_MONEY`, and has its refund.
+- An alarm is a line in the list of changes (`payment.alarm.…`: `amount`, `late`, `unknown`, `by-hand`, `refund-failed`), a live event for the branch and a line in the log.
+- Every notice to `/payments/webhook/{provider}` is refused until a provider exists that signs.
+- Cash with pounds needs a rate that somebody confirmed today. The day of the till ends at 4 in the morning. Otherwise: `VALIDATION_FAILED`, field `tendered`, rule `rateOfToday`.
 
 ## Whish: what we know, and how sure we are
 | Fact | Source | Trust |
