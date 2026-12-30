@@ -17,12 +17,13 @@ import { accessOf, branchesOf, covers, isOwner, mayGive, type Exception, type Ho
 type StaffInput = { fullName: string; email: string; phone?: string; jobTitle: string; branchId?: string; status?: 'ACTIVE' | 'SUSPENDED'; resetPin?: boolean; resetMfa?: boolean }
 type AccessInput = { roles: { roleId: string; branchId?: string }[]; overrides: { permission: string; effect: 'ALLOW' | 'DENY'; expiresAt?: string }[] }
 type RoleInput = { name: string; homeScreen: 'ADMIN'; permissions: string[] }
-const parts = { staffProfile: true, roles: { orderBy: { createdAt: 'asc' }, include: { role: { select: { name: true, key: true } } } }, overrides: { include: { permission: { select: { key: true } } } } } satisfies Prisma.UserInclude
+const parts = { staffProfile: true, roles: { orderBy: { createdAt: 'asc' }, include: { role: { select: { name: true, key: true } } } }, overrides: { include: { permission: { select: { key: true } } } }, staffShifts: { where: { endedAt: null }, select: { id: true }, take: 1 } } satisfies Prisma.UserInclude
 type Member = Prisma.UserGetPayload<{ include: typeof parts }>
 const shown = (u: Member) => ({
   id: u.id, fullName: u.fullName ?? '', email: u.email ?? '', jobTitle: u.staffProfile?.jobTitle ?? '', status: u.status,
   roles: u.roles.map((r) => ({ roleId: r.roleId, name: r.role.name, branchId: r.branchId })),
   overrides: u.overrides.map((o) => ({ permission: o.permission.key, effect: o.effect, expiresAt: o.expiresAt?.toISOString() ?? null })),
+  isOwner: u.roles.some((r) => r.role.key === 'owner'), onShift: u.staffShifts.length > 0,
 })
 /** The part after # never reaches a server, so the link stands in no log. */
 export const welcomeLink = (keys: Keys, dashboard: string, user: { id: string; passwordHash: string | null }) => `${dashboard}/welcome#${makeTicket<PasswordTicket>(keys, 'password', 86_400, { userId: user.id, mark: markOf(user.passwordHash) })}`

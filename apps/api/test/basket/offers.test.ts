@@ -36,6 +36,18 @@ describe('offers', () => {
     const read = (of: string, by = boss) => r.ask<{ items: { code: string }[] }>('GET', `/staff/promotions/${of}/coupons`, undefined, by)
     expect([(await read(id)).json.items.map((c) => c.code), (await read(newId())).status, (await read(id, manager)).status]).toEqual([['A-1', 'B-2'], 404, 403])
   })
+  it('a code can be switched off and its limit changed, but not below what was used', async () => {
+    type Code = { code: string; isActive: boolean; maxRedemptions: number | null; redeemedCount: number }
+    const id = (await post(offer)).json.id, set = (body: object, code = 'OFF-1', by = boss, of = id) => r.ask<{ items: Code[] }>('PATCH', `/staff/promotions/${of}/coupons/${code}`, body, by)
+    expect((await r.ask<{ items: Code[] }>('POST', `/staff/promotions/${id}/coupons`, { codes: ['OFF-1', 'OFF-2'], maxRedemptions: 5 }, boss)).json.items[0]).toEqual({ code: 'OFF-1', isActive: true, maxRedemptions: 5, redeemedCount: 0 })
+    await r.prisma.coupon.update({ where: { code: 'OFF-1' }, data: { redeemedCount: 3 } })
+    expect((await set({ isActive: false })).json.items).toEqual([{ code: 'OFF-1', isActive: false, maxRedemptions: 5, redeemedCount: 3 }, { code: 'OFF-2', isActive: true, maxRedemptions: 5, redeemedCount: 0 }])
+    await expect(r.app.get(Promotions).find('OFF-1', undefined, new Date())).rejects.toMatchObject({ code: 'COUPON_INVALID', details: { reason: 'ended' } })
+    const back = await set({ isActive: true, maxRedemptions: 3 }), none = await set({ maxRedemptions: null })
+    expect([back.json.items[0], none.json.items[0]]).toMatchObject([{ isActive: true, maxRedemptions: 3 }, { isActive: true, maxRedemptions: null }])
+    expect(rule(await set({ maxRedemptions: 2 }))).toBe('maxRedemptions belowUsed')
+    expect([(await set({}, 'NOT-HERE')).status, (await set({}, 'OFF-1', boss, newId())).status, (await set({}, 'OFF-1', manager)).status]).toEqual([404, 404, 403])
+  })
 })
 
 describe('using a code', () => {

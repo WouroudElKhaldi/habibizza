@@ -129,11 +129,14 @@ describe('a shared tablet', () => {
     expect((await pin('made-up', p.id, '482913')).code).toBe('UNAUTHENTICATED')
   })
   it('a shift starts and ends once', async () => {
-    const me = await r.cookie((await r.staff('waiter', r.A)).id), tap = (x: string) => r.ask<{ id: string; endedAt: string | null }>('POST', `/staff/shifts/${x}`, undefined, me)
+    const p = await r.staff('waiter', r.A), me = await r.cookie(p.id), boss = await r.cookie(owner.id), tap = (x: string) => r.ask<{ id: string; endedAt: string | null }>('POST', `/staff/shifts/${x}`, undefined, me)
     const ins = await Promise.all([tap('clock-in'), tap('clock-in')])
     expect(ins[0]?.json.id).toBe(ins[1]?.json.id)
+    const people = async () => (await r.ask<{ items: { id: string; onShift: boolean; isOwner: boolean }[] }>('GET', '/staff/people?limit=100', undefined, boss)).json.items, seen = async () => (await people()).find((x) => x.id === p.id)?.onShift
+    expect([await seen(), (await people()).filter((x) => x.isOwner).map((x) => x.id)]).toEqual([true, [owner.id]])
     const out = await tap('clock-out')
     expect((await tap('clock-out')).json).toEqual(out.json)
+    expect(await seen()).toBe(false)
   })
 })
 

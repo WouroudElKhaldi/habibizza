@@ -46,7 +46,7 @@ export class Promotions {
   }
   /** Newest first. */
   async codes({ params }: Input) {
-    const promotionId = params['id'] ?? '', [found, items] = await Promise.all([this.db.q.promotion.count({ where: { id: promotionId } }), this.db.q.coupon.findMany({ where: { promotionId }, select: { code: true, redeemedCount: true, isActive: true }, orderBy: [{ createdAt: 'desc' }, { code: 'asc' }] })])
+    const promotionId = params['id'] ?? '', [found, items] = await Promise.all([this.db.q.promotion.count({ where: { id: promotionId } }), this.db.q.coupon.findMany({ where: { promotionId }, select: { code: true, redeemedCount: true, isActive: true, maxRedemptions: true }, orderBy: [{ createdAt: 'desc' }, { code: 'asc' }] })])
     if (!found) throw new DomainError('NOT_FOUND')
     return { items }
   }
@@ -61,6 +61,21 @@ export class Promotions {
       const { count } = await tx.coupon.createMany({ data: codes.map((code) => ({ id: newId(), promotionId, code, maxRedemptions, maxPerUser })), skipDuplicates: true })
       if (count < codes.length) throw wrong('codes', 'taken')
       await record(this.db, { action: 'promotion.codes_added', entity: 'promotion', entityId: promotionId, changes: { codes: count } })
+      return this.codes(input)
+    })
+  }
+
+  /** A code that was used is never deleted, only switched off. The limit may not go below what was used already. */
+  async editCode(input: Input<{ isActive?: boolean; maxRedemptions?: number | null }>) {
+    const promotionId = input.params['id'] ?? '', code = input.params['code'] ?? '', { isActive, maxRedemptions } = input.body
+    return this.db.transaction(async (tx) => {
+      // Held until the end, so that nobody uses the code in between.
+      await tx.$queryRaw`SELECT id FROM coupons WHERE code = ${code} FOR UPDATE`
+      const old = await tx.coupon.findFirst({ where: { code, promotionId } })
+      if (!old) throw new DomainError('NOT_FOUND')
+      if (typeof maxRedemptions === 'number' && maxRedemptions < old.redeemedCount) throw wrong('maxRedemptions', 'belowUsed')
+      const now = await tx.coupon.update({ where: { id: old.id }, data: { isActive, maxRedemptions } }), seen = (c: Coupon) => ({ isActive: c.isActive, maxRedemptions: c.maxRedemptions })
+      await record(this.db, { action: 'promotion.code_changed', entity: 'promotion', entityId: promotionId, changes: { code, from: seen(old), to: seen(now) } })
       return this.codes(input)
     })
   }
@@ -107,3 +122,4 @@ route(Promotions, 'add', 'POST /staff/promotions')
 route(Promotions, 'edit', 'PATCH /staff/promotions/{id}')
 route(Promotions, 'codes', 'GET /staff/promotions/{id}/coupons')
 route(Promotions, 'addCodes', 'POST /staff/promotions/{id}/coupons')
+route(Promotions, 'editCode', 'PATCH /staff/promotions/{id}/coupons/{code}')
