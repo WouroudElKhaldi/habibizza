@@ -1,14 +1,18 @@
 import { expect, test as base, type BrowserContext, type Page } from '@playwright/test'
 import type { World } from '@hbz/fixtures'
 
-/** Every test also fails on a console error or a crash in any of its windows. */
+/** Every test also fails when something is said in the console of any of its windows: an error, a warning, a crash or a failed request. */
 export const test = base.extend<{ quiet: void }>({
   quiet: [async ({ context }, use) => {
-    const wrong: string[] = []
-    context.on('console', (m) => { if (m.type() === 'error') wrong.push(`${m.page()?.url() ?? ''}: ${m.text().slice(0, 300)}`) })
-    context.on('weberror', (e) => wrong.push(`${e.page()?.url() ?? ''}: ${e.error().message}`))
+    const said = new Set<string>()
+    context.on('console', (m) => { if (['error', 'warning'].includes(m.type())) said.add(`${m.type()} at ${m.page()?.url() ?? ''}: ${m.text().slice(0, 300)}`) })
+    context.on('weberror', (e) => said.add(`crash at ${e.page()?.url() ?? ''}: ${e.error().message}`))
+    // The browser only says "400" without the address, so the address is noted here.
+    context.on('response', (r) => { if (r.status() >= 400) said.add(`${r.status()} ${r.url()}`) })
+    // Leaving a page stops what it was still loading. That is no fault.
+    context.on('requestfailed', (r) => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') said.add(`${r.failure()?.errorText ?? 'failed'} ${r.url()}`) })
     await use()
-    expect([...new Set(wrong)], 'errors in the console').toEqual([])
+    expect([...said], 'said in the console').toEqual([])
   }, { auto: true }],
 })
 export { expect }
