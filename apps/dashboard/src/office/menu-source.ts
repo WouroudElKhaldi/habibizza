@@ -1,6 +1,6 @@
 import type { Schemas } from '@hbz/contracts'
 import { ApiError } from '@hbz/contracts/src/client'
-import { branchName, learnIngredients, productFromServer, type Product, type World } from '@/lib/api'
+import { branchName, learnIngredients, newId, productFromServer, type Product, type World } from '@/lib/api'
 import type { Source } from '@/lib/connect'
 import { staffApi as api } from '@/lib/staff'
 
@@ -32,22 +32,31 @@ export function menuSource(): Source {
   const sizes = (p: Product, isNew: boolean): Schemas['VariantList'] => ({ items: p.variants.map((v) => ({ ...(isNew ? {} : { id: v.id }), code: v.code, name: v.name[0], nameAr: v.name[1], ...(v.sizeLabel ? { sizeLabel: v.sizeLabel } : {}), priceMinor: v.priceMinor, visualScale: v.visualScale, isDefault: v.isDefault })) })
   const prices = (p: { variants: { code: string; priceMinor: number }[] }) => p.variants.map((v) => `${v.code} ${v.priceMinor}`).join()
 
+  /** What guests may change on a pizza: crust, sauce, extra cheese, toppings, finishing touches. */
+  async function choices(path: { id: string }) {
+    const { items: groups } = await api.get('/staff/option-groups')
+    seen(await api.put('/staff/products/{id}/groups', { path, body: { items: Object.entries(LIMITS).flatMap(([key, [minSelect, maxSelect]]) => { const g = groups.find((x) => x.key === key); return g ? [{ groupId: g.id, minSelect, maxSelect }] : [] }) } }))
+  }
   async function save(p: Product, mayPrice: boolean) {
     const old = rows.get(p.id)
     if (old) {
       const before = latest(p.version), path = { id: p.id }, saved = seen(await api.patch('/staff/products/{id}', { path, body: { ...input(p), ...(before ? { updatedAt: before } : {}) } }), before)
-      if (mayPrice && prices(p) !== prices(old.product)) seen(await api.put('/staff/products/{id}/variants', { path, body: sizes(p, false) }), saved.updatedAt)
+      if (mayPrice && prices(p) !== prices(old.product)) seen(await api.put('/staff/products/{id}/variants', { path, body: sizes(p, !old.product.variants.length) }), saved.updatedAt)
+      if (p.base.crust && !old.product.groups.length) await choices(path)
       return
     }
     // Guests see it only after the last step. When a step fails, the next try goes on with the same dish.
     const made = born.get(p.id) ?? await api.post('/staff/products', { body: { ...input(p), allowsHalves: p.kind === 'PIZZA' } }), path = { id: made.product.card.id }
     born.set(p.id, made)
-    const { items: groups } = await api.get('/staff/option-groups')
-    await api.put('/staff/products/{id}/groups', { path, body: { items: Object.entries(LIMITS).flatMap(([key, [minSelect, maxSelect]]) => { const g = groups.find((x) => x.key === key); return g ? [{ groupId: g.id, minSelect, maxSelect }] : [] }) } })
+    await choices(path)
     if (mayPrice) await api.put('/staff/products/{id}/variants', { path, body: sizes(p, true) })
     await api.patch('/staff/products/{id}', { path, body: { ...input(p), isActive: mayPrice } })
     born.delete(p.id)
   }
+
+  /** Three sizes to fill in, for a dish that has no price yet. Without prices guests do not see it. */
+  const unpriced = (): Product['variants'] => ([['S', 'Small', 'صغير', '10"', 0.88], ['M', 'Medium', 'وسط', '12"', 1], ['L', 'Large', 'كبير', '14"', 1.12]] as const).map(([code, en, ar, sizeLabel, visualScale]) => ({ id: newId(), code, name: [en, ar], sizeLabel, priceMinor: 0, visualScale, isDefault: code === 'M' }))
+  const shown = (p: Product): Product => (p.variants.length ? p : { ...p, variants: p.base.crust ? unpriced() : unpriced().slice(1, 2).map((v) => ({ ...v, code: 'ONE', name: ['Regular', 'عادي'], sizeLabel: null })) })
 
   let mayPrice = false
   return {
@@ -60,7 +69,7 @@ export function menuSource(): Source {
       ingredients = stock.items; categories = kinds.items; rows = new Map(all.map((r) => [r.product.card.id, r]))
       learnIngredients(ingredients)
       return {
-        products: all.map((r) => ({ ...productFromServer(r.product, { categories, groups: r.product.groups }, true), version: r.updatedAt })), hidden: all.filter((r) => !r.isActive).map((r) => r.product.card.id),
+        products: all.map((r) => ({ ...shown(productFromServer(r.product, { categories, groups: r.product.groups }, true)), version: r.updatedAt })), hidden: all.filter((r) => !r.isActive).map((r) => r.product.card.id),
         soldOut: ingredients.filter((i) => !i.isAvailable).map((i) => i.key), soldOutProducts: all.filter((r) => !r.product.card.isAvailable).map((r) => r.product.card.id),
       }
     },
