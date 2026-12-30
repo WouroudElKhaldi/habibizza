@@ -21,7 +21,7 @@ export type TabName = 'index' | 'menu' | 'orders' | 'me' | 'search' | 'pizza' | 
 type Item = { icon: IconName; label: string; on: boolean; onPress: () => void; says?: string; count?: number; dot?: boolean }
 /** The bar at the bottom: five places of the same width, the cart in the middle. */
 export function Dock({ tab, go }: { tab: TabName; go: (t: TabName) => void }) {
-  const { t, world, me, lang, myOrders } = useApp(), { openOrder, orderOpen, flight, quiet } = useUi(), c = useColors(), inset = useSafeAreaInsets()
+  const { t, world, me, lang, myOrders, news } = useApp(), { openOrder, orderOpen, flight, quiet } = useUi(), c = useColors(), inset = useSafeAreaInsets()
   const count = me.basket.reduce((n, l) => n + l.qty, 0), total = quoteLines(world, me.basket, { fulfilment: 'PICKUP' }).subtotalMinor
   const live = myOrders.some((o) => !['DELIVERED', 'CANCELLED', 'REJECTED', 'REFUNDED'].includes(o.status))
   const shown = useTimedValue(quiet ? 0 : 1, ms.slow), rise = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: (1 - shown.value) * 40 }] }))
@@ -31,7 +31,7 @@ export function Dock({ tab, go }: { tab: TabName; go: (t: TabName) => void }) {
     { icon: 'slice', label: t('Menu', 'القائمة'), on: ['menu', 'search', 'pizza', 'pizzas'].includes(tab), onPress: () => go('menu') },
     { icon: 'bag', label: cart, on: orderOpen, onPress: openOrder, count, says: count ? `${cart}, ${count}, ${formatMoney(total, world.settings.currency, lang)}` : cart },
     { icon: 'ticket', label: t('Orders', 'الطلبات'), on: tab === 'orders', onPress: () => go('orders'), dot: live, says: live ? t('Orders, one is on its way', 'الطلبات، لديك طلب جارٍ') : undefined },
-    { icon: 'user', label: t('Me', 'حسابي'), on: tab === 'me', onPress: () => go('me') },
+    { icon: 'user', label: t('Me', 'حسابي'), on: tab === 'me', onPress: () => go('me'), count: news, says: news ? t(`Me, new messages: ${news}`, `حسابي، رسائل جديدة: ${news}`) : undefined },
   ]
   return (
     <Animated.View style={[rise, { position: 'absolute', bottom: 0, start: 0, end: 0, paddingBottom: inset.bottom, backgroundColor: c.surface, borderTopWidth: 1, borderColor: c.border }]}>
@@ -48,7 +48,7 @@ function Tab({ icon, label, on, onPress, says, count = 0, dot }: Item) {
     <Press role="tab" selected={on} label={says ?? label} onPress={onPress} style={[s.center, { minHeight: DOCK - 1, gap: sp.x1 }]}>
       <Animated.View style={pop}>
         <Icon name={icon} color={c[ink]} size={ICON} />
-        {count > 0 && <View style={[s.center, { /* lint-ok: the number on the cart */ position: 'absolute', top: -6, start: 14, minWidth: 20, height: 20, borderRadius: rad.full, paddingHorizontal: 5, backgroundColor: c.tomato, borderWidth: 1, borderColor: c.surface }]}><Txt v="caption" w={800} c="onTomato" style={{ /* lint-ok: stays inside its circle */ fontSize: 12, lineHeight: 16 }}>{count > 99 ? '99+' : count}</Txt></View>}
+        {count > 0 && <View style={[s.center, { /* lint-ok: the number on the icon */ position: 'absolute', top: -6, start: 14, minWidth: 20, height: 20, borderRadius: rad.full, paddingHorizontal: 5, backgroundColor: c.tomato, borderWidth: 1, borderColor: c.surface }]}><Txt v="caption" w={800} c="onTomato" style={{ /* lint-ok: stays inside its circle */ fontSize: 12, lineHeight: 16 }}>{count > 99 ? '99+' : count}</Txt></View>}
         {dot && <View style={{ /* lint-ok: the dot on an icon */ position: 'absolute', top: -3, end: -4, width: 10, height: 10, borderRadius: rad.full, backgroundColor: c.tomato, borderWidth: 1, borderColor: c.surface }} />}
       </Animated.View>
       <Txt v="caption" w={on ? 800 : 500} c={ink} numberOfLines={1} adjustsFontSizeToFit>{label}</Txt>

@@ -15,7 +15,7 @@ import { s, sp, sz, Txt, useColors, useTheme } from '../../src/ui/theme'
 
 type Open = 'signin' | 'profile' | 'address' | 'favourites' | 'devices' | 'theme' | 'language' | 'delete' | null
 export default function MeTab() {
-  const { t, me, setMe, world, lang, say, address } = useApp(), { setDemoOpen } = useUi(), c = useColors(), router = useRouter(), [open, setOpen] = useState<Open>(null), [form, setForm] = useState(me.contact), [sure, setSure] = useState('')
+  const { t, me, setMe, world, lang, say, address, news, messages } = useApp(), { setDemoOpen } = useUi(), c = useColors(), router = useRouter(), [open, setOpen] = useState<Open>(null), [form, setForm] = useState(me.contact), [sure, setSure] = useState('')
   const theme = useTheme(), themes = [['system', t('Same as my phone', 'مثل هاتفي')], ['light', t('Light', 'فاتح')], ['dark', t('Dark', 'داكن')]] as const
   const close = () => setOpen(null)
   const word = t('DELETE', 'احذف')
@@ -28,6 +28,7 @@ export default function MeTab() {
       {!me.signedIn && <Card tone="brand" style={s.row}><View style={[s.fill, { gap: sp.x3 }]}><Txt v="title" c="onBrand">{t('No account needed to look around', 'لا تحتاج حسابًا للتصفح')}</Txt><Txt c="onBrandMuted">{t('Sign in to keep your addresses and your usual.', 'سجّل الدخول لحفظ عناوينك وطلبك المعتاد.')}</Txt><Button title={t('Sign in', 'تسجيل الدخول')} onPress={() => setOpen('signin')} /></View><Mascot size={110} onDark /></Card>}
       <Card>
         {me.signedIn && row('user', t('My details', 'بياناتي'), `${me.contact.phone} · ${me.contact.email}`, () => { setForm(me.contact); setOpen('profile') })}
+        {(me.signedIn || messages.length > 0) && row('bell', t('Messages', 'الرسائل'), news ? t(`${news} new`, `الجديدة: ${news}`) : t('About your orders', 'عن طلباتك'), () => router.push('/messages'))}
         {row('pin', t('Addresses', 'العناوين'), address ? `${labelOf(address.label, t)}${t(', ', '، ')}${areaOf(address.area, t)}` : t('None yet', 'لا يوجد بعد'), () => setOpen('address'))}
         {row('heart', t('Favourites', 'المفضلة'), t(`${me.favourites.length} saved`, `${me.favourites.length} محفوظة`), () => setOpen('favourites'))}
         {row('table', t('In the restaurant', 'في المطعم'), t('Free tables and where things are', 'الطاولات المتاحة وأماكن الأشياء'), () => router.push('/restaurant'))}

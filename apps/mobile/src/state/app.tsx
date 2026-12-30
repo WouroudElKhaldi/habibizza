@@ -5,6 +5,7 @@ import { branchName, branchOfOrder, browserStorage, createStore, newId, people, 
 import { translator, type Lang, type T } from '@hbz/shared'
 import type { ThemeChoice } from '@hbz/tokens'
 import { branchOfAction, ordersOf, servedBy, visited } from '../branch/pick'
+import { messagesOf, type Message } from '../me/messages'
 import { setHaptics } from '../motion'
 
 /** What belongs to this phone and its owner. The restaurant itself lives in World. */
@@ -14,7 +15,7 @@ export type Me = {
   basket: Line[]; fulfilment: 'DELIVERY' | 'PICKUP'; addresses: Address[]; addressId: string; /** The restaurant they go to; empty: the nearest one. */ branchId: string
   method: Method; tipMinor: number; code: string; scheduledFor?: number
   favourites: string[]; recent: string[]; searches: string[]; orders: string[]
-  lang: Lang; theme: ThemeChoice; haptics: boolean; bigText: boolean; notify: { orders: true; offers: boolean }; splashOn: string; halalOnly: boolean
+  lang: Lang; theme: ThemeChoice; haptics: boolean; bigText: boolean; notify: { orders: true; offers: boolean }; splashOn: string; halalOnly: boolean; /** The time of the newest message they have read. */ messagesSeen: number
 }
 const address = (key: string, label: string, line1: string, area: string, inZone: boolean, latitude: number, longitude: number, instructions?: string): Address => ({ id: uid('my-address:' + key), label, line1, area, city: 'Beirut', inZone, latitude, longitude, ...(instructions ? { instructions } : {}) })
 const freshMe = (w: World): Me => ({
@@ -23,7 +24,7 @@ const freshMe = (w: World): Me => ({
   basket: [], fulfilment: 'DELIVERY', addresses: [address('home', 'Home', 'Cedar Building, 4th floor', 'Mar Mikhael', true, 33.8987, 35.5268, 'Leave it at the door'), address('work', 'Work', 'Sage Offices, 2nd floor', 'Hamra', true, 33.8969, 35.4812), address('far', 'Grandma', 'The house with the fig tree', 'Batroun', false, 34.2561, 35.6602)],
   addressId: uid('my-address:home'), branchId: '', method: 'WHISH', tipMinor: 0, code: '', favourites: [uid('product:shish-taouk-toum'), uid('product:cocktail-manoushe')], recent: [], searches: [],
   orders: w.orders.filter((o) => o.contact.name === 'Yara' && o.status === 'DELIVERED').slice(0, 4).map((o) => o.id),
-  lang: 'en', theme: 'system', haptics: true, bigText: false, notify: { orders: true, offers: false }, splashOn: '', halalOnly: false,
+  lang: 'en', theme: 'system', haptics: true, bigText: false, notify: { orders: true, offers: false }, splashOn: '', halalOnly: false, messagesSeen: Date.now(),
 })
 export const newcomer: Partial<Me> = { signedIn: false, contact: { name: '', phone: '', email: '' }, devices: [], addresses: [], addressId: '', orders: [], favourites: [], recent: [], basket: [], searches: [] }
 
@@ -38,7 +39,7 @@ type App = {
   /** Every branch together, and one of them. */ all: World; view: (branch: string) => World; /** The branch that took an order, with its name if there are several. */ worldOf: (orderId: string) => World | undefined; placeOf: (orderId: string) => string
   me: Me; t: T; lang: Lang; rtl: boolean
   dispatch: (a: Action) => Result; setMe: (p: Partial<Me> | ((m: Me) => Partial<Me>)) => void
-  myOrders: Order[]; address?: Address
+  myOrders: Order[]; /** About my orders, the newest first, and how many are new. */ messages: Message[]; news: number; address?: Address
   addLine: (pick: Pick, qty?: number, note?: string) => void; setQty: (id: string, qty: number) => void; reorder: (o: Order) => void
   /** Demo only: everything as on the first day. */
   startAgain: () => void
@@ -86,12 +87,13 @@ function Live({ store, first, children }: { store: Store; first: Me; children: R
 
   const say = useCallback((text: string, undo?: () => void) => setSnack({ id: Date.now(), text, ...(undo ? { undo } : {}) }), [])
   const app = useMemo<App>(() => {
-    const t = translator(me.lang)
+    const t = translator(me.lang), myOrders = ordersOf(all, me.orders)
+    const placeOf = (id: string) => { const b = all.branches.length > 1 ? branchOfOrder(all, id) : undefined; return b === undefined ? '' : branchName(all, b)[me.lang === 'ar' ? 1 : 0] }, messages = messagesOf(myOrders, placeOf)
     return {
       world, visit, all, view: store.get, me, t, lang: me.lang, rtl: me.lang === 'ar', dispatch: (a) => { const now = store.get(); return store.dispatch(a, branchOfAction(now, a, at)) },
       worldOf: (id) => { const b = branchOfOrder(all, id); return b === undefined ? undefined : store.get(b) },
-      placeOf: (id) => { const b = all.branches.length > 1 ? branchOfOrder(all, id) : undefined; return b === undefined ? '' : branchName(all, b)[me.lang === 'ar' ? 1 : 0] }, setMe, snack, say, hush: () => setSnack(null),
-      myOrders: ordersOf(all, me.orders), address,
+      placeOf, setMe, snack, say, hush: () => setSnack(null),
+      myOrders, messages, news: messages.filter((m) => m.at > me.messagesSeen).length, address,
       addLine: (pick, qty = 1, note) => setMe((m) => {
         const line: Line = { id: newId(), pick, qty, ...(note ? { note } : {}) }
         const twin = m.basket.find((l) => same(l, line)) // BR-20
