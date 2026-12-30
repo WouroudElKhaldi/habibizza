@@ -8,16 +8,18 @@ import { onlyWanted } from './filter'
 import { memory } from './store'
 import { opensAt } from './words'
 
-type Filter = 'halal' | 'veggie' | 'spicy'
+type Filter = 'halal' | 'veggie' | 'spicy' | 'cheap'
+/** As in the phone app. */
+const CHEAP = 1200
 export function Menu({ onOpen, onQuickAdd }: { onOpen: (p: Product) => void; onQuickAdd: (p: Product, pick: Pick) => void }) {
   const { world } = useSeat()
-  const { t, tx } = useWords()
+  const { t, tx } = useWords(), { main } = useMoney()
   const [query, setQuery] = useState('')
   const [only, setOnly] = useState<Filter[]>([])
   const [category, setCategory] = useState(() => memory.get('category') ?? '')
   const flip = (f: Filter) => setOnly((l) => (l.includes(f) ? l.filter((x) => x !== f) : [...l, f]))
   const all = menuOf(world)
-  const wanted = useMemo(() => onlyWanted(all, { query, halal: only.includes('halal'), veggie: only.includes('veggie'), spicy: only.includes('spicy') }), [all, query, only])
+  const wanted = useMemo(() => onlyWanted(all, { query, halal: only.includes('halal'), veggie: only.includes('veggie'), spicy: only.includes('spicy'), ...(only.includes('cheap') ? { under: CHEAP } : {}) }), [all, query, only])
   const groups = categories.map((c) => ({ ...c, list: wanted.filter((p) => p.category === c.slug) }))
   const here = groups.find((c) => c.slug === category)
   const searching = query.trim() !== ''
@@ -37,6 +39,7 @@ export function Menu({ onOpen, onQuickAdd }: { onOpen: (p: Product) => void; onQ
         <Pill on={only.includes('halal')} onClick={() => flip('halal')}><Icon name="check" size="sm" />{t('Halal only', 'حلال فقط')}</Pill>
         <Pill on={only.includes('veggie')} onClick={() => flip('veggie')}><Icon name="leaf" size="sm" />{t('Veggie', 'نباتي')}</Pill>
         <Pill on={only.includes('spicy')} onClick={() => flip('spicy')}><Icon name="flame" size="sm" />{t('Spicy', 'حار')}</Pill>
+        <Pill on={only.includes('cheap')} onClick={() => flip('cheap')}><Icon name="cash" size="sm" />{t('Up to', 'حتى')} <span className="ui-num">{main(CHEAP).replace(/[.٫]00/, '')}</span></Pill>
       </div>
       {closed && <Notice icon="clock" tone="warning">{t('The kitchen is closed now. You can look, but not send.', 'المطبخ مغلق الآن. يمكنك التصفح دون إرسال الطلب.')}{opensAt(world, t)}</Notice>}
       {here && !searching && <div className="section-head"><IconButton icon="back" label={t('All categories', 'كل الأقسام')} onClick={() => visit('')} /><h1>{tx(here.name)}</h1></div>}

@@ -56,4 +56,13 @@ describe('halal marks', () => {
     expect(shown.map(why).every((x) => x === 'halal')).toBe(true)
     expect(shown).toHaveLength(w.products.length - 3)
   })
+  it('the table page finds a dish by what is in it, after those with that name, and by price', () => {
+    const names = (f: Parameters<typeof onlyWanted>[1]) => onlyWanted(w.products, f).map((p) => p.name[0])
+    expect(names({ query: 'mozzarella' }).length).toBeGreaterThan(3)
+    expect(names({ query: 'margherita' })[0]).toBe('Margherita')
+    const cheap = onlyWanted(w.products, { under: 1200 })
+    expect(cheap.length).toBeGreaterThan(0)
+    expect(cheap.every((p) => p.variants.some((v) => v.priceMinor <= 1200))).toBe(true)
+    expect(cheap.length).toBeLessThan(w.products.length)
+  })
 })
