@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { World } from '@hbz/fixtures'
-import { hoursOf, opensAt } from '../../apps/table/src/words'
+import { hoursOf, openAllDay, opensAt } from '../../apps/table/src/words'
 import { blank } from './help'
 
 const en = (a: string) => a, at = (h: number, m = 0) => new Date(2026, 5, 12, h, m)
@@ -12,4 +12,8 @@ test('the hours of the server win, also two times a day and after midnight', () 
   expect(hoursOf(x)).toEqual([['11:30', '15:00'], ['18:00', '01:00']])
   expect(opensAt(x, en, at(16))).toBe(' We open at 18:00.')
 })
-test('open all day: nothing to say', () => expect(hoursOf(w({ openHour: 0, closeHour: 24 }))).toEqual([]))
+test('open all day, and closed today', () => {
+  const all = w({ openHour: 0, closeHour: 24 }), none = w({}, { hours: { openNow: false, today: [], everyDay: false } })
+  expect([hoursOf(all), openAllDay(all)]).toEqual([[], true])
+  expect([hoursOf(none), openAllDay(none)]).toEqual([[], false])
+})

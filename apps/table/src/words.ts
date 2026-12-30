@@ -4,8 +4,10 @@ import type { T, Text } from '@hbz/shared'
 const name = (k: string, t: T) => t(ingredient(k).name, ingredient(k).nameAr)
 export const methodName: Record<Method, Text> = { WHISH: ['Whish', 'Whish'], WHISH_QR: ['Our Whish QR code', 'رمز Whish الخاص بنا'], CASH_AT_TABLE: ['Cash to the waiter', 'نقدًا للنادل'], CASH_ON_DELIVERY: ['Cash', 'نقدًا'], CASH_ON_PICKUP: ['Cash', 'نقدًا'] }
 const clock = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
-/** Today's hours, the server's when there are any. */
-export const hoursOf = (w: World): [string, string][] => (w.hours?.today ?? [[w.settings.openHour * 60, w.settings.closeHour * 60]]).filter(([a, b]) => b > a && b - a < 1440).map(([a, b]) => [clock(a), clock(b)])
+/** Minutes from midnight, the server's when there are any. */
+const today = (w: World): [number, number][] => (w.hours?.today ?? [[w.settings.openHour * 60, w.settings.closeHour * 60]])
+export const openAllDay = (w: World) => today(w).some(([a, b]) => b - a >= 1440)
+export const hoursOf = (w: World): [string, string][] => today(w).filter(([a, b]) => b > a && b - a < 1440).map(([a, b]) => [clock(a), clock(b)])
 /** Only when it opens again today by itself: not for a branch that was paused or closed by hand. */
 export function opensAt(w: World, t: T, now = new Date()) {
   if (w.settings.paused || w.branches.find((b) => b.id === w.branch)?.active === false) return ''

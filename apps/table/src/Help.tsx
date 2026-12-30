@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { guestFloors, nameOf, placesToFind, spotOfTable, type Call } from '@hbz/fixtures'
 import { Button, Icon, Pill, PlanMap, Sheet, type IconName } from '@hbz/ui'
 import { useSeat, useWords } from './context'
+import { hoursOf, openAllDay } from './words'
 
 export function Help({ onClose }: { onClose: () => void }) {
   const { world, session, me, send, say } = useSeat()
@@ -16,9 +17,19 @@ export function Help({ onClose }: { onClose: () => void }) {
           return <Button key={kind} look="quiet" icon={icon} disabled={waiting} onClick={() => { if (send({ type: 'call.add', sessionId: session.id, guestId: me.id, kind }).ok) { say(t('The waiter knows. Coming!', 'وصل الطلب إلى النادل. قادم!')); onClose() } }}>{text}{waiting && <><Icon name="check" size="sm" />{t('On the way', 'في الطريق')}</>}</Button>
         })}
         <Around />
+        <Restaurant />
       </div>
     </Sheet>
   )
+}
+/** Until when it is open, and the number to call. */
+function Restaurant() {
+  const { world } = useSeat(), { t } = useWords(), hours = hoursOf(world), phone = world.settings.contactPhone
+  return <>
+    <h3>{t('The restaurant', 'المطعم')}</h3>
+    <p>{t('Open today:', 'مفتوح اليوم:')} {hours.length ? hours.map(([a, b]) => <span key={a} className="ui-num">{a}–{b} </span>) : openAllDay(world) ? t('all day', 'طوال اليوم') : t('closed', 'مغلق')}</p>
+    {phone && <a className="call" href={`tel:${phone.replace(/[^+\d]/g, '')}`}><Icon name="phone" />{t('Call us', 'اتصل بنا')} <span className="ui-num">{phone}</span></a>}
+  </>
 }
 /** Your table on the plan, and the way to the toilets and other places. It says nothing about the other tables. */
 function Around() {
