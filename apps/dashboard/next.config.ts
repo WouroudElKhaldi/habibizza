@@ -1,6 +1,16 @@
 import path from 'node:path'
 import type { NextConfig } from 'next'
 
+/** On every page, also those of the phone app and the table (tests/unit/headers.test.ts). The server sets its own. */
+const guard = Object.entries({
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  // Only our own pages may show a page in a frame, as /dashboard/demo/together does.
+  'Content-Security-Policy': "frame-ancestors 'self'",
+  // The camera scans the code of a table, the place finds an address and shows where a rider is.
+  'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=(), payment=()',
+}).map(([key, value]) => ({ key, value }))
+
 /** One origin for every window: that is what lets them share the fake restaurant through localStorage. */
 const config: NextConfig = {
   transpilePackages: ['@hbz/fixtures', '@hbz/pizza', '@hbz/shared', '@hbz/tokens', '@hbz/ui', '@hbz/contracts'],
@@ -16,7 +26,7 @@ const config: NextConfig = {
   // The phone app's files carry a code of their content in the name, so a browser may keep them. The drawing engine has no such code: one day.
   async headers() {
     const keep = (source: string, seconds: number) => ({ source, headers: [{ key: 'Cache-Control', value: `public, max-age=${seconds}` }] })
-    return [keep('/app/_expo/:path*', 31_536_000), keep('/app/assets/:path*', 31_536_000), keep('/app/canvaskit.wasm', 86_400)]
+    return [{ source: '/((?!v1/).*)', headers: guard }, keep('/app/_expo/:path*', 31_536_000), keep('/app/assets/:path*', 31_536_000), keep('/app/canvaskit.wasm', 86_400)]
   },
   // Staff pages used to stand beside the website. Old bookmarks and printed notes still arrive.
   async redirects() {
