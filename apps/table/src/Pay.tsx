@@ -23,8 +23,8 @@ export function Pay({ share, onHide, onDrop }: { share: Share; onHide: () => voi
   useEffect(() => {
     if (step !== 'working' || outcome === 'unknown') return
     const timer = setTimeout(() => {
-      memory.drop('paying')
-      if (outcome === 'failed') setStep('failed')
+      if (outcome === 'failed') { memory.drop('paying'); setStep('failed') }
+      // Still remembered after this: when another window saves over it, the payment is sent again and the guest is not asked twice.
       else send({ type: 'share.paid', sessionId: session.id, shareId: share.id })
     }, outcome === 'slow' ? 8000 : 1600)
     return () => clearTimeout(timer)
