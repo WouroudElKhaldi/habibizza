@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { act, billOf, type Action, type ShareMode, type World } from '@hbz/fixtures'
+import { halalOfLine, sessionBill } from '../../apps/table/src/data'
 import { blank, light, line, must, NOW, refusal, run, served, staffWith, table } from './help'
 
 type Make = Extract<Action, { type: 'share.make' }>
@@ -193,4 +194,10 @@ describe('paying the table', () => {
       expect(must(x.orders[0]).payment.status).toBe('CAPTURED')
     }), { numRuns: 100 })
   })
+})
+
+describe('what is not halal is said on the bill too', () => {
+  const w = served(blank(), 3, [line(blank(), 'margherita', { guestId: 'g0', qty: 2 }), line(blank(), 'prosciutto-rucola', { guestId: 'g1' })]), bill = sessionBill(w.world, w.id)
+  it('every dish carries its mark and how many there are', () => expect(bill.items.map((i) => [i.name[0], i.qty, i.halal])).toEqual([['Margherita', 2, { status: 'HALAL' }], ['Prosciutto e rucola', 1, { status: 'NOT_HALAL', because: ['pork'] }]]))
+  it('a dish that cannot be looked up is never called halal', () => expect(halalOfLine(undefined)).toEqual({ status: 'NOT_HALAL', because: [] }))
 })

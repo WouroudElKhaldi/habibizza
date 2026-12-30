@@ -1,5 +1,5 @@
-import type { Text } from '@hbz/shared'
-import { billOf, lineAvailable, priceOf, quoteLines, visibleProducts, type Line, type Pick, type Product, type World } from '@hbz/fixtures'
+import type { Halal, Text } from '@hbz/shared'
+import { billOf, lineAvailable, priceOf, quoteLines, visibleProducts, type Line, type OrderLine, type Pick, type Product, type World } from '@hbz/fixtures'
 
 /** The one place that touches the shared price and menu helpers, so a change there is a change in one file here. */
 export const menuOf = (w: World): Product[] => (w.demo.screen === 'empty' ? [] : visibleProducts(w))
@@ -19,9 +19,11 @@ export function withoutOldShares(w: World, sessionId: string, now: number): Worl
 export function sessionBill(w: World, sessionId: string) {
   const bill = billOf(w, sessionId)
   const lines = new Map(w.orders.filter((o) => o.sessionId === sessionId).flatMap((o) => o.lines).map((l) => [l.id, l]))
-  const items = bill.items.map((i) => { const l = lines.get(i.lineId); return l ? { ...i, name: dishName(w, l) } : i })
+  const items = bill.items.map((i) => { const l = lines.get(i.lineId); return { ...i, qty: l?.qty ?? 1, halal: halalOfLine(l), ...(l ? { name: dishName(w, l) } : {}) } })
   return { ...bill, items, openMinor: Math.max(0, bill.remainingMinor - bill.reservedMinor) }
 }
+/** As it was ordered. A dish that nobody can look up is not called halal. */
+export const halalOfLine = (l?: OrderLine): Halal => (l?.halal ? { status: 'HALAL' } : { status: 'NOT_HALAL', because: l?.haram ?? [] })
 /** A half-and-half carries both names. */
 export function dishName(w: World, line: { name: Text; pick: Pick }): Text {
   const other = w.products.find((p) => p.id === line.pick.other)

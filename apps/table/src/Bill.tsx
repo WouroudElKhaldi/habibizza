@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { splitEqually } from '@hbz/shared'
 import { newId, type BillItem, type Method, type ShareMode } from '@hbz/fixtures'
-import { Avatar, Button, Empty, Icon, Meter, Notice, Pill, Segmented, Stepper, TextField } from '@hbz/ui'
+import { Avatar, Button, Empty, HalalMark, Icon, Meter, Notice, Pill, Segmented, Stepper, TextField } from '@hbz/ui'
 import { useMoney, useSeat, useWords } from './context'
 import { sessionBill, withoutOldShares } from './data'
 
@@ -11,7 +11,7 @@ export function Bill({ onMenu }: { onMenu: () => void }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(timer) }, [])
   const world = withoutOldShares(seat.world, seat.session.id, now), session = world.sessions[seat.session.id] ?? seat.session
-  const { t, tx } = useWords()
+  const { lang, t, tx } = useWords()
   const { main, second } = useMoney()
   const [mode, setMode] = useState<ShareMode>('BY_ITEM')
   const [chosen, setChosen] = useState<Record<string, string[]> | null>(null)
@@ -73,7 +73,7 @@ export function Bill({ onMenu }: { onMenu: () => void }) {
               <li key={i.lineId} className={on ? 'on' : ''}>
                 <button type="button" aria-pressed={on} disabled={left(i) === 0} onClick={() => flip(i)}>
                   <i>{on && <Icon name="check" size="sm" />}</i>
-                  <span><b>{tx(i.name)}</b><small>{[tx(i.variantName), i.guestId === me.id ? t('yours', 'لك') : i.guestName].filter(Boolean).join(' · ')}</small></span>
+                  <span><b>{tx(i.name)}</b><small>{[tx(i.variantName), i.guestId === me.id ? t('yours', 'لك') : i.guestName].filter(Boolean).join(' · ')}</small>{i.halal.status !== 'HALAL' && <HalalMark halal={i.halal} lang={lang} />}</span>
                   <span className="ui-num">{left(i) === 0 ? (i.paidMinor >= i.dueMinor ? t('Paid', 'مدفوع') : t('Being paid', 'قيد الدفع')) : main(on ? part(i) : left(i))}</span>
                 </button>
                 {on && session.guests.length > 1 && <div className="split" role="group" aria-label={t('Split with', 'تقاسم مع')}><span>{t('Split with', 'تقاسم مع')}</span>{session.guests.filter((g) => g.id !== me.id).map((g) => <Pill key={g.id} on={!!picks[i.lineId]?.includes(g.id)} onClick={() => splitWith(i, g.id)}><Avatar small name={g.name} color={g.color} />{g.name}</Pill>)}</div>}
