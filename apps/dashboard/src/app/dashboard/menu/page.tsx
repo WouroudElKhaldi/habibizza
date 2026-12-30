@@ -1,7 +1,7 @@
 'use client'
 import { IngredientArt } from '@hbz/ui'
 import { useState } from 'react'
-import { allergensFor, buildGroups, cataloguePizzas, categories, contentsOf, halalFor, ingredient, ingredients, matches, newId, optionCatalog, type Product, type Text } from '@/lib/api'
+import { allergensFor, buildGroups, cataloguePizzas, categories, halalFor, ingredient, ingredients, matches, newId, optionCatalog, tagsOf, type Product, type Text } from '@/lib/api'
 import { counted, toMinor } from '@/lib/format'
 import { useAct, useCan, usePick, useT, useWorld } from '@/lib/store'
 import { Page } from '@/office/parts'
@@ -46,7 +46,7 @@ function Editor({ start, fresh, canPrice, onClose }: { start: Product; fresh: bo
     setTried(true)
     if (!p.name[0].trim() || !p.name[1].trim() || minor.some((m) => !m)) return
     const next: Product = { ...p, variants: p.variants.map((v, i) => ({ ...v, priceMinor: minor[i] ?? v.priceMinor })) }
-    if (made) { const tags = contentsOf(next).flatMap((k) => ingredient(k).tags); next.groups = buildGroups(next.base); next.allergens = allergensFor(next); next.tags = [...next.tags.filter((x) => !x.startsWith('contains-')), ...new Set(tags.filter((x) => x.startsWith('contains-')))] }
+    if (made) { next.groups = buildGroups(next.base); next.allergens = allergensFor(next); next.tags = tagsOf(next.base) }
     if (act({ type: 'product.save', product: next }, fresh ? [`${p.name[0]} added.`, `أُضيفت ${p.name[1]}.`] : [`${p.name[0]} saved.`, `حُفظت ${p.name[1]}.`])) onClose()
   }
   const choice = (key: 'crust' | 'sauce') => <div className="input"><select aria-label={key} value={p.base[key]} onChange={(e) => base({ [key]: e.target.value })}>{[...new Set([p.base[key], ...optionCatalog[key].map(([k]) => k)])].map((k) => <option key={k} value={k}>{say([ingredient(k).name, ingredient(k).nameAr])}</option>)}</select></div>

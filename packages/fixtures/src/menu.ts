@@ -92,6 +92,11 @@ const seeds: Seed[] = [
   { slug: 'musakhan', from: 'Musakhan', cat: 'lebanese', price: 1650, crust: 'manakish-dough', extras: ['sumac', 'almonds', 'pine-nuts', 'parsley'], kcal: 271, rating: 4.8, n: 603, desc: ['Sumac chicken, slow onions and toasted almonds.', 'دجاج بالسماق وبصل مطهو على مهل ولوز محمص.'] },
   { slug: 'nutella-strawberry', from: 'Nutella and strawberry', name: ['Chocolate & strawberry', 'شوكولا وفراولة'], cat: 'sweet', kind: 'DESSERT', price: 1200, extras: ['banana', 'almonds', 'walnuts', 'icing-sugar'], kcal: 342, rating: 4.9, n: 811, desc: ['Warm chocolate hazelnut spread and cold strawberries.', 'كريما الشوكولا والبندق الدافئة مع فراولة باردة.'] },
 ]
+/** What the filters go by, worked out from everything that is on it. One slice of meat and it is no longer vegetarian. */
+export function tagsOf(base: Product['base']): string[] {
+  const parts = [base.crust, ...(base.split ? [...base.split.left, ...base.split.right] : [base.sauce, ...base.cheese, ...base.toppings])].filter(Boolean).map(ingredient), all = (...of: string[]) => parts.every((p) => of.some((t) => p.tags.includes(t)))
+  return [...new Set([...parts.flatMap((p) => p.tags).filter((t) => t.startsWith('contains-')), ...(all('vegetarian', 'vegan') ? ['vegetarian'] : []), ...(all('vegan') ? ['vegan'] : [])])]
+}
 type RawPizza = { name: string; nameAr: string; region: string; sauce: string; toppings: string[]; spice: number; tags: string[]; allergens: string[] }
 export const cataloguePizzas = catalogue.pizzas as RawPizza[]
 const cheeseSet = new Set(cheeseKeys.map(([k]) => k))
@@ -106,9 +111,7 @@ function pizza(s: Seed): Product {
     toppings: s.split ? [] : tops.filter((t) => !cheeseSet.has(t)), ...(s.split ? { split: s.split } : {}),
   }
   const parts = [base.crust, ...(s.split ? [...s.split.left, ...s.split.right] : [base.sauce, ...base.cheese, ...base.toppings])].map(ingredient)
-  const veg = parts.every((p) => p.tags.includes('vegetarian') || p.tags.includes('vegan'))
-  const vegan = parts.every((p) => p.tags.includes('vegan'))
-  const tags = [...new Set([...parts.flatMap((p) => p.tags).filter((t) => t.startsWith('contains-')), ...(veg ? ['vegetarian'] : []), ...(vegan ? ['vegan'] : [])])]
+  const tags = tagsOf(base)
   const groups = buildGroups(base)
   return {
     id: uid('product:' + s.slug), slug: s.slug, name: s.name ?? [raw.name, raw.nameAr], description: s.desc, kind: s.kind ?? 'PIZZA', category: s.cat, region: raw.region, base, tags,
