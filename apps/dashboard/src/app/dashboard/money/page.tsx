@@ -8,6 +8,8 @@ import { moneySource } from '@/office/money-source'
 import { DayBars, Page, Ranked, Stat } from '@/office/parts'
 import type { Range, Reported } from '@/office/report'
 import { useReport } from '@/office/use-report'
+import { WrongAmounts } from '@/office/WrongAmounts'
+import { fromServer } from '@/lib/server'
 import { methodName } from '@/orders/order'
 import { Cashes, CloseForDialog, Difference, useSeesExpected } from '@/orders/Pay'
 import { Button, Card, Chip, Dialog, Empty, Field, Icon, Money, ReasonDialog, Search, Segmented, Skeleton } from '@/ui'
@@ -19,7 +21,7 @@ function Books() {
   return (
     <Page>
       <Segmented<Tab> label={t('Money', 'المال')} value={tab} onChange={(v) => { setTab(v); history.replaceState(null, '', '?tab=' + v) }} options={[{ value: 'payments', label: t('Payments', 'المدفوعات') }, { value: 'refunds', label: t('Refunds', 'الاستردادات'), count: waiting }, { value: 'drawers', label: t('Drawers', 'الأدراج') }, ...(can('reports.read') ? [{ value: 'reports' as const, label: t('Reports', 'التقارير') }] : [])]} />
-      {tab === 'payments' && <Payments />}{tab === 'refunds' && <Refunds />}{tab === 'drawers' && <Drawers />}{tab === 'reports' && can('reports.read') && <Reports />}
+      {tab === 'payments' && <>{fromServer && can('payments.read') && <WrongAmounts />}<Payments /></>}{tab === 'refunds' && <Refunds />}{tab === 'drawers' && <Drawers />}{tab === 'reports' && can('reports.read') && <Reports />}
     </Page>
   )
 }

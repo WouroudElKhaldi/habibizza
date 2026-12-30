@@ -14,13 +14,14 @@ export function useWaiting(): Waiting {
     if (!fromServer || !me || !branchId) return
     const off = new AbortController(), { signal } = off
     const read = async () => {
-      const [a, b, c, d, e] = await Promise.all([
+      const [a, b, c, d, e, f] = await Promise.all([
         orders ? api.get('/staff/orders', { query: { branchId, status: 'PENDING', limit: 100 }, signal }) : undefined, calls ? api.get('/staff/service-requests', { query: { branchId }, signal }) : undefined,
         refunds ? api.get('/staff/refunds', { query: { branchId, status: 'REQUESTED', limit: 100 }, signal }) : undefined,
         support ? api.get('/staff/tickets', { query: { open: true, limit: 100 }, signal }) : undefined, support ? api.get('/staff/reviews', { query: { status: 'PENDING', limit: 100 }, signal }) : undefined,
+        refunds ? api.get('/staff/payments', { query: { branchId, toSendBack: true, limit: 100 }, signal }) : undefined,
       ])
       // A round at a table is approved by the waiter, not at the desk.
-      setFound({ '/dashboard/desk': a?.items.filter((o) => o.order.fulfilment !== 'DINE_IN').length ?? 0, '/dashboard/waiter': b?.items.length ?? 0, '/dashboard/money': c?.items.length ?? 0, '/dashboard/support': (d?.items.filter((x) => x.status === 'OPEN').length ?? 0) + (e?.items.length ?? 0) })
+      setFound({ '/dashboard/desk': a?.items.filter((o) => o.order.fulfilment !== 'DINE_IN').length ?? 0, '/dashboard/waiter': b?.items.length ?? 0, '/dashboard/money': (c?.items.length ?? 0) + (f?.items.length ?? 0), '/dashboard/support': (d?.items.filter((x) => x.status === 'OPEN').length ?? 0) + (e?.items.length ?? 0) })
     }
     // Without an answer the old numbers stay. The page itself says that the server is away.
     const again = () => { if (document.visibilityState === 'visible') read().catch(() => undefined) }
