@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dueOf, termsOf, termsToSave, worthOf, type Priced } from '../../src/modules/orders/adjust.rules.ts'
+import { dueOf, taxInside, termsOf, termsToSave, worthOf, type Priced } from '../../src/modules/orders/adjust.rules.ts'
 import { quote, type Offer } from '../../src/modules/pricing/pricing.rules.ts'
 
 const offer: Offer = { id: 'ten', type: 'PERCENTAGE', value: 1_000n, maxDiscountMinor: 500n, minSubtotalMinor: 2_000n }
@@ -23,6 +23,12 @@ describe('what an order gets cheaper by', () => {
         if (rest <= o.totalMinor) expect(dueOf(o)).toBe(rest)
       }
     }
+  })
+  it('the receipt names only the tax that is inside what is owed now', () => {
+    const o = { totalMinor: 3_500n, tipMinor: 100n, taxIncludedMinor: 337n }, off = (amountMinor: bigint) => taxInside({ ...o, adjustments: [{ amountMinor }] })
+    // 11 % inside 34.00 is 3.37, inside 4.00 it is 0.40.
+    expect([taxInside({ ...o, adjustments: [] }), off(3_000n), off(3_400n), off(3_500n)]).toEqual([337n, 40n, 0n, 0n])
+    expect(taxInside({ totalMinor: 0n, tipMinor: 0n, taxIncludedMinor: 0n, adjustments: [{ amountMinor: 1n }] })).toBe(0n)
   })
   it('a dish that costs nothing already is worth nothing', () => expect(worthOf(order({ adjustments: [{ type: 'COMP', orderItemId: 'a', amountMinor: 900n }] }), 'a')).toBe(0n))
   it('an order from before: its part of what is owed, and nothing is left at the end', () => {

@@ -270,6 +270,7 @@ describe('after ordering', () => {
     await q.restaurant.update({ where: { id: restaurant.id }, data: { taxRateBps: restaurant.taxRateBps, pricesIncludeTax: restaurant.pricesIncludeTax } })
     await q.promotion.delete({ where: { id: offer } }).catch(() => q.promotion.update({ where: { id: offer }, data: { isActive: false } }))
     expect([done.status, done.json.order.items.length, done.json.order.totals['totalMinor']], JSON.stringify(done.json)).toEqual([201, 1, Number(alone)])
+    expect(done.json.order.totals['taxIncludedMinor']).toBe(Math.round(Number(alone) * 11 / 111))
     const after = await saved(o.id)
     expect([after.totalMinor, after.subtotalMinor, after.payments[0]?.amountMinor, await owed(o.id)]).toEqual([o.totalMinor, o.subtotalMinor, alone, [Number(alone), Number(o.totalMinor - alone)]])
   })

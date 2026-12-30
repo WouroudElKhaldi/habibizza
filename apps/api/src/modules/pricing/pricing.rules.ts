@@ -5,7 +5,7 @@ import type { FulfilmentType, Intensity, Portion, PromotionType } from '../../ge
 const sum = (list: readonly bigint[]) => list.reduce((a, b) => a + b, 0n)
 const least = (a: bigint, b: bigint) => (a < b ? a : b)
 /** a / b, rounded half up (BR-02). Neither is negative. */
-const divide = (a: bigint, b: bigint) => (2n * a + b) / (2n * b)
+export const divide = (a: bigint, b: bigint) => (2n * a + b) / (2n * b)
 /** Basis points: 1100 = 11 %. */
 const WHOLE = 10_000n
 const percent = (of: bigint, bps: number) => divide(of * BigInt(bps), WHOLE)

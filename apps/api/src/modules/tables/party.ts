@@ -5,6 +5,7 @@ import type { OrderStatus, PaymentMethod } from '../../generated/prisma/enums.ts
 import { newId } from '../../ids.ts'
 import { emit } from '../../outbox.ts'
 import type { Baskets } from '../cart/baskets.ts'
+import { taxInside } from '../orders/adjust.rules.ts'
 import { nameOfDish, nameOfDishAr, parts, shown } from '../orders/view.ts'
 import { isOpen } from '../payments/payments.rules.ts'
 import { bill, holds, newShare, type Ask, type Round, type Share } from './tables.rules.ts'
@@ -60,7 +61,7 @@ function counted(orders: Billed[], rows: ShareRow[], currency: string) {
 export const shownBill = async (db: Database, sessionId: string) => billOf(await money(db, sessionId))
 function billOf({ orders, rounds, rows, shares, currency }: ReturnType<typeof counted>) {
   const b = bill(rounds, shares, new Date()), dishes = new Map(b.dishes.map((d) => [d.id, d]))
-  const sum = (k: 'subtotalMinor' | 'discountMinor' | 'deliveryFeeMinor' | 'serviceChargeMinor' | 'taxMinor' | 'taxIncludedMinor') => Number(orders.reduce((a, o) => a + o[k], 0n))
+  const sum = (k: 'subtotalMinor' | 'discountMinor' | 'deliveryFeeMinor' | 'serviceChargeMinor' | 'taxMinor') => Number(orders.reduce((a, o) => a + o[k], 0n))
   return {
     currency, paidMinor: Number(b.paidMinor), reservedMinor: Number(b.reservedMinor), remainingMinor: Number(b.remainingMinor), adjustmentsMinor: Number(rounds.reduce((a, r) => a + r.adjustedMinor, 0n)),
     // The price of a dish on the bill holds its part of tax, service and discount, so that the parts add up (BR-44).
@@ -69,7 +70,7 @@ function billOf({ orders, rounds, rows, shares, currency }: ReturnType<typeof co
       const gift = o.adjustments.some((a) => a.type === 'COMP' && a.orderItemId === i.id) && !o.adjustments.some((a) => a.type === 'VOID' && a.orderItemId === i.id), d = dishes.get(i.id) ?? (gift ? { dueMinor: 0n, coveredMinor: 0n, paidMinor: 0n } : undefined)
       return d ? [{ orderItemId: i.id, name: nameOfDish(i), nameAr: nameOfDishAr(i), variantName: i.variantName, variantNameAr: i.variantNameAr, guestId: i.tableGuestId, guestName: i.guestName, lineTotalMinor: Number(d.dueMinor), coveredMinor: Number(d.coveredMinor), paidMinor: Number(d.paidMinor) }] : []
     })),
-    totals: { subtotalMinor: sum('subtotalMinor'), discountMinor: sum('discountMinor'), deliveryFeeMinor: sum('deliveryFeeMinor'), serviceChargeMinor: sum('serviceChargeMinor'), taxMinor: sum('taxMinor'), taxIncludedMinor: sum('taxIncludedMinor'), tipMinor: Number(rows.reduce((a, s) => a + s.tipMinor, 0n)), totalMinor: Number(b.dueMinor), currency },
+    totals: { subtotalMinor: sum('subtotalMinor'), discountMinor: sum('discountMinor'), deliveryFeeMinor: sum('deliveryFeeMinor'), serviceChargeMinor: sum('serviceChargeMinor'), taxMinor: sum('taxMinor'), taxIncludedMinor: Number(orders.reduce((a, o) => a + taxInside(o), 0n)), tipMinor: Number(rows.reduce((a, s) => a + s.tipMinor, 0n)), totalMinor: Number(b.dueMinor), currency },
     shares: rows.map(shownShare),
   }
 }

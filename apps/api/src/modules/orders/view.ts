@@ -4,7 +4,7 @@ import type { Prisma } from '../../generated/prisma/client.ts'
 import { hmac, type Keys } from '../auth/secrets.ts'
 import { isPaid } from '../payments/payments.rules.ts'
 import { shown as payment } from '../payments/payments.ts'
-import { dueOf } from './adjust.rules.ts'
+import { dueOf, taxInside } from './adjust.rules.ts'
 import { factsOf, newest } from './move.ts'
 import { transition } from './orders.rules.ts'
 
@@ -46,7 +46,7 @@ export function shown(o: Row, keys?: Keys, now = new Date()) {
     tableNumber: o.tableSession?.table.number ?? null, roundNumber: o.roundNumber, paymentMethod: o.paymentMethod, paymentStatus: paid?.status ?? null, canCancel: canCancel(o, now),
     rejectReason: o.history.find((h) => h.toStatus === 'REJECTED')?.reason ?? null,
     items: linesOf(o),
-    totals: { subtotalMinor: n(o.subtotalMinor), discountMinor: n(o.discountMinor), deliveryFeeMinor: n(o.deliveryFeeMinor), serviceChargeMinor: n(o.serviceChargeMinor), taxMinor: n(o.taxMinor), taxIncludedMinor: n(o.taxIncludedMinor), tipMinor: n(o.tipMinor), totalMinor: n(dueOf(o)), adjustmentsMinor: n(o.totalMinor - dueOf(o)), currency: o.currency },
+    totals: { subtotalMinor: n(o.subtotalMinor), discountMinor: n(o.discountMinor), deliveryFeeMinor: n(o.deliveryFeeMinor), serviceChargeMinor: n(o.serviceChargeMinor), taxMinor: n(o.taxMinor), taxIncludedMinor: n(taxInside(o)), tipMinor: n(o.tipMinor), totalMinor: n(dueOf(o)), adjustmentsMinor: n(o.totalMinor - dueOf(o)), currency: o.currency },
     timeline: o.history.toReversed().map((h) => ({ status: h.toStatus, at: h.createdAt.toISOString() })),
     tracking: {
       stage: o.kitchenStage, stageStartedAt: o.stageStartedAt?.toISOString() ?? null, stageExpectedSec: o.stageExpectedSec, etaAt: isOver ? null : eta?.toISOString() ?? null,

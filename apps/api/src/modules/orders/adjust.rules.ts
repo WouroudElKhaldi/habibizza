@@ -1,12 +1,17 @@
 import type { FulfilmentType } from '../../generated/prisma/enums.ts'
 import type { Round, Share } from '../tables/tables.rules.ts'
-import { allocate, correction, quote, type Offer, type Terms } from '../pricing/pricing.rules.ts'
+import { allocate, correction, divide, quote, type Offer, type Terms } from '../pricing/pricing.rules.ts'
 
 // What an order gets cheaper by after it was placed. Its own sums never change (BR-10); what was taken off stands beside them.
 
 const least = (n: bigint) => (n > 0n ? n : 0n)
 /** What is really owed. */
 export const dueOf = (o: { totalMinor: bigint; adjustments: readonly { amountMinor: bigint }[] }) => least(o.adjustments.reduce((left, a) => left - a.amountMinor, o.totalMinor))
+/** The tax inside what is owed now, for the receipt. The tip has none. */
+export function taxInside(o: { totalMinor: bigint; tipMinor: bigint; taxIncludedMinor: bigint; adjustments: readonly { amountMinor: bigint }[] }) {
+  const before = o.totalMinor - o.tipMinor
+  return before > 0n && o.adjustments.length ? divide(o.taxIncludedMinor * least(dueOf(o) - o.tipMinor), before) : o.taxIncludedMinor
+}
 
 type Kept = Omit<Terms, 'fulfilment' | 'tipMinor'>
 const offer = ({ id, type, value, maxDiscountMinor, minSubtotalMinor }: Offer) => ({ id, type, value: String(value), maxDiscountMinor: maxDiscountMinor === null ? null : String(maxDiscountMinor), minSubtotalMinor: String(minSubtotalMinor) })
