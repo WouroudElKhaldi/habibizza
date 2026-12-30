@@ -333,7 +333,7 @@ function apply(w: World, a: Action, now: number): void {
       const online = a.method === 'WHISH' || a.method === 'WHISH_QR'
       makeOrder(w, now, { id: a.id, fulfilment: a.fulfilment, source: 'APP', contact: a.contact, address: a.address, note: a.note, scheduledFor: a.scheduledFor, payment: { method: a.method, status: online ? 'PENDING' : 'UNPAID' }, auto: w.demo.kitchen === 'AUTO' }, a.lines, { tipMinor: a.tipMinor, code: a.code })
       const used = a.code && w.promos.find((p) => p.code?.toLowerCase() === a.code?.toLowerCase())
-      if (used) used.used++
+      if (used) used.used = (used.used ?? 0) + 1
       return
     }
     case 'order.pay': {

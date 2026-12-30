@@ -43,7 +43,7 @@ export function lineLabels(w: World, pick: Pick): Text[] {
 }
 
 const promoValue = (p: Promo, subtotal: number) => (p.type === 'PERCENTAGE' ? Math.floor((subtotal * p.value) / 100 + 0.5) : p.type === 'FIXED_AMOUNT' ? p.value : 0)
-const usable = (p: Promo, subtotal: number) => p.active && subtotal >= p.minSubtotalMinor && (p.limit === undefined || p.used < p.limit)
+const usable = (p: Promo, subtotal: number) => p.active && subtotal >= p.minSubtotalMinor && (p.limit === undefined || (p.used ?? 0) < p.limit)
 /** What the dishes cost after these offers, one after the other: a percentage counts on what is left. */
 const after = (list: Promo[], subtotal: number) => list.reduce((left, p) => left - Math.min(left, promoValue(p, left)), subtotal)
 /** One code plus one automatic offer, in the order that is best for the guest (BR-07). `fee`: what free delivery is worth here. */

@@ -46,14 +46,14 @@ export type BillItem = { lineId: string; name: Text; variantName: Text; guestId?
 export type Bill = { items: BillItem[]; totals: Quote; dueMinor: number; paidMinor: number; reservedMinor: number; remainingMinor: number }
 
 export type ScreenKey = 'ADMIN' | 'CASHIER' | 'WAITER' | 'KITCHEN' | 'RIDER' | 'ORDER_BOARD'
-export type Role = { id: string; key: string; name: string; home: ScreenKey; permissions: string[]; system: boolean }
+export type Role = { id: string; key: string; name: string; home: ScreenKey; permissions: string[]; system: boolean; /** How many people have it, when that is known without the list of people. */ members?: number }
 export type Staff = { id: string; name: string; email: string; title: string; status: 'ACTIVE' | 'SUSPENDED'; roleIds: string[]; overrides: { permission: string; effect: 'ALLOW' | 'DENY'; until?: number }[]; onShift: boolean; /** Where this person works. None: in every branch. */ branches?: string[] }
 export type Cash = { USD: number; LBP: number }
 export type Drawer = { id: string; staffId: string; openedAt: number; closedAt?: number; float: Cash; moves: { at: number; kind: 'IN' | 'OUT' | 'SALE'; cash: Cash; note: string }[]; counted?: Cash }
 export type Payment = { id: string; at: number; orderId?: string; sessionId?: string; shareId?: string; label: string; method: Method; status: PayStatus; amountMinor: number; tipMinor: number; tendered?: Cash; change?: Cash; rate?: number; by: string; refundedMinor: number }
 export type Refund = { id: string; paymentId: string; amountMinor: number; reason: string; status: 'REQUESTED' | 'SUCCEEDED' | 'DENIED'; requestedBy: string; decidedBy?: string; at: number }
 export type Audit = { id: string; at: number; by: string; what: string; detail: string; branch?: string }
-export type Promo = { id: string; name: string; type: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_DELIVERY'; value: number; code?: string; minSubtotalMinor: number; active: boolean; used: number; limit?: number; endsAt?: number }
+export type Promo = { id: string; name: string; type: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_DELIVERY'; value: number; code?: string; minSubtotalMinor: number; active: boolean; /** Not known for an automatic offer on the server. */ used?: number; /** Other codes of the same offer that work too. */ moreCodes?: number; limit?: number; endsAt?: number }
 export type LookTokens = { brand: string; tomato: string; ember: string; bg: string; surface: string }
 export type HomeSection = { type: 'hero' | 'reorder' | 'categories' | 'best' | 'banner' | 'collection' | 'builder'; on: boolean; title: Text }
 export type Look = { tokens: LookTokens; corners: 'round' | 'soft'; sections: HomeSection[] }
