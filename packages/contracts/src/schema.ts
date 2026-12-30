@@ -2685,6 +2685,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/table-sessions/{id}/guests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a guest without a phone */
+        post: operations["postStaffTableSessionsIdGuests"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/table-sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The party at a table: guests, basket, rounds, bill */
+        get: operations["getStaffTableSessionsId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3514,6 +3548,8 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             shareId: string | null;
+            /** @description What the guest typed */
+            note?: string | null;
         };
         ServiceRequestList: {
             items: components["schemas"]["ServiceRequest"][];
@@ -3871,6 +3907,8 @@ export interface components {
             containsHaram: ("pork" | "alcohol")[];
             /** @description By everything that is in it now. False with an empty containsHaram: nobody has confirmed it */
             isHalal: boolean;
+            /** @description At a table: whose dish it is */
+            guestName?: string | null;
         };
         KitchenQueue: {
             items: components["schemas"]["KitchenItem"][];
@@ -4730,6 +4768,13 @@ export interface components {
             pricesIncludeTax: boolean;
             /** @description Only at a table */
             servicePercent: number;
+        };
+        TableClose: {
+            /** @description To close with money still owed. Needs orders.adjust */
+            reason?: string;
+        };
+        TableGuestInput: {
+            displayName: string;
         };
     };
     responses: never;
@@ -8198,7 +8243,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description CART_VERSION_CONFLICT, ITEM_UNAVAILABLE, IDEMPOTENCY_IN_PROGRESS */
+            /** @description CART_VERSION_CONFLICT, ITEM_UNAVAILABLE, BRANCH_CLOSED, IDEMPOTENCY_IN_PROGRESS */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11183,7 +11228,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "Guests left, dish was cold"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TableClose"];
+            };
+        };
         responses: {
             /** @description Success */
             200: {
@@ -11221,7 +11275,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description IDEMPOTENCY_MISMATCH */
+            /** @description VALIDATION_FAILED, IDEMPOTENCY_MISMATCH */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17535,6 +17589,152 @@ export interface operations {
             };
             /** @description VALIDATION_FAILED */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postStaffTableSessionsIdGuests: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID made once per user action and reused on retry. Kept 24 hours */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "displayName": "Karim"
+                 *     }
+                 */
+                "application/json": components["schemas"]["TableGuestInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableSession"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description SESSION_CLOSED, IDEMPOTENCY_IN_PROGRESS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description VALIDATION_FAILED, IDEMPOTENCY_MISMATCH */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffTableSessionsId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableSession"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

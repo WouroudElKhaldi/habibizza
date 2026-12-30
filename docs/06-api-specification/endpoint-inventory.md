@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**185 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**187 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -178,6 +178,8 @@
 | `PATCH /staff/tables/{id}` | Edit a table | Staff | `tables.manage` |  |
 | `POST /staff/tables/{id}/qr` | Replace the QR code | Staff | `tables.manage` |  |
 | `POST /staff/tables/{id}/session` | Open a table for guests | Staff | `tables.serve` | needs Idempotency-Key |
+| `GET /staff/table-sessions/{id}` | The party at a table: guests, basket, rounds, bill | Staff | `tables.serve` or `payments.take` |  |
+| `POST /staff/table-sessions/{id}/guests` | Add a guest without a phone | Staff | `tables.serve` or `payments.take` | needs Idempotency-Key |
 | `POST /staff/table-sessions/{id}/approve` | Approve the party | Staff | `tables.serve` | needs Idempotency-Key |
 | `POST /staff/table-sessions/{id}/move` | Move to another table | Staff | `tables.serve` | needs Idempotency-Key |
 | `POST /staff/table-sessions/{id}/close` | Close when paid | Staff | `tables.serve` or `payments.take` | needs Idempotency-Key |

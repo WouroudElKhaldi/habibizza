@@ -2647,7 +2647,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: CART_VERSION_CONFLICT, ITEM_UNAVAILABLE, IDEMPOTENCY_IN_PROGRESS
+          description: CART_VERSION_CONFLICT, ITEM_UNAVAILABLE, BRANCH_CLOSED, IDEMPOTENCY_IN_PROGRESS
           content:
             application/json:
               schema:
@@ -4989,7 +4989,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '422':
-          description: IDEMPOTENCY_MISMATCH
+          description: VALIDATION_FAILED, IDEMPOTENCY_MISMATCH
           content:
             application/json:
               schema:
@@ -5006,6 +5006,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableClose"
+            example:
+              reason: Guests left, dish was cold
   /staff/service-requests:
     get:
       tags:
@@ -9841,6 +9849,122 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /staff/table-sessions/{id}/guests:
+    post:
+      tags:
+      - Waiter and tables
+      summary: Add a guest without a phone
+      operationId: postStaffTableSessionsIdGuests
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: tables.serve
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableGuestInput"
+            example:
+              displayName: Karim
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TableSession"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: SESSION_CLOSED, IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: VALIDATION_FAILED, IDEMPOTENCY_MISMATCH
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/table-sessions/{id}:
+    get:
+      tags:
+      - Waiter and tables
+      summary: "The party at a table: guests, basket, rounds, bill"
+      operationId: getStaffTableSessionsId
+      security:
+      - staffCookie: []
+      x-permission: tables.serve
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TableSession"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     customerToken:
@@ -12299,6 +12423,11 @@ components:
           type:
           - string
           - "null"
+        note:
+          type:
+          - string
+          - "null"
+          description: What the guest typed
       required:
       - id
       - tableNumber
@@ -13283,6 +13412,11 @@ components:
         isHalal:
           type: boolean
           description: "By everything that is in it now. False with an empty containsHaram: nobody has confirmed it"
+        guestName:
+          type:
+          - string
+          - "null"
+          description: "At a table: whose dish it is"
       required:
       - id
       - orderNumber
@@ -15647,3 +15781,21 @@ components:
       - taxPercent
       - pricesIncludeTax
       - servicePercent
+    TableClose:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+          description: To close with money still owed. Needs orders.adjust
+    TableGuestInput:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+      - displayName
