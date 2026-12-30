@@ -13403,6 +13403,12 @@ components:
           type: string
         body:
           type: string
+        orderId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The order that a tap opens.
         readAt:
           type:
           - string
@@ -13415,6 +13421,7 @@ components:
       - type
       - title
       - body
+      - orderId
       - readAt
       - createdAt
     NotificationPage:

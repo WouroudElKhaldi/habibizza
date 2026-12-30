@@ -356,3 +356,50 @@ describe('refunds need two people', () => {
     expect((await r.ask('GET', `/staff/refunds?branchId=${r.A}`, undefined, far.headers)).code).toBe('NOT_FOUND')
   })
 })
+
+describe('what the guest reads in the app', () => {
+  type Message = { type: string; title: string; body: string; orderId: string | null }
+  /** Everything that happened has been worked off, so what is missing now never comes. */
+  const quiet = () => expect.poll(() => r.prisma.outboxEvent.count({ where: { publishedAt: null, failedAt: null } }), { timeout: 9_000, interval: 100 }).toBe(0)
+  const inbox = async (b: Awaited<ReturnType<typeof buying>>) => { await quiet(); return (await r.ask<{ items: Message[] }>('GET', '/me/notifications', undefined, b.headers)).json.items.reverse() }
+  const answer = async (b: Awaited<ReturnType<typeof buying>>, a: Parameters<typeof whish.behave>[1]) => { await whish.behave(b.paymentId, a); await payments.check(b.paymentId) }
+  const said = (type: string, body: string, b: { orderId: string }) => ({ type, orderId: b.orderId, body: expect.stringContaining(body) as string })
+
+  it('"not charged" only when Whish said so', async () => {
+    const [no, late] = [await atWhish(), await atWhish()]
+    await answer(no, { status: 'FAILED' }); await older(late.paymentId, 31); await payments.check(late.paymentId)
+    expect(await inbox(no)).toMatchObject([said('payment.failed', 'You were not charged', no)])
+    const other = await inbox(late)
+    expect(other).toMatchObject([said('payment.failed', 'to pay', late)])
+    expect(other[0]?.body).not.toContain('charged')
+  })
+  it('no answer from Whish: please do not pay again, once', async () => {
+    const b = await atWhish()
+    await answer(b, { status: 'BROKEN' }); expect(await inbox(b)).toEqual([])
+    await older(b.paymentId, 31); await payments.check(b.paymentId); await payments.check(b.paymentId)
+    expect(await inbox(b)).toMatchObject([said('payment.checking', 'do not pay again', b)])
+  })
+  it('the wrong amount is only for the staff', async () => {
+    const b = await atWhish()
+    await answer(b, { status: 'CAPTURED', amountMinor: '1' })
+    expect([await alarms(b.paymentId), await inbox(b)]).toEqual([['amount'], []])
+  })
+  it('money that went back, with how much and how, and never before it did', async () => {
+    const b = await atWhish(), [m, other] = [await staff('manager', '9000'), await staff('manager')]
+    await r.prisma.user.update({ where: { id: b.userId }, data: { locale: 'ar' } })
+    await answer(b, { status: 'CAPTURED' }); await whish.behave(b.paymentId, { refund: 'NOT_SUPPORTED' })
+    const { id } = (await m.post<{ id: string }>(`/payments/${b.paymentId}/refunds`, { amountMinor: 505, reason: 'Cold pizza' })).json
+    await other.post(`/refunds/${id}/approve`)
+    await expect.poll(() => alarms(b.paymentId), { timeout: 9_000, interval: 200 }).toEqual(['by-hand'])
+    expect(await inbox(b)).toEqual([])
+    await other.post(`/refunds/${id}/done`, { reference: 'TR-9' })
+    expect(await inbox(b)).toMatchObject([said('refund.done', '\u2066$5.05\u2069 عبر ويش', b)])
+
+    const c = await buying('CASH_ON_PICKUP', { status: 'DELIVERED' }), till = await staff('cashier', '9000')
+    await till.post('/payments/cash', { orderId: c.orderId, tendered: [{ currency: 'USD', amountMinor: 1_650 }] })
+    const paid = await r.prisma.payment.findFirstOrThrow({ where: { orderId: c.orderId, status: 'CAPTURED' } })
+    await r.db.transaction(() => books.giveBack(paid.id, 'Cancelled'))
+    // The whole amount also makes it a refunded order, which is no second message.
+    expect(await inbox(c)).toMatchObject([said('refund.done', '$16.50\u2069 in cash', c)])
+  })
+})

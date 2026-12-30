@@ -10,7 +10,7 @@ type Head = Record<string, string>
 type Page<T> = { items: T[]; nextCursor: string | null }
 type Review = { id: string; rating: number; comment: string | null; authorName: string; status: string }
 type Ticket = { id: string; subject: string; message: string; status: string }
-type Message = { id: string; type: string; title: string; body: string; readAt: string | null }
+type Message = { id: string; type: string; title: string; body: string; orderId: string | null; readAt: string | null }
 let r: Awaited<ReturnType<typeof restaurant>>, boss: Head, manager: Head, elsewhere: Head
 const dishes: Record<string, string> = {}
 const dish = (name: string) => need(dishes[name])
@@ -147,11 +147,20 @@ describe('messages in the app', () => {
     await r.prisma.user.update({ where: { id: me.id }, data: { locale: 'ar' } })
     expect((await staff(`/staff/orders/${id}/accept`, { prepMinutes: 10 })).status).toBe(200)
     await vi.waitFor(async () => expect((await inbox(me.head)).map((x) => [x.type, x.title])).toEqual([['order.CONFIRMED', 'نحضّر طلبك الآن']]), 5_000)
+    // A tap opens this order.
+    expect((await inbox(me.head))[0]?.orderId).toBe(id)
     // The same event again, as after a worker that died.
     const event = await r.prisma.outboxEvent.findFirstOrThrow({ where: { type: 'order.updated', aggregateId: id } })
     await r.prisma.outboxEvent.create({ data: { id: newId(), type: event.type, aggregateId: id, payload: event.payload as object } })
     await vi.waitFor(async () => expect(await r.prisma.outboxEvent.count({ where: { aggregateId: id, publishedAt: null } })).toBe(0), 15_000)
     expect(await inbox(me.head)).toHaveLength(1)
+  })
+  it('a step that comes late is not told after a newer one', async () => {
+    const me = await signedIn(), step = async (id: string, status: string) => r.prisma.outboxEvent.create({ data: { id: newId(), type: 'order.updated', aggregateId: id, payload: { data: { orderId: id, status } } } })
+    const over = await eaten(me.id, [line(dish('cola'))]), baking = await eaten(me.id, [line(dish('cola'))], { status: 'PREPARING' }), gone = await eaten(me.id, [line(dish('cola'))], { status: 'REFUNDED' })
+    for (const [id, status] of [[over, 'CONFIRMED'], [over, 'READY'], [over, 'DELIVERED'], [baking, 'CONFIRMED'], [gone, 'CANCELLED']] as const) await step(id, status)
+    await vi.waitFor(async () => expect(await r.prisma.outboxEvent.count({ where: { aggregateId: { in: [over, baking, gone] }, publishedAt: null } })).toBe(0), 9_000)
+    expect((await inbox(me.head)).map((x) => [x.type, x.orderId]).sort()).toEqual([['order.CANCELLED', gone], ['order.CONFIRMED', baking], ['order.DELIVERED', over]].sort())
   })
   it('are read by the person they are for', async () => {
     const me = await signedIn(), other = await signedIn(), id = await eaten(me.id, [line(dish('cola'))], { status: 'PENDING' })

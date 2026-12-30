@@ -3897,6 +3897,11 @@ export interface components {
             type: string;
             title: string;
             body: string;
+            /**
+             * Format: uuid
+             * @description The order that a tap opens.
+             */
+            orderId: string | null;
             readAt: string | null;
             /** Format: date-time */
             createdAt: string;
