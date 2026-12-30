@@ -24,7 +24,7 @@ export type TrackingProps = {
   order: Order; scene: PizzaScene; lang: Lang
   /** Demo speed: 1, 5 or 20. Clocks show restaurant time, so 90 s in the oven count down from 1:30 at any speed. */
   speed: number
-  onBack: () => void; onCancel: () => void; onTip: (minor: number) => void; onRate: (stars: number, comment: string) => void; onReorder: () => void
+  onBack: () => void; onCancel: () => void; onTip: (minor: number) => void; onRate: (stars: number, comment: string) => void; onReorder: () => void; /** Only when money was taken. */ onReceipt?: () => void
   /** The branch that makes it, and where its counter is. */
   place?: string; counter?: string
   /** Lab only: a fixed clock, and slow motion. */
@@ -78,6 +78,7 @@ export function TrackingScreen(p: TrackingProps) {
             : <Show key={order.id} {...p} target={view.stage} progress={view.progress} late={view.late} remainingSec={view.remainingSec} width={width} size={size} onParty={() => setBits((n) => n + 1)} />}
           <View style={s.end}>
             {canCancel(order) && !ticket && <Cancel lang={lang} onCancel={p.onCancel} />}
+            {p.onReceipt && !ticket && <Button kind="ghost" label={t('Receipt', 'الإيصال')} lang={lang} onPress={p.onReceipt} />}
             <Button label={t('Back to menu', 'العودة إلى القائمة')} lang={lang} onPress={p.onBack} />
           </View>
         </View>

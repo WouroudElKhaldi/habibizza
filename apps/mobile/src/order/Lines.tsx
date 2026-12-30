@@ -40,19 +40,23 @@ export function OrderLineRow({ line, thumb, hidden }: { line: Line; thumb?: RefO
     </View>
   )
 }
-export function Totals({ q, delivery }: { q: Quote; delivery: boolean }) {
-  const { t, world } = useApp(), c = useColors()
+/** `done`: a finished order, on its receipt. The tax rate may have changed since, so only the sum is named. */
+export function Totals({ q, delivery, done }: { q: Quote; delivery: boolean; done?: { takenOffMinor: number } }) {
+  const { t, world } = useApp(), c = useColors(), vat = done ? t('VAT', 'الضريبة') : t(`VAT ${world.settings.taxPercent}%`, `الضريبة ${world.settings.taxPercent}%`)
   const row = (label: string, minor: number, o: { sign?: string; c?: ColorToken } = {}) => <View key={label} style={s.between}><Txt c={o.c ?? 'textMuted'}>{label}</Txt><View {...direction('ltr', { flexDirection: 'row', alignItems: 'center' })}>{o.sign && <Txt c={o.c}>{o.sign}</Txt>}<Price minor={minor} v="body" c={o.c ?? 'text'} /></View></View>
   return (
     <View style={{ gap: sp.x2 }}>
       {row(t('Subtotal', 'المجموع الفرعي'), q.subtotalMinor)}
       {q.discountMinor > 0 && row(t('Offers', 'العروض'), q.discountMinor, { sign: '−', c: 'success' })}
       {delivery && (q.deliveryFeeMinor ? row(t('Delivery', 'التوصيل'), q.deliveryFeeMinor) : <View style={s.between}><Txt c="textMuted">{t('Delivery', 'التوصيل')}</Txt><Txt c="success" w={700}>{t('Free', 'مجانًا')}</Txt></View>)}
-      {q.taxMinor > 0 && row(t(`VAT ${world.settings.taxPercent}%`, `الضريبة ${world.settings.taxPercent}%`), q.taxMinor)}
+      {q.taxMinor > 0 && row(vat, q.taxMinor)}
+      {q.serviceChargeMinor > 0 && row(t('Service', 'الخدمة'), q.serviceChargeMinor)}
+      {!!done?.takenOffMinor && row(t('Taken off', 'حُسم'), done.takenOffMinor, { sign: '−', c: 'success' })}
       {q.tipMinor > 0 && row(t('Tip, all of it for the team', 'إكرامية، كلها للفريق'), q.tipMinor)}
       <View style={{ height: 1, backgroundColor: c.border }} />
       <View style={s.between}><Txt v="title">{t('Total', 'المجموع')}</Txt><Price minor={q.totalMinor} roll /></View>
-      {q.taxIncludedMinor > 0 && <Txt v="caption" c="textMuted">{t(`VAT ${world.settings.taxPercent}% is already in the prices.`, `الأسعار تشمل الضريبة ${world.settings.taxPercent}%.`)}</Txt>}
+      {q.taxIncludedMinor > 0 && done && row(t('VAT in this total', 'الضريبة ضمن المجموع'), q.taxIncludedMinor)}
+      {q.taxIncludedMinor > 0 && !done && <Txt v="caption" c="textMuted">{t(`VAT ${world.settings.taxPercent}% is already in the prices.`, `الأسعار تشمل الضريبة ${world.settings.taxPercent}%.`)}</Txt>}
     </View>
   )
 }
