@@ -45,6 +45,8 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm phone:web
+      # The same app as a phone reads it: browser code that slips in stops here, and not on somebody's phone.
+      - run: pnpm --filter @hbz/mobile exec expo export --platform android
       - run: pnpm --filter @hbz/table --filter @hbz/dashboard run build
   # table of four, one order across the windows, phone order from Home to the door, theme and language, office forms and maps
   browser:
