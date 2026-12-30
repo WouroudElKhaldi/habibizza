@@ -241,3 +241,20 @@ describe('giving access', () => {
     expect(JSON.stringify(rows.map((x) => x.changes))).not.toMatch(/@example|Test Person/)
   })
 })
+
+describe('the example on the computer of a developer', () => {
+  it('gives everybody without a password a way in, and the owner only a link', async () => {
+    const { codeNow, giveAccounts, isLocal, newAccounts } = await import('../../prisma/local-staff.ts'), had = await r.staff('cashier'), fresh = await r.staff('waiter', r.A)
+    await r.prisma.user.update({ where: { id: fresh.id }, data: { passwordHash: null, mfaSecretEnc: null } })
+    await r.prisma.user.update({ where: { id: owner.id }, data: { passwordHash: null } })
+    const { accounts, ownerLink } = await giveAccounts(r.db, r.keys, 'http://localhost:3000', newAccounts()), emails = accounts.people.map((p) => p.email)
+    expect([emails.includes(fresh.email), emails.includes(had.email), emails.includes(owner.email), ownerLink?.startsWith('http://localhost:3000/welcome#')]).toEqual([true, false, false, true])
+    expect((await login(had.email)).status).toBe(200)
+    const one = await login(fresh.email, accounts.password)
+    expect(one.json.enrolmentRequired).toBe(false)
+    expect((await mfa(one.json.challengeId, codeNow(accounts))).status).toBe(200)
+    // Again: nobody new, nobody twice, the same password.
+    expect((await giveAccounts(r.db, r.keys, 'http://localhost:3000', accounts)).accounts.people.length).toBe(emails.length)
+    expect(['postgresql://a:b@127.0.0.1:5433/x', 'postgresql://a:b@db.example.com/x', 'postgresql://a:b@localhost.example.com/x'].map(isLocal)).toEqual([true, false, false])
+  })
+})

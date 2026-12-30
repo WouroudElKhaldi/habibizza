@@ -6,6 +6,7 @@
   "packageManager": "pnpm@12.8.1",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "staff": "node apps/api/prisma/local-staff.ts",
     "phone": "pnpm --filter @hbz/mobile run phone",
     "phone:web": "node scripts/phone-web.mjs",
     "typecheck": "pnpm -r --parallel run typecheck && tsc -p tests/tsconfig.json --noEmit",
