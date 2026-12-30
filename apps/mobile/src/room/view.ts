@@ -1,5 +1,5 @@
 import { around, middle, rotated, spotKinds, type Floor, type Spot } from '@hbz/fixtures'
-import type { T } from '@hbz/shared'
+import { counted, seats, type T } from '@hbz/shared'
 
 /** Pixels per centimetre. */
 export const ZOOM = { min: 0.02, max: 3, /** A table is easy to see and to press. */ near: 0.6, step: 1.5 }
@@ -48,6 +48,5 @@ export function nextOf<S extends { spot: { id: string } }>(nearest: S[], steady:
 }
 
 export function seatsText(n: number, t: T): string {
-  const last = n % 100
-  return t(n === 1 ? '1 seat' : `${n} seats`, n === 1 ? 'مقعد واحد' : n === 2 ? 'مقعدان' : last >= 3 && last <= 10 ? `${n} مقاعد` : last >= 11 ? `${n} مقعدًا` : `${n} مقعد`)
+  return t(n === 1 ? '1 seat' : `${n} seats`, counted(n, seats))
 }

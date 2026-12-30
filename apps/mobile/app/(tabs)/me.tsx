@@ -30,7 +30,7 @@ export default function MeTab() {
         {me.signedIn && row('user', t('My details', 'بياناتي'), `${me.contact.phone} · ${me.contact.email}`, () => { setForm(me.contact); setOpen('profile') })}
         {(me.signedIn || messages.length > 0) && row('bell', t('Messages', 'الرسائل'), news ? t(`${news} new`, `الجديدة: ${news}`) : t('About your orders', 'عن طلباتك'), () => router.push('/messages'))}
         {row('pin', t('Addresses', 'العناوين'), address ? `${labelOf(address.label, t)}${t(', ', '، ')}${areaOf(address.area, t)}` : t('None yet', 'لا يوجد بعد'), () => setOpen('address'))}
-        {row('heart', t('Favourites', 'المفضلة'), t(`${me.favourites.length} saved`, `${me.favourites.length} محفوظة`), () => setOpen('favourites'))}
+        {row('heart', t('Favourites', 'المفضلة'), t(`${me.favourites.length} saved`, `المحفوظة: ${me.favourites.length}`), () => setOpen('favourites'))}
         {row('table', t('In the restaurant', 'في المطعم'), t('Free tables and where things are', 'الطاولات المتاحة وأماكن الأشياء'), () => router.push('/restaurant'))}
         {row('chat', t('Help', 'المساعدة'), t('Problem with an order, call, message', 'مشكلة في طلب، اتصال، رسالة'), () => router.push('/help'))}
       </Card>

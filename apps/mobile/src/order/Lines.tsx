@@ -51,7 +51,7 @@ export function Totals({ q, delivery, done }: { q: Quote; delivery: boolean; don
       {delivery && (q.deliveryFeeMinor ? row(t('Delivery', 'التوصيل'), q.deliveryFeeMinor) : <View style={s.between}><Txt c="textMuted">{t('Delivery', 'التوصيل')}</Txt><Txt c="success" w={700}>{t('Free', 'مجانًا')}</Txt></View>)}
       {q.taxMinor > 0 && row(vat, q.taxMinor)}
       {q.serviceChargeMinor > 0 && row(t('Service', 'الخدمة'), q.serviceChargeMinor)}
-      {!!done?.takenOffMinor && row(t('Taken off', 'حُسم'), done.takenOffMinor, { sign: '−', c: 'success' })}
+      {!!done?.takenOffMinor && row(t('Taken off', 'خصم من المطعم'), done.takenOffMinor, { sign: '−', c: 'success' })}
       {q.tipMinor > 0 && row(t('Tip, all of it for the team', 'إكرامية، كلها للفريق'), q.tipMinor)}
       <View style={{ height: 1, backgroundColor: c.border }} />
       <View style={s.between}><Txt v="title">{t('Total', 'المجموع')}</Txt><Price minor={q.totalMinor} roll /></View>

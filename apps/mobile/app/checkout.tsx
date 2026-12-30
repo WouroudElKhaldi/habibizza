@@ -39,7 +39,7 @@ export default function Checkout() {
   const methods: [Method, IconName, string, string][] = [
     ['WHISH', 'whish', t('Whish Money', 'ويش موني'), t('Opens Whish to pay (test version, no real money)', 'يفتح ويش للدفع (نسخة تجريبية بلا مال حقيقي)')],
     ...(world.settings.whishQr ? [['WHISH_QR', 'qr', t('Whish QR code', 'رمز ويش'), t('Scan our code in your Whish app. We confirm it by hand.', 'امسح الرمز في تطبيق ويش ونؤكد الدفع يدويًا.')] as [Method, IconName, string, string]] : []),
-    [delivery ? 'CASH_ON_DELIVERY' : 'CASH_ON_PICKUP', 'cash', delivery ? t('Cash to the rider', 'نقدًا للسائق') : t('Cash at the counter', 'نقدًا عند الاستلام'), t('Dollars or Lebanese pounds', 'بالدولار أو الليرة اللبنانية')],
+    [delivery ? 'CASH_ON_DELIVERY' : 'CASH_ON_PICKUP', 'cash', delivery ? t('Cash to the rider', 'نقدًا للسائق') : t('Cash at the counter', 'نقدًا في المطعم'), t('Dollars or Lebanese pounds', 'بالدولار أو الليرة اللبنانية')],
   ]
   const method = methods.some((m) => m[0] === me.method) ? me.method : methods[methods.length - 1]?.[0] ?? 'CASH_ON_DELIVERY'
   const cash = method.startsWith('CASH'), overLimit = cash && delivery && q.totalMinor > world.settings.codLimitMinor

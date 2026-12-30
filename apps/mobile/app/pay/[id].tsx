@@ -30,7 +30,7 @@ export default function Pay() {
   const whole = String(order.number).replace('-', '\u2060-\u2060') // The number never breaks over two lines.
   const total = <View style={{ alignItems: 'center', gap: sp.x1 }}><Txt c="textMuted">{t(`Order ${order.number}`, `طلب ${order.number}`)}{place && ` · ${place}`}</Txt><Price minor={order.quote.totalMinor} v="h2" /></View>
   return (
-    <Page title={method === 'WHISH_QR' ? t('Scan to pay', 'امسح للدفع') : 'Whish'} close onBack={() => router.replace(`/order/${id}`)}>
+    <Page title={method === 'WHISH_QR' ? t('Scan to pay', 'امسح للدفع') : t('Whish', 'ويش')} close onBack={() => router.replace(`/order/${id}`)}>
       <Card tone="peach"><View style={[s.row, { gap: sp.x2 }]}><Icon name="info" color={c.brandInk} /><Txt style={s.fill}>{t('Test version. No real money moves.', 'نسخة تجريبية. لا تُنقل أي أموال حقيقية.')}</Txt></View></Card>
       {total}
       {failed ? (

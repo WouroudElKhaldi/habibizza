@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router'
 import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { categories } from '@hbz/fixtures'
+import { counted } from '@hbz/shared'
 import { Ways } from '../../src/branch/Ways'
 import { BackToTable } from '../../src/room/BackToTable'
 import { DOCK } from '../../src/menu/Dock'
@@ -22,7 +23,7 @@ export default function Menu() {
   const products = useProducts({ halal: me.halalOnly })
   const groups = categories.map((k) => ({ ...k, list: products.filter((p) => p.category === k.slug).sort((a, b) => b.ratings - a.ratings) })).filter((k) => k.list.length > 0)
   const normal = () => dispatch({ type: 'demo.set', patch: { screen: 'normal' } })
-  const count = (n: number, sides: boolean) => (sides ? t(`${n} things`, n > 10 ? `${n} صنفًا` : `${n} أصناف`) : n === 1 ? t('1 pizza', 'بيتزا واحدة') : n === 2 ? t('2 pizzas', 'نوعان من البيتزا') : t(`${n} pizzas`, n > 10 ? `${n} نوع بيتزا` : `${n} أنواع بيتزا`))
+  const count = (n: number, sides: boolean) => (sides ? t(n === 1 ? '1 thing' : `${n} things`, counted(n, ['صنف واحد', 'صنفان', 'أصناف', 'صنفًا'])) : t(n === 1 ? '1 pizza' : `${n} pizzas`, counted(n, ['بيتزا واحدة', 'نوعان من البيتزا', 'أنواع بيتزا', 'نوع بيتزا'])))
   if (screen === 'offline' || screen === 'error') return <View style={[s.fill, { paddingTop: inset.top, paddingBottom: DOCK }]}><Trouble kind={screen} onRetry={normal} /></View>
   return (
     <View style={[s.fill, { paddingTop: inset.top }]}>

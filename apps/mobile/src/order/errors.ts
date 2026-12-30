@@ -6,7 +6,7 @@ export function wordsFor(r: Extract<Result, { ok: false }>, w: World, lang: Lang
   const money = (v: unknown) => moneyInText(Number(v ?? 0), w.settings.currency, lang), d = r.detail ?? {}
   switch (r.code) {
     case 'OUT_OF_ZONE': return ['We do not deliver there yet.', 'لا نوصل إلى هذا العنوان بعد.']
-    case 'BELOW_MINIMUM': return [`Add ${money(d.missing)} more for delivery.`, `أضف ${money(d.missing)} للتوصيل.`]
+    case 'BELOW_MINIMUM': return [`Add ${money(d.missing)} more for delivery.`, `أضف أصنافًا بقيمة ${money(d.missing)} لنتمكن من التوصيل.`]
     case 'BRANCH_CLOSED': return ['The kitchen is closed right now. Pick a later time and we will have it ready.', 'المطبخ مغلق الآن. اختر وقتًا لاحقًا وسنجهّزه لك.']
     case 'ITEM_UNAVAILABLE': return [`We just ran out of ${d.item ?? 'something'}.`, `نفد ${d.itemAr ?? 'أحد المكونات'} للتو.`]
     case 'COUPON_INVALID': return ['This code does not work for this order.', 'هذا الرمز لا يصلح لهذا الطلب.']

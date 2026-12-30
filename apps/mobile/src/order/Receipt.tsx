@@ -8,7 +8,7 @@ import { Card, Sheet } from '../ui/layout'
 import { s, sp, Txt, useColors } from '../ui/theme'
 import { Totals } from './Lines'
 
-const methods: Record<Method, Text> = { WHISH: ['Whish Money', 'ويش موني'], WHISH_QR: ['Whish QR code', 'رمز ويش'], CASH_ON_DELIVERY: ['Cash on delivery', 'نقدًا عند التوصيل'], CASH_ON_PICKUP: ['Cash at pickup', 'نقدًا عند الاستلام'], CASH_AT_TABLE: ['Cash at the table', 'نقدًا على الطاولة'] }
+const methods: Record<Method, Text> = { WHISH: ['Whish Money', 'ويش موني'], WHISH_QR: ['Whish QR code', 'رمز ويش'], CASH_ON_DELIVERY: ['Cash on delivery', 'نقدًا عند التوصيل'], CASH_ON_PICKUP: ['Cash at pickup', 'نقدًا في المطعم'], CASH_AT_TABLE: ['Cash at the table', 'نقدًا على الطاولة'] }
 /** Money that was really taken, and what of it went back. Before that there is no receipt. */
 export const paymentsOf = (w: World, o: Order) => w.payments.filter((p) => p.orderId === o.id && ['CAPTURED', 'REFUNDED'].includes(p.status)).sort((a, b) => a.at - b.at)
 

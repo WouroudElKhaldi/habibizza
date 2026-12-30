@@ -29,7 +29,7 @@ export function OrderSheet() {
   const use = () => {
     const p = bestPromo(world, q.subtotalMinor, typed)
     if (typed && p.codeOk) { setMe({ code: typed.trim().toUpperCase() }); setCodeError(''); setCodeOpen(false); return }
-    setCodeError(p.needMinor ? t(`Add ${moneyInText(p.needMinor, world.settings.currency, lang)} more to use this code.`, `أضف ${moneyInText(p.needMinor, world.settings.currency, lang)} لاستخدام الرمز.`) : t('We do not know this code.', 'هذا الرمز غير معروف.'))
+    setCodeError(p.needMinor ? t(`Add ${moneyInText(p.needMinor, world.settings.currency, lang)} more to use this code.`, `أضف أصنافًا بقيمة ${moneyInText(p.needMinor, world.settings.currency, lang)} لاستخدام الرمز.`) : t('We do not know this code.', 'هذا الرمز غير معروف.'))
   }
   const sides = visibleProducts(world).filter((p) => p.category === 'sides' && !soldOut(world, p) && !me.basket.some((l) => l.pick.productId === p.id))
   return (<>
