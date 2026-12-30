@@ -73,6 +73,8 @@ describe('AC-01 making an account', () => {
     for (const password of ['1234567890', 'aaaaaaaaaaaa', 'Password123!', 'MayaExample1', 'pizzapizza']) expect(await r.ask('POST', '/auth/register', person('mayaexample@example.com', { password }))).toMatchObject({ status: 422, details: { fields: [{ field: 'password', rule: 'tooCommon' }] } })
     await r.calm()
     for (const more of [{ acceptedTerms: false }, { kind: 'STAFF' }, { roles: ['owner'] }, { emailVerifiedAt: '2027-01-01' }]) expect((await r.ask('POST', '/auth/register', person('x@example.com', more))).status).toBe(422)
+    await r.calm()
+    for (const fullName of ['   ', 'Maya\u0007']) expect((await r.ask('POST', '/auth/register', person('x@example.com', { fullName }))).code).toBe('VALIDATION_FAILED')
     expect((await r.ask('POST', '/auth/verification-codes', { channel: 'PHONE', destination: '+96170000001', purpose: 'VERIFY_CONTACT' })).status).toBe(422)
   })
   it('sends one code a minute to an address', async () => {

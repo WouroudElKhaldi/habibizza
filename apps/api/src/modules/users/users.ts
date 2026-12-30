@@ -8,7 +8,7 @@ import { Prisma } from '../../generated/prisma/client.ts'
 import { Limits, Strict } from '../../limits.ts'
 import { post } from '../../mail.ts'
 import { customer } from '../access/access.ts'
-import { endSessions } from '../auth/auth.ts'
+import { endSessions, personName } from '../auth/auth.ts'
 import { checkPassword, KeyRing, makeTicket, readTicket } from '../auth/secrets.ts'
 
 const over = ['DELIVERED', 'CANCELLED', 'REJECTED'] as const
@@ -27,7 +27,7 @@ export class Users {
     return { id: u.id, fullName: u.fullName, email: u.email ?? '', phone: u.phone, emailVerified: u.emailVerifiedAt !== null, phoneVerified: u.phoneVerifiedAt !== null, locale: u.locale === 'ar' ? 'ar' : 'en', marketingOptIn: u.marketingOptIn }
   }
   async edit({ body }: Input<{ fullName?: string; locale?: 'en' | 'ar'; marketingOptIn?: boolean }>) {
-    await this.db.q.user.update({ where: { id: customer().userId }, data: body })
+    await this.db.q.user.update({ where: { id: customer().userId }, data: { ...body, ...(body.fullName === undefined ? {} : { fullName: personName(body.fullName) }) } })
     return this.read()
   }
 

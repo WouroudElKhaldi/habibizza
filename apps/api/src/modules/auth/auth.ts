@@ -6,6 +6,7 @@ import { context, route, type Input } from '../../http.ts'
 import { newId } from '../../ids.ts'
 import { Limits, Strict } from '../../limits.ts'
 import { post } from '../../mail.ts'
+import { clean, wrong } from '../../text.ts'
 import { record } from '../../audit.ts'
 import { customer } from '../access/access.ts'
 import { ACCESS_SECONDS, checkPassword, hashPassword, hmac, isObvious, KeyRing, makeAccess, makeTicket, newToken, readTicket, same, sha256 } from './secrets.ts'
@@ -14,7 +15,8 @@ const DAY = 86_400_000, HOUR = 3_600
 type Purpose = 'VERIFY_CONTACT' | 'PASSWORD_RESET' | 'GUEST_CHECKOUT'
 type Register = { fullName: string; email: string; phone: string; password: string; marketingOptIn?: boolean }
 const lower = (email: string) => email.trim().toLowerCase()
-const wrong = (field: string, rule: string) => new DomainError('VALIDATION_FAILED', { fields: [{ field, rule }] })
+/** Only spaces are no name. */
+export const personName = (typed: string) => { const name = clean(typed, 'fullName'); if (!name) throw wrong('fullName', 'required'); return name }
 /** Only the kind of device, for the list "Where I am signed in". */
 export const labelOf = (agent = '') => /iPhone|iPad/.test(agent) ? 'iPhone or iPad' : /Android/.test(agent) ? 'Android' : /Windows/.test(agent) ? 'Windows' : /Mac OS/.test(agent) ? 'Mac' : /Linux/.test(agent) ? 'Linux' : 'Unknown device'
 export const mustBeGood = (password: string, field: string, about: (string | null | undefined)[]) => { if (isObvious(password, about)) throw wrong(field, 'tooCommon') }
@@ -43,6 +45,7 @@ export class Auth {
     const email = lower(body.email)
     await this.limits.hit('register', this.ip, 5, HOUR)
     mustBeGood(body.password, 'password', [email, body.fullName])
+    const fullName = personName(body.fullName)
     const passwordHash = await hashPassword(body.password)
     await this.mayAsk(email)
     await this.db.transaction(async (tx) => {
@@ -53,7 +56,7 @@ export class Auth {
       }
       // A number that somebody else has is left out without a word; it can never be used to find out who is a customer.
       const taken = await tx.user.findFirst({ where: { phone: body.phone, NOT: { email } }, select: { id: true } })
-      const data = { fullName: body.fullName.trim(), phone: taken ? null : body.phone, passwordHash, marketingOptIn: body.marketingOptIn ?? false }
+      const data = { fullName, phone: taken ? null : body.phone, passwordHash, marketingOptIn: body.marketingOptIn ?? false }
       // Nobody has proved that the old, unconfirmed try was theirs: the newest one counts.
       const user = old ? await tx.user.update({ where: { id: old.id }, data }) : await tx.user.create({ data: { id: newId(), email, ...data } })
       await this.sendCode('VERIFY_CONTACT', email, user.id)

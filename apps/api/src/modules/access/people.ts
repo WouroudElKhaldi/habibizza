@@ -5,9 +5,10 @@ import { DomainError } from '../../errors.ts'
 import { route, type Input } from '../../http.ts'
 import { newId } from '../../ids.ts'
 import { post } from '../../mail.ts'
+import { clean, wrong } from '../../text.ts'
 import { emit } from '../../outbox.ts'
 import type { Prisma } from '../../generated/prisma/client.ts'
-import { endSessions, markOf, type PasswordTicket } from '../auth/auth.ts'
+import { endSessions, markOf, personName, type PasswordTicket } from '../auth/auth.ts'
 import { allPermissions, holderOf } from '../auth/identity.ts'
 import { KeyRing, makeTicket, type Keys } from '../auth/secrets.ts'
 import { branchFilter, me } from './access.ts'
@@ -16,7 +17,6 @@ import { accessOf, branchesOf, covers, isOwner, mayGive, type Exception, type Ho
 type StaffInput = { fullName: string; email: string; phone?: string; jobTitle: string; branchId?: string; status?: 'ACTIVE' | 'SUSPENDED'; resetPin?: boolean; resetMfa?: boolean }
 type AccessInput = { roles: { roleId: string; branchId?: string }[]; overrides: { permission: string; effect: 'ALLOW' | 'DENY'; expiresAt?: string }[] }
 type RoleInput = { name: string; homeScreen: 'ADMIN'; permissions: string[] }
-const wrong = (field: string, rule: string) => new DomainError('VALIDATION_FAILED', { fields: [{ field, rule }] })
 const parts = { staffProfile: true, roles: { orderBy: { createdAt: 'asc' }, include: { role: { select: { name: true, key: true } } } }, overrides: { include: { permission: { select: { key: true } } } } } satisfies Prisma.UserInclude
 type Member = Prisma.UserGetPayload<{ include: typeof parts }>
 const shown = (u: Member) => ({
@@ -50,7 +50,7 @@ export class People {
     return this.db.transaction(async (tx) => {
       await this.mustBeFree(email, body.phone)
       const id = newId()
-      const u = await tx.user.create({ data: { id, kind: 'STAFF', email, phone: body.phone ?? null, fullName: body.fullName, staffProfile: { create: { jobTitle: body.jobTitle, branchId } } }, include: parts })
+      const u = await tx.user.create({ data: { id, kind: 'STAFF', email, phone: body.phone ?? null, fullName: personName(body.fullName), staffProfile: { create: { jobTitle: clean(body.jobTitle, 'jobTitle'), branchId } } }, include: parts })
       await this.letter(u)
       await record(this.db, { action: 'staff.invited', entity: 'user', entityId: id, ...(branchId ? { branchId } : {}) })
       return shown(u)
@@ -99,8 +99,8 @@ export class People {
       await this.mustBeFree(email, body.phone, id)
       const status = body.status ?? u.status, moved = email !== u.email
       // A new address has to be proved again, with a new password.
-      const data = { fullName: body.fullName, email, status, ...(body.phone === undefined ? {} : { phone: body.phone }), ...(moved && !isOwner(h) ? { passwordHash: null, emailVerifiedAt: null } : {}), ...(body.resetMfa ? { mfaSecretEnc: null, recoveryCodeHashes: [] } : {}) }
-      const profile = { jobTitle: body.jobTitle, ...(body.branchId ? { branchId: body.branchId } : {}), ...(body.resetPin ? { pinHash: null, pinFailedCount: 0, pinLockedUntil: null } : {}) }
+      const data = { fullName: personName(body.fullName), email, status, ...(body.phone === undefined ? {} : { phone: body.phone }), ...(moved && !isOwner(h) ? { passwordHash: null, emailVerifiedAt: null } : {}), ...(body.resetMfa ? { mfaSecretEnc: null, recoveryCodeHashes: [] } : {}) }
+      const profile = { jobTitle: clean(body.jobTitle, 'jobTitle'), ...(body.branchId ? { branchId: body.branchId } : {}), ...(body.resetPin ? { pinHash: null, pinFailedCount: 0, pinLockedUntil: null } : {}) }
       const now = await tx.user.update({ where: { id }, data: { ...data, staffProfile: { upsert: { create: profile, update: profile } } }, include: parts })
       if (status === 'SUSPENDED' || body.resetMfa || (moved && !isOwner(h))) await endSessions(this.db, id, status === 'SUSPENDED' ? 'SUSPENDED' : 'RESET')
       if (body.resetPin) await tx.session.updateMany({ where: { userId: id, revokedAt: null, posDeviceId: { not: null } }, data: { revokedAt: new Date(), revokedReason: 'RESET' } })
@@ -166,7 +166,7 @@ export class People {
     return this.db.transaction(async (tx) => {
       const ids = await this.pick(body.permissions), id = newId()
       this.mustHold(body.permissions)
-      const r = await tx.role.create({ data: { id, key: `role-${id.slice(-12)}`, name: body.name, homeScreen: body.homeScreen, permissions: { create: ids.map((permissionId) => ({ permissionId })) } }, include: roleParts })
+      const r = await tx.role.create({ data: { id, key: `role-${id.slice(-12)}`, name: clean(body.name, 'name'), homeScreen: body.homeScreen, permissions: { create: ids.map((permissionId) => ({ permissionId })) } }, include: roleParts })
       await record(this.db, { action: 'role.added', entity: 'role', entityId: id, changes: { role: body.name, permissions: body.permissions } })
       return role(r)
     })
@@ -178,7 +178,7 @@ export class People {
       if (old.key === 'owner' && (!me().isOwner || had.some((p) => !body.permissions.includes(p)))) throw new DomainError(me().isOwner ? 'LAST_OWNER' : 'FORBIDDEN')
       this.mustHold(body.permissions.filter((p) => !had.includes(p)))
       await tx.rolePermission.deleteMany({ where: { roleId: id } })
-      const r = await tx.role.update({ where: { id }, data: { name: body.name, homeScreen: body.homeScreen, permissions: { create: ids.map((permissionId) => ({ permissionId })) } }, include: roleParts })
+      const r = await tx.role.update({ where: { id }, data: { name: clean(body.name, 'name'), homeScreen: body.homeScreen, permissions: { create: ids.map((permissionId) => ({ permissionId })) } }, include: roleParts })
       await record(this.db, { action: 'role.changed', entity: 'role', entityId: id, changes: { role: { from: old.name, to: body.name }, added: body.permissions.filter((p) => !had.includes(p)), removed: had.filter((p) => !body.permissions.includes(p)) } })
       await emit(this.db, { type: 'access.changed', about: id, data: {}, live: (await tx.userRole.findMany({ where: { roleId: id }, select: { userId: true }, distinct: ['userId'] })).map((x) => `staff:${x.userId}`) })
       return role(r)

@@ -5,6 +5,7 @@ import { DomainError } from '../../errors.ts'
 import { context, route, type Input } from '../../http.ts'
 import { newId } from '../../ids.ts'
 import { Limits, Strict } from '../../limits.ts'
+import { clean } from '../../text.ts'
 import { me, branchFilter, mustBeIn } from '../access/access.ts'
 import { accessOf, onlyIn } from '../access/access.rules.ts'
 import { Auth, labelOf } from './auth.ts'
@@ -123,7 +124,7 @@ export class StaffAuth {
     mustBeIn('devices.manage', body.branchId)
     if (body.stationId && !(await this.db.q.kitchenStation.findFirst({ where: { id: body.stationId, branchId: body.branchId } }))) throw new DomainError('NOT_FOUND')
     const pairingCode = newToken(), device = await this.db.transaction(async (tx) => {
-      const d = await tx.posDevice.create({ data: { id: newId(), name: body.name, screen: body.screen, branchId: body.branchId, stationId: body.stationId ?? null, tokenHash: sha256(pairingCode) } })
+      const d = await tx.posDevice.create({ data: { id: newId(), name: clean(body.name, 'name'), screen: body.screen, branchId: body.branchId, stationId: body.stationId ?? null, tokenHash: sha256(pairingCode) } })
       await record(this.db, { action: 'device.paired', entity: 'pos_device', entityId: d.id, branchId: d.branchId, changes: { screen: d.screen } })
       return d
     })
