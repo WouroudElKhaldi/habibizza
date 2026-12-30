@@ -73,6 +73,10 @@ function FloorPlan() {
 
   return (
     <Page intro={t('Draw your restaurant as it is: any room, any number of floors, tables where they stand. Waiters and guests see it after you save.', 'ارسم مطعمك كما هو: أي غرفة وأي عدد من الطوابق والطاولات في أماكنها. يراه النُدُل والضيوف بعد الحفظ.')} end={<Segmented label={t('Show', 'اعرض')} value={view} onChange={setView} options={[{ value: 'edit', label: t('Arrange', 'رتّب') }, { value: 'guest', label: t('As guests see it', 'كما يراه الضيوف') }]} />}>
+      {/* Always here and above the plan: it never lies on a table, and nothing moves when the first change is made. */}
+      <div className="pe-save"><div className="grow" role="status">
+        {plan.conflict ? <><b className="label">{t('Someone else saved the plan while you were working.', 'حفظ شخص آخر المخطط أثناء عملك.')}</b><p className="small">{t('Take their plan, or go on with yours.', 'خذ مخططه أو تابع بمخططك.')}</p></> : <><b className="label">{plan.problem ? say(wrong[plan.problem] ?? ['', '']) : !plan.dirty ? t('Everything is saved.', 'كل شيء محفوظ.') : t('Not saved yet. Everyone still sees the old plan.', 'لم يُحفظ بعد. ما زال الجميع يرى المخطط القديم.')}</b>{gone.length > 0 && <p className="small">{t(`Deleted with their QR codes: table ${gone.join(', ')}.`, `ستُحذف مع رموزها: طاولة ${gone.join('، ')}.`)}</p>}</>}
+      </div>{plan.conflict ? <><Button onClick={() => { plan.drop(); setPicked([]) }}>{t('Take theirs', 'خذ مخططه')}</Button><Button tone="primary" onClick={plan.keepMine}>{t('Go on with mine', 'تابع بمخططي')}</Button></> : <><Button disabled={!plan.dirty} onClick={() => { plan.drop(); setPicked([]) }}>{t('Throw away', 'تجاهل التغييرات')}</Button><Button tone="primary" disabled={!plan.dirty || plan.busy || !!plan.problem} icon="check" onClick={() => void plan.save()}>{t('Save the plan', 'احفظ المخطط')}</Button></>}</div>
       {view === 'guest' ? <PlanMap floors={guestFloors({ version: 0, floors: draft.floors })} start={draft.floors.indexOf(floor)} lang={lang} least={0.3} table={(id) => { const x = draft.tables.find((y) => y.id === id); return x && { number: x.number, seats: x.seats, label: `${t(`Table ${x.number}`, `طاولة ${x.number}`)}, ${t(`${x.seats} seats`, counted(x.seats, seats))}` } }} /> : (
         <div className="pe">
           <div className="pe-main">
@@ -86,9 +90,6 @@ function FloorPlan() {
           <div className="pe-side"><Inspector plan={plan} floor={floor} spots={spots} onPick={setPicked} onFloor={goFloor} onRemove={remove} onCopy={copy} grid={<div className="field"><span className="label">{t('Things jump by', 'خطوة التحريك')}</span><Segmented label={t('Grid', 'الشبكة')} value={step} onChange={setStep} options={[{ value: 0, label: t('Free', 'حر') }, { value: 10, label: t('10 cm', '10 سم') }, { value: 50, label: t('50 cm', '50 سم') }]} /></div>} /></div>
         </div>
       )}
-      {plan.dirty && <div className="savebar" role="status"><div className="grow">
-        {plan.conflict ? <><b className="label">{t('Someone else saved the plan while you were working.', 'حفظ شخص آخر المخطط أثناء عملك.')}</b><p className="small">{t('Take their plan, or go on with yours.', 'خذ مخططه أو تابع بمخططك.')}</p></> : <><b className="label">{plan.problem ? say(wrong[plan.problem] ?? ['', '']) : t('Not saved yet. Everyone still sees the old plan.', 'لم يُحفظ بعد. ما زال الجميع يرى المخطط القديم.')}</b>{gone.length > 0 && <p className="small">{t(`Deleted with their QR codes: table ${gone.join(', ')}.`, `ستُحذف مع رموزها: طاولة ${gone.join('، ')}.`)}</p>}</>}
-      </div>{plan.conflict ? <><Button onClick={() => { plan.drop(); setPicked([]) }}>{t('Take theirs', 'خذ مخططه')}</Button><Button tone="primary" onClick={plan.keepMine}>{t('Go on with mine', 'تابع بمخططي')}</Button></> : <><Button onClick={() => { plan.drop(); setPicked([]) }}>{t('Throw away', 'تجاهل التغييرات')}</Button><Button tone="primary" disabled={plan.busy || !!plan.problem} icon="check" onClick={() => void plan.save()}>{t('Save the plan', 'احفظ المخطط')}</Button></>}</div>}
     </Page>
   )
 }
