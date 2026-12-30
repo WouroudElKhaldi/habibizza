@@ -7,6 +7,17 @@ async function choose(page: Page, group: string[], name: string) {
   for (const n of group) await expect(page.getByRole('radio', { name: n, exact: true })).toBeChecked({ checked: n === name })
 }
 
+test('a sheet is a dialog: the keyboard goes into it, stays there and comes back', async ({ page }) => {
+  await page.goto('/app/me')
+  const opener = button(page, 'Light or dark'), sheet = page.getByRole('dialog', { name: 'Light or dark' }), inside = () => sheet.evaluate((x) => x.contains(document.activeElement))
+  await opener.focus(); await page.keyboard.press('Enter')
+  await expect(sheet).toBeFocused()
+  for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) { await page.keyboard.press(key); expect(await inside(), key).toBe(true) }
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await expect(opener).toBeFocused()
+})
+
 test('checkout tells a screen reader what is chosen', async ({ page }) => {
   await page.goto('/app/pizza?category=classic')
   await button(page, /^Add to order/).click()

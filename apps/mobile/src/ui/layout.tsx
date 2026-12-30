@@ -1,5 +1,5 @@
-import { createContext, Fragment, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Image, Platform, Pressable, ScrollView, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native'
+import { createContext, Fragment, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
+import { Image, Platform, Pressable, ScrollView, View, type HostInstance, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -64,13 +64,36 @@ export function Over({ children }: { children: ReactNode }) {
   return null
 }
 
+/** In the browser an open sheet is a dialog: the keyboard starts in it, Tab stays in it, and closing goes back to `from`. A phone does this by itself. */
+function KeepFocus({ box, from, open }: { box: RefObject<HostInstance | null>; from: RefObject<Element | null>; open: boolean }) {
+  useEffect(() => {
+    const el = box.current as unknown as HTMLElement | null
+    if (Platform.OS !== 'web' || !open || !el) return
+    if (!el.contains(document.activeElement)) el.focus({ preventScroll: true })
+    const tab = (e: KeyboardEvent) => {
+      // Of several open sheets only the one on top answers.
+      if (e.key !== 'Tab' || [...document.querySelectorAll('[aria-modal="true"]')].at(-1) !== el) return
+      const stops = [...el.querySelectorAll<HTMLElement>('a[href],button,input,textarea,select,[tabindex]')].filter((x) => x.tabIndex >= 0 && !x.matches(':disabled') && x.getClientRects().length > 0)
+      const at = document.activeElement, edge = e.shiftKey ? stops[0] : stops.at(-1)
+      if (at === edge || at === el && e.shiftKey || !el.contains(at) || !stops.length) { e.preventDefault(); (e.shiftKey ? stops.at(-1) : stops[0])?.focus() }
+    }
+    document.addEventListener('keydown', tab)
+    return () => {
+      document.removeEventListener('keydown', tab)
+      const at = document.activeElement
+      if ((!at || at === document.body || el.contains(at)) && from.current?.isConnected) (from.current as HTMLElement).focus({ preventScroll: true })
+    }
+  }, [open, box, from])
+  return null
+}
 /** Bottom sheet: drag, scrim tap and back all close it. Moves with the measured sheet spring (A13). */
 export function Sheet({ open, onClose, title, children, footer, tall, fixed, onBack, locked, track }: { /** The body fills the sheet and does not scroll, for a map. */ fixed?: boolean; onBack?: () => void; open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; tall?: boolean; locked?: boolean; track?: SharedValue<number> }) {
   const c = useColors(), { t } = useApp(), inset = useSafeAreaInsets(), { height, wide } = useFrame(), reduced = useReducedMotion(), [ref, toTop] = useScroller()
   const [here, setHere] = useState(open)
+  const box = useRef<HostInstance>(null), from = useRef<Element | null>(null)
   const own = useSharedValue(height), y = track ?? own, dim = useSharedValue(0)
   useEffect(() => {
-    if (open) { setHere(true); y.value = reduced ? timing(0, ms.quick) : spring(0, 'sheet'); dim.value = timing(1, ms.base); return }
+    if (open) { if (Platform.OS === 'web') from.current = document.activeElement; setHere(true); y.value = reduced ? timing(0, ms.quick) : spring(0, 'sheet'); dim.value = timing(1, ms.base); return }
     dim.value = timing(0, ms.base)
     y.value = timing(height, 300, 'inOut', (done) => { 'worklet'; if (done) scheduleOnRN(setHere, false) })
   }, [open, height, reduced, y, dim])
@@ -87,7 +110,8 @@ export function Sheet({ open, onClose, title, children, footer, tall, fixed, onB
   return (<Over>
     <View style={[s.abs, { zIndex: 20, justifyContent: 'flex-end' }]} accessibilityViewIsModal>
       <Animated.View style={[s.abs, { backgroundColor: c.scrim }, fade]}><Pressable style={s.fill} accessibilityLabel={t('Close', 'إغلاق')} onPress={locked ? undefined : onClose} /></Animated.View>
-      <Animated.View style={[{ backgroundColor: c.surface, borderTopStartRadius: rad.sheet, borderTopEndRadius: rad.sheet, maxHeight: height * (fixed ? 0.95 : 0.92), ...(fixed ? { height: height * 0.95 } : tall ? { height: height * 0.86 } : {}) }, wide && middle, shadow.sheet, move]}>
+      <Animated.View ref={box} {...(Platform.OS === 'web' && { role: 'dialog', 'aria-modal': open, 'aria-label': title, tabIndex: -1 })} style={[{ outlineWidth: 0, backgroundColor: c.surface, borderTopStartRadius: rad.sheet, borderTopEndRadius: rad.sheet, maxHeight: height * (fixed ? 0.95 : 0.92), ...(fixed ? { height: height * 0.95 } : tall ? { height: height * 0.86 } : {}) }, wide && middle, shadow.sheet, move]}>
+        <KeepFocus box={box} from={from} open={open} />
         <GestureDetector gesture={drag}>
           <View style={{ paddingHorizontal: sp.x5, paddingTop: sp.x2 }}>
             <View style={{ width: sp.x10, height: sp.x1, borderRadius: rad.full, backgroundColor: c.border, alignSelf: 'center' }} />
