@@ -35,6 +35,7 @@ import { Books } from './modules/payments/books.ts'
 import { PayAt, Payments } from './modules/payments/payments.ts'
 import { providerFor, type PaymentProvider } from './modules/payments/provider.ts'
 import { Refunds } from './modules/payments/refunds.ts'
+import { Reports } from './modules/reports/reports.ts'
 import { Promotions } from './modules/promotions/promotions.ts'
 import { Floor } from './modules/tables/floor.ts'
 import { Tables } from './modules/tables/tables.ts'
@@ -68,7 +69,7 @@ export async function createApp(env: Env, { controllers = [], log = print, signI
     async onApplicationShutdown() { await Promise.all([worker?.stop(), ...rounds.map((r) => r.stop())]); await db.close() }
   }
   const parts = [Auth, Payments, Promotions, Baskets, Placing, { provide: Books, useValue: new Books(db, log) }, { provide: PayAt, useValue: new PayAt(provider ?? providerFor(settings.production, settings.publicUrl), settings.publicUrl) }, { provide: Database, useValue: db }, { provide: Limits, useValue: limits }, { provide: Live, useValue: live }, { provide: Media, useValue: media }, { provide: KeyRing, useValue: ring }, { provide: TablePage, useValue: new TablePage(settings.tableOrigin) }, { provide: Dashboard, useValue: new Dashboard(settings.dashboardOrigin) }, { provide: PublicUrl, useValue: new PublicUrl(settings.publicUrl) }]
-  Module({ controllers: [...controllers, HealthController, MediaController, Auth, StaffAuth, People, Users, Branches, Catalog, Looks, Inventory, MenuEditor, BranchOffice, LookOffice, History, CashDesk, Payments, Refunds, Orders, Desk, Deliveries, Again, Placing, Tables, Floor, Promotions, Addresses, Carts], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn ?? identity(db, settings.keys), limits) }] })(AppModule)
+  Module({ controllers: [...controllers, HealthController, MediaController, Auth, StaffAuth, People, Users, Branches, Catalog, Looks, Inventory, MenuEditor, BranchOffice, LookOffice, History, Reports, CashDesk, Payments, Refunds, Orders, Desk, Deliveries, Again, Placing, Tables, Floor, Promotions, Addresses, Carts], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn ?? identity(db, settings.keys), limits) }] })(AppModule)
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'], bodyParser: false, abortOnError: false })
   const payments = app.get(Payments), rounds = settings.runJobs ? [new Rounds(() => payments.round(), log), new Rounds(() => lateOrders(app.get(Desk)), log)] : []
   app.disable('x-powered-by')
