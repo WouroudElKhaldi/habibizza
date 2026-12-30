@@ -102,7 +102,7 @@ export class Auth {
     return this.db.transaction(async (tx) => {
       const used = await tx.verificationCode.updateMany({ where: { id: row.id, consumedAt: null }, data: { consumedAt: new Date() } })
       if (!used.count) throw new DomainError('CODE_INVALID')
-      if (body.purpose === 'GUEST_CHECKOUT') return { verified: true, ticket: makeTicket(this.keys, 'contact', HOUR, { email }) }
+      if (body.purpose === 'GUEST_CHECKOUT') return { verified: true, ticket: makeTicket(this.keys, 'contact', HOUR / 2, { email }) }
       const u = row.userId ? await tx.user.findFirst({ where: { id: row.userId, email, status: 'ACTIVE' } }) : null
       if (!u) throw new DomainError('CODE_INVALID')
       if (body.purpose === 'VERIFY_CONTACT') { await tx.user.update({ where: { id: u.id }, data: { emailVerifiedAt: new Date() } }); return { verified: true } }

@@ -1,7 +1,7 @@
 import { generateKeyPairSync, sign } from 'node:crypto'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { newId } from '../../src/ids.ts'
-import { makeAccess, readAccess } from '../../src/modules/auth/secrets.ts'
+import { KeyRing, makeAccess, readAccess, readTicket } from '../../src/modules/auth/secrets.ts'
 import { PASSWORD, restaurant } from './people.ts'
 
 let r: Awaited<ReturnType<typeof restaurant>>
@@ -82,7 +82,10 @@ describe('AC-01 making an account', () => {
     expect((await ask()).status).toBe(200)
     expect(await ask()).toMatchObject({ code: 'RATE_LIMITED' })
     const code = await codeFor('slow@example.com')
-    expect((await r.ask<{ ticket: string }>('POST', '/auth/verification-codes/confirm', { destination: 'slow@example.com', purpose: 'GUEST_CHECKOUT', code })).json.ticket.length).toBeGreaterThan(40)
+    const { ticket } = (await r.ask<{ ticket: string }>('POST', '/auth/verification-codes/confirm', { destination: 'slow@example.com', purpose: 'GUEST_CHECKOUT', code })).json, { keys } = r.app.get(KeyRing), now = Date.now()
+    // BR-34: 30 minutes.
+    const after = (minutes: number) => { const clock = vi.spyOn(Date, 'now').mockReturnValue(now + minutes * 60_000); try { return readTicket(keys, 'contact', ticket) } finally { clock.mockRestore() } }
+    expect([after(29), after(31)]).toEqual([expect.objectContaining({ email: 'slow@example.com' }), 'late'])
   })
 })
 
