@@ -2667,6 +2667,24 @@ export interface paths {
         patch: operations["patchStaffPromotionsIdCouponsCode"];
         trace?: never;
     };
+    "/staff/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tax and service */
+        get: operations["getStaffCharges"];
+        /** Change tax and service */
+        put: operations["putStaffCharges"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2854,12 +2872,19 @@ export interface components {
             tokens: {
                 [key: string]: string;
             };
+            /** @description The first page that belongs to this look. Publishing the look makes both live. Left out: the first page stays as it is */
+            sections?: components["schemas"]["HomeSection"][];
+            publishedAt?: string | null;
+            /** @description Name of the person */
+            publishedBy?: string | null;
         };
         ThemeInput: {
             name: string;
             tokens: {
                 [key: string]: string;
             };
+            /** @description The first page that belongs to this look. Publishing the look makes both live. Left out: the first page stays as it is */
+            sections?: components["schemas"]["HomeSection"][];
         };
         ThemeList: {
             items: components["schemas"]["Theme"][];
@@ -4107,7 +4132,10 @@ export interface components {
             name: string;
             /** @enum {string} */
             type: "PERCENTAGE" | "FIXED_AMOUNT" | "FREE_DELIVERY";
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description PERCENTAGE: hundredths of a percent, 1000 is 10%. FIXED_AMOUNT: minor units. FREE_DELIVERY: 0
+             */
             value: number;
             /**
              * Format: int64
@@ -4133,7 +4161,10 @@ export interface components {
             name?: string;
             /** @enum {string} */
             type?: "PERCENTAGE" | "FIXED_AMOUNT" | "FREE_DELIVERY";
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description PERCENTAGE: hundredths of a percent, 1000 is 10%. FIXED_AMOUNT: minor units. FREE_DELIVERY: 0
+             */
             value?: number;
             /**
              * Format: int64
@@ -4151,6 +4182,8 @@ export interface components {
             /** Format: date-time */
             endsAt?: string;
             isActive?: boolean;
+            /** @description Orders that got this offer */
+            usedCount?: number;
         };
         PromotionList: {
             items: components["schemas"]["Promotion"][];
@@ -4183,7 +4216,8 @@ export interface components {
         };
         BranchInput: {
             name?: string;
-            phone?: string;
+            /** @description Empty: the website leaves it out */
+            phone?: string | null;
             addressLine?: string;
             isPaused?: boolean;
             prepMinutes?: number;
@@ -4193,8 +4227,11 @@ export interface components {
             approveFirstRound?: boolean;
             nameAr?: string;
             addressLineAr?: string;
-            /** Format: email */
-            email?: string;
+            /**
+             * Format: email
+             * @description Empty: the website leaves it out
+             */
+            email?: string | null;
             latitude?: number;
             longitude?: number;
             deliveryKm?: number;
@@ -4433,6 +4470,14 @@ export interface components {
             codLimitMinor: number;
             acceptTimeoutMin: number;
             approveFirstRound: boolean;
+            exceptions?: {
+                /** Format: date */
+                date: string;
+                isClosed: boolean;
+                opensMin?: number;
+                closesMin?: number;
+                reason?: string;
+            }[];
         };
         StaffBranchList: {
             items: components["schemas"]["StaffBranch"][];
@@ -4678,6 +4723,13 @@ export interface components {
             isActive?: boolean;
             /** @description Empty takes the limit away */
             maxRedemptions?: number | null;
+        };
+        Charges: {
+            taxPercent: number;
+            /** @description False: tax is added at the end */
+            pricesIncludeTax: boolean;
+            /** @description Only at a table */
+            servicePercent: number;
         };
     };
     responses: never;
@@ -13995,7 +14047,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description CONTRAST_TOO_LOW, VALIDATION_FAILED */
+            /** @description VALIDATION_FAILED */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -14072,7 +14124,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description CONTRAST_TOO_LOW, VALIDATION_FAILED */
+            /** @description VALIDATION_FAILED */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17329,6 +17381,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CouponList"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffCharges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Charges"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    putStaffCharges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "taxPercent": 11,
+                 *       "pricesIncludeTax": true,
+                 *       "servicePercent": 0
+                 *     }
+                 */
+                "application/json": components["schemas"]["Charges"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Charges"];
                 };
             };
             /** @description UNAUTHENTICATED */

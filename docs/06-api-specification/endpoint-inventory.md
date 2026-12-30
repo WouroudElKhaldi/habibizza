@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**183 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**185 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -251,6 +251,8 @@
 | `PUT /staff/home-sections` | Arrange the home screen | Staff | `looks.manage` |  |
 | `GET /staff/settings` | Settings | Staff | `settings.manage` |  |
 | `PUT /staff/settings/{key}` | Change a setting | Staff | `settings.manage` |  |
+| `GET /staff/charges` | Tax and service | Staff | `settings.manage` |  |
+| `PUT /staff/charges` | Change tax and service | Staff | `settings.manage` |  |
 | `GET /staff/branches` | Branches I may work in, hidden ones too | Staff |  |  |
 | `POST /staff/branches` | Add a branch. It starts hidden | Staff | `branches.manage` |  |
 | `PUT /staff/branches/{id}` | Edit branch details, pause orders | Staff | `branches.manage` |  |

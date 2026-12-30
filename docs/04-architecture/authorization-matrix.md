@@ -88,7 +88,7 @@ A customer token never works on `/staff`, and a staff cookie never works on cust
 - `promotions.manage`: `GET /staff/promotions`, `POST /staff/promotions`, `PATCH /staff/promotions/{id}`, `POST /staff/promotions/{id}/coupons`, `GET /staff/promotions/{id}/coupons`, `PATCH /staff/promotions/{id}/coupons/{code}`
 - `looks.manage`: `GET /staff/themes`, `POST /staff/themes`, `PATCH /staff/themes/{id}`, `PUT /staff/home-sections`, `GET /staff/home-sections`
 - `looks.publish`: `POST /staff/themes/{id}/publish`
-- `settings.manage`: `GET /staff/settings`, `PUT /staff/settings/{key}`, `POST /staff/exchange-rates`
+- `settings.manage`: `GET /staff/settings`, `PUT /staff/settings/{key}`, `GET /staff/charges`, `PUT /staff/charges`, `POST /staff/exchange-rates`
 - `branches.manage`: `POST /staff/branches`, `PUT /staff/branches/{id}`, `PUT /staff/branches/{id}/hours`, `PUT /staff/branches/{id}/zones`, `GET /staff/branches/{id}/zones`
 - `staff.manage`: `GET /staff/people`, `POST /staff/people`, `PATCH /staff/people/{id}`
 - `roles.manage`: `PUT /staff/people/{id}/access`, `GET /staff/roles`, `POST /staff/roles`, `PATCH /staff/roles/{id}`, `DELETE /staff/roles/{id}`, `GET /staff/permissions`

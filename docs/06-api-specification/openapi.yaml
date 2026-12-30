@@ -7131,7 +7131,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '422':
-          description: CONTRAST_TOO_LOW, VALIDATION_FAILED
+          description: VALIDATION_FAILED
           content:
             application/json:
               schema:
@@ -7194,7 +7194,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '422':
-          description: CONTRAST_TOO_LOW, VALIDATION_FAILED
+          description: VALIDATION_FAILED
           content:
             application/json:
               schema:
@@ -9750,6 +9750,97 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /staff/charges:
+    get:
+      tags:
+      - Looks and settings
+      summary: Tax and service
+      operationId: getStaffCharges
+      security:
+      - staffCookie: []
+      x-permission: settings.manage
+      responses:
+        "200": &a5
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Charges"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      tags:
+      - Looks and settings
+      summary: Change tax and service
+      operationId: putStaffCharges
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: settings.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Charges"
+            example:
+              taxPercent: 11
+              pricesIncludeTax: true
+              servicePercent: 0
+      responses:
+        "200": *a5
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     customerToken:
@@ -10381,6 +10472,22 @@ components:
           type: object
           additionalProperties:
             type: string
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/HomeSection"
+          maxItems: 20
+          description: "The first page that belongs to this look. Publishing the look makes both live. Left out: the first page stays as it is"
+        publishedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: "null"
+        publishedBy:
+          type:
+          - string
+          - "null"
+          description: Name of the person
       required:
       - id
       - name
@@ -10399,6 +10506,12 @@ components:
           additionalProperties:
             type: string
             maxLength: 60
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/HomeSection"
+          maxItems: 20
+          description: "The first page that belongs to this look. Publishing the look makes both live. Left out: the first page stays as it is"
       required:
       - name
       - tokens
@@ -13903,6 +14016,7 @@ components:
           type: integer
           format: int64
           minimum: 0
+          description: "PERCENTAGE: hundredths of a percent, 1000 is 10%. FIXED_AMOUNT: minor units. FREE_DELIVERY: 0"
         maxDiscountMinor:
           type: integer
           format: int64
@@ -13952,6 +14066,7 @@ components:
             type: integer
             format: int64
             minimum: 0
+            description: "PERCENTAGE: hundredths of a percent, 1000 is 10%. FIXED_AMOUNT: minor units. FREE_DELIVERY: 0"
           maxDiscountMinor:
             type: integer
             format: int64
@@ -13972,6 +14087,9 @@ components:
             format: date-time
           isActive:
             type: boolean
+          usedCount:
+            type: integer
+            description: Orders that got this offer
     PromotionList:
       type: object
       additionalProperties: false
@@ -14069,8 +14187,11 @@ components:
           type: string
           maxLength: 80
         phone:
-          type: string
+          type:
+          - string
+          - "null"
           maxLength: 16
+          description: "Empty: the website leaves it out"
         addressLine:
           type: string
           maxLength: 200
@@ -14095,9 +14216,12 @@ components:
           type: string
           maxLength: 200
         email:
-          type: string
+          type:
+          - string
+          - "null"
           format: email
           maxLength: 254
+          description: "Empty: the website leaves it out"
         latitude:
           type: number
           minimum: -90
@@ -14727,6 +14851,27 @@ components:
           type: integer
         approveFirstRound:
           type: boolean
+        exceptions:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              date:
+                type: string
+                format: date
+              isClosed:
+                type: boolean
+              opensMin:
+                type: integer
+              closesMin:
+                type: integer
+              reason:
+                type: string
+                maxLength: 120
+            required:
+            - date
+            - isClosed
       required:
       - branch
       - isActive
@@ -15482,3 +15627,23 @@ components:
           - "null"
           minimum: 1
           description: Empty takes the limit away
+    Charges:
+      type: object
+      additionalProperties: false
+      properties:
+        taxPercent:
+          type: number
+          minimum: 0
+          maximum: 50
+        pricesIncludeTax:
+          type: boolean
+          description: "False: tax is added at the end"
+        servicePercent:
+          type: number
+          minimum: 0
+          maximum: 50
+          description: Only at a table
+      required:
+      - taxPercent
+      - pricesIncludeTax
+      - servicePercent
