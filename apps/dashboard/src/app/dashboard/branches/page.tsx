@@ -35,6 +35,7 @@ function Branches() {
               {here ? <Chip tone="brand" icon="check">{t('You are here', 'أنت هنا')}</Chip> : <Button tone="dark" onClick={() => setBranch(b.id)}>{t('Work in this branch', 'اعمل في هذا الفرع')}</Button>}
               {can('settings.manage', 'branches.manage') && <Link className="btn btn-quiet" href="/dashboard/settings" onClick={() => setBranch(b.id)}><Icon name="gear" /><span>{t('Place and hours', 'المكان والدوام')}</span></Link>}
               {can('tables.manage') && <Link className="btn btn-quiet" href="/dashboard/floor-plan" onClick={() => setBranch(b.id)}><Icon name="plan" /><span>{t('Floor plan', 'المخطط')}</span></Link>}
+              {fromServer && can('branches.manage') && <Link className="btn btn-quiet" href="/dashboard/branches/areas" onClick={() => setBranch(b.id)}><Icon name="scooter" /><span>{t('Delivery areas', 'مناطق التوصيل')}</span></Link>}
               {all && <Button icon="edit" onClick={() => setEdit(b)}>{t('Edit', 'تعديل')}</Button>}
             </div>
           </Card>) })}

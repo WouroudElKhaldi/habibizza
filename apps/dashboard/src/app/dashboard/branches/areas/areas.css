@@ -1,0 +1,8 @@
+.area-map .map-view { height: calc(var(--size-hero-m) * 2.2); }
+.area-shapes { position: absolute; inset: 0; } .area-shapes polygon { fill: currentColor; fill-opacity: .16; stroke: currentColor; stroke-width: 2; cursor: pointer; } .area-shapes .is-on { fill-opacity: .3; stroke-width: 3; } .area-shapes .is-wrong { stroke-dasharray: 6 5; }
+[data-theme=dark] .area-shapes polygon { fill-opacity: .4; stroke: var(--text); } [data-theme=dark] .area-shapes .is-on { fill-opacity: .65; }
+.area-corner { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: grid; place-items: center; width: var(--x8); height: var(--x8); padding: 0; border: 0; background: none; cursor: move; touch-action: none; }
+.area-corner::before { content: ''; width: var(--x4); height: var(--x4); border-radius: var(--r-full); background: var(--surface-raised); border: 3px solid var(--brand-ink); } .area-corner.is-on::before { background: var(--tomato); }
+.area-corner.is-middle { width: var(--x6); height: var(--x6); cursor: copy; } .area-corner.is-middle::before { width: var(--x2); height: var(--x2); border-width: 2px; opacity: .8; }
+.area-list { display: grid; gap: var(--x2); } .area-list li { display: flex; align-items: center; gap: var(--x1); } .area-list .person { flex: 1; min-width: 0; min-height: var(--size-staff-button); }
+@media (max-width: 47.99rem) { .area-map .map-view { height: calc(var(--size-hero-m) * 1.4); } }
