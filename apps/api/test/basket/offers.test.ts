@@ -96,7 +96,7 @@ describe('addresses', () => {
   const home = { label: 'Home', line1: 'Street 1', area: 'Hamra', city: 'Beirut', countryCode: 'LB', latitude: 33.9, longitude: 35.5 }
   const signedIn = async () => { const { id } = await r.customer(), session = newId(); await r.prisma.session.create({ data: { id: session, userId: id, refreshTokenHash: sha256(newToken()), expiresAt: new Date(at(1)) } }); return { authorization: `Bearer ${makeAccess(r.keys, id, session)}` } }
   it('always one default, and nobody reaches those of others', async () => {
-    const me = await signedIn(), other = await signedIn(), post = (body: object, by = me) => r.ask<Address>('POST', '/me/addresses', body, by), list = async (by = me) => (await r.ask<{ items: Address[] }>('GET', '/me/addresses', undefined, by)).json.items
+    const me = await signedIn(), other = await signedIn(), post = (body: object, by: Record<string, string> = me) => r.ask<Address>('POST', '/me/addresses', body, by), list = async (by = me) => (await r.ask<{ items: Address[] }>('GET', '/me/addresses', undefined, by)).json.items
     const first = await Promise.all([post(home), post({ ...home, label: 'Work', line2: 'Floor 2' })])
     expect([first.map((a) => a.status), (await list()).filter((a) => a.isDefault).length]).toEqual([[201, 201], 1])
     const third = (await post({ ...home, label: 'Beach', isDefault: true })).json

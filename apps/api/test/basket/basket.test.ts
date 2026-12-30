@@ -170,7 +170,7 @@ describe('the prices of now', () => {
       expect((await now()).items[0]).toMatchObject({ isAvailable: false, choices: [{ optionId: o.id }] })
     } finally {
       await q.productVariant.update({ where: { id: m.variantId }, data: { isActive: true } }); await q.productVariant.update({ where: { id: p.variantId }, data: { priceMinor: p.price } })
-      await q.branchIngredientAvailability.deleteMany({ where: { ingredientId: o.ingredientId, branchId: beirut } })
+      await q.branchIngredientAvailability.deleteMany({ where: { ingredientId: o.ingredientId ?? '', branchId: beirut } })
     }
   })
   it('a delivery costs the fee, not less than the least, and only where the branch goes', async () => {
