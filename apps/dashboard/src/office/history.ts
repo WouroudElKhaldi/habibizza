@@ -4,7 +4,7 @@ import type { Text } from '@hbz/shared'
 export const actionWords: Record<string, Text> = {
   'account.copy_asked': ['Asked for their data', 'طلب نسخة من بياناته'], 'account.deleted': ['Account deleted', 'حُذف الحساب'],
   'branch.added': ['Branch added', 'أُضيف فرع'], 'branch.changed': ['Branch changed', 'عُدّل الفرع'], 'branch.hours': ['Opening hours changed', 'تغيّرت أوقات الدوام'], 'branch.zones': ['Delivery areas changed', 'تغيّرت مناطق التوصيل'],
-  'cash.opened': ['Drawer opened', 'فُتح الدرج'], 'cash.moved': ['Cash moved', 'حركة نقد'], 'cash.closed': ['Drawer closed', 'أُغلق الدرج'],
+  'cash.opened': ['Drawer opened', 'فُتح الدرج'], 'cash.moved': ['Cash moved', 'حركة نقد'], 'cash.closed': ['Drawer closed', 'أُغلق الدرج'], 'cash.closedFor': ['Drawer closed for somebody else', 'أُغلق درج شخص آخر'],
   'catalogue.imported': ['Catalogue import', 'استيراد من الكتالوج'], 'category.added': ['Category added', 'أُضيفت فئة'], 'category.changed': ['Category changed', 'عُدّلت الفئة'],
   'device.paired': ['Tablet paired', 'رُبط جهاز'], 'device.unpaired': ['Tablet removed', 'أُزيل جهاز'], 'home.changed': ['First page changed', 'تغيّرت الصفحة الأولى'],
   'ingredient.back': ['Back in stock', 'متوفر من جديد'], 'ingredient.finished': ['Marked as finished', 'سُجّل كنافد'],
