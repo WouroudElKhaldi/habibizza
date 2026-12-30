@@ -40,7 +40,7 @@
 .chosen { display: grid; gap: var(--x2); } .chosen li { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--x2); align-items: center; }
 .draft-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--x2); padding-block: var(--x2); } .draft-line + .draft-line { border-block-start: var(--line); } .draft-line > button { text-align: start; min-height: var(--size-touch); } .draft-line small { display: block; } .draft-line > .num { min-width: var(--x16); text-align: end; font-weight: 700; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--x3); align-items: start; } .bottom { align-items: end; }
-.two.is-long { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-hero-m)), 1fr)); }
+.two.is-long { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--size-hero-m) * 1.1)), 1fr)); }
 
 /* taking money */
 .due { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--x3); } .due .num:first-child { font: var(--t-h1); color: var(--brand-ink); }
