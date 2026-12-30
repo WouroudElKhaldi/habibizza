@@ -8,7 +8,7 @@ const groups: Group[] = [
   {
     name: 'phone app',
     speak: (c, lang) => c.addInitScript((lang) => { const me = JSON.parse(localStorage.getItem('habibizza-me-4') ?? '{}'); localStorage.setItem('habibizza-me-4', JSON.stringify({ ...me, lang })) }, lang),
-    pages: ['/app', '/app/menu', '/app/pizza?category=classic', '/app/pizza?id=diavola', '/app/pizza?id=nothing-here', '/app/pizzas', '/app/pizzas?category=sides', '/app/search', '/app/build/margherita', '/app/build/nothing-here', '/app/checkout', '/app/orders', '/app/order/nothing-here', '/app/pay/nothing-here', '/app/me', '/app/help', '/app/restaurant'],
+    pages: ['/app', '/app/menu', '/app/pizza?category=classic', '/app/pizza?id=diavola', '/app/pizza?id=nothing-here', '/app/pizzas', '/app/pizzas?category=sides', '/app/search', '/app/build/margherita', '/app/build/nothing-here', '/app/checkout', '/app/orders', '/app/order/nothing-here', '/app/pay/nothing-here', '/app/me', '/app/messages', '/app/help', '/app/restaurant'],
   },
   {
     name: 'table page',
