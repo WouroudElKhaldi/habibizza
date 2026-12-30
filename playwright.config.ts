@@ -18,7 +18,8 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 10_000 },
   forbidOnly: !!process.env.CI,
-  reporter: 'list',
+  // On GitHub each failure also stands on the page of the run, with its reason.
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: { baseURL: base, channel: 'chrome', locale: 'en-GB', timezoneId, viewport: { width: 390, height: 844 }, actionTimeout: 10_000, navigationTimeout: 60_000, trace: process.env.CI ? 'retain-on-failure' : 'off', screenshot: 'only-on-failure' },
   // On your own computer, start `pnpm dev` yourself first. Starting it from here can make pnpm install packages unasked.
   ...(process.env.CI ? { webServer: [
