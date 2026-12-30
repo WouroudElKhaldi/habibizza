@@ -8,8 +8,7 @@ Tests of the server stand in `apps/api/test`, run with `pnpm test:db`. `tests/un
 
 | What | Why | Who |
 |---|---|---|
-| `sharp` 0.34.5 and `pnpm` 12.8.1 have known faults (high, critical) | Found today with `pnpm audit --prod`. Fixed in 0.35.5 and 12.10.0. Uploads let only PNG, JPEG and WebP through, so the faults in SVG and HEIC cannot be reached | Next installation |
-| `domutils` 3.2.2 has known faults (high) | Comes with `react-native-svg`, but only its part for SVGs with style sheets loads it. Nothing in the app imports that part, and the copy of the app for browsers does not contain it (118 files searched) | Look again when `react-native-svg` changes |
+| `domutils` 3.2.2 has known faults (high) | Comes with `react-native-svg`, but only its part for SVGs with style sheets loads it. Nothing in the app imports that part, and the copy of the app for browsers does not contain it (118 files searched). So `pnpm-workspace.yaml` leaves these two out of the check, by name | Look again when `react-native-svg` changes |
 | Strict CSP with a nonce | Next.js would have to make every page anew for each visit, and the drawing engine needs WebAssembly. React writes all text as text, and the staff cookie cannot be read by a script. So this is a second lock, not the first | Before launch |
 | Nobody is told by email when roles change | It stands in the audit log, and the change needs a full sign-in and permissions that one has | Before launch |
 | Leaked passwords are not looked up | Obvious ones are refused, guessing is locked. The look-up asks another company | Before launch |
@@ -38,11 +37,11 @@ Tests of the server stand in `apps/api/test`, run with `pnpm test:db`. `tests/un
 | SR-13 | Tested | `apps/api/test/base/work.test.ts`: the line needs the transaction |
 | SR-14 | Tested | `apps/api/test/base/http.test.ts`: no number, token, body or address in the log |
 | SR-15 | At launch | Set in `docs/08-infrastructure/Caddyfile`; the server also sends HSTS |
-| SR-16 | In part | The server sets its headers itself. Those of the website and the table page are ready and tried; they are saved at the next restart. CSP for scripts: open |
+| SR-16 | In part | The server sets its headers itself. Website, phone app in the browser and table page: `tests/unit/headers.test.ts`. CSP for scripts: open |
 | SR-17 | Tested | `apps/api/test/base/media.test.ts`. An address of its own for pictures: at launch |
 | SR-18 | Tested | `apps/api/test/base/settings.test.ts`, and `pnpm lint` looks through every file (`tests/unit/secrets.test.ts`). The whole git history was searched on 30 December 2026: no secret |
 | SR-19 | At launch | Written in `docs/08-infrastructure/docker-compose.prod.yml`: no root, read-only |
-| SR-20 | Open | See `sharp`, `pnpm` and `domutils` above |
+| SR-20 | In part | `pnpm audit` in every run of `.github/workflows/ci.yml` stops at a known fault from high up, in everything that runs for guests. Two faults of `domutils` are left out, see above. Containers: phase 19 |
 | SR-21 | Open | The phone app is not connected yet |
 
 ## Threats
@@ -75,7 +74,7 @@ Tests of the server stand in `apps/api/test`, run with `pnpm test:db`. `tests/un
 | T-42 | Tested | `apps/api/test/orders/deliveries.test.ts`: afterwards the rider no longer sees where the guest lives |
 | T-43 | Tested | `apps/api/test/orders/deliveries.test.ts`: only between pick-up and arrival |
 | T-50 | Tested in part | The staff cookie cannot be read by a script (`apps/api/test/base/staff.test.ts`). The only raw HTML is our own fixed line that sets the theme. Strict CSP: open |
-| T-51 | Tested in part | `apps/api/test/base/staff.test.ts`: nothing changes without the CSRF token. No foreign frame: ready, saved at the next restart |
+| T-51 | Tested | `apps/api/test/base/staff.test.ts`: nothing changes without the CSRF token. No foreign frame: `tests/unit/headers.test.ts` |
 | T-52 | Tested | `apps/api/test/base/media.test.ts`: read by content, written anew, size limits |
 | T-53 | Tested | `apps/api/test/menu/offices.test.ts`: unreadable colours are not published, going back works |
 | T-60 | Tested | `pnpm lint` in every run, `tests/unit/secrets.test.ts` |
