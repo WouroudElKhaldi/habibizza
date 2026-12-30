@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { newId, type Promo } from '@/lib/api'
+import { counted, newId, type Promo } from '@/lib/api'
 import { dayClock, toMinor } from '@/lib/format'
 import { useLang, useMoney, useNow, useSend, useT, useWorld } from '@/lib/store'
 import { Connected } from '@/lib/connect'
@@ -18,7 +18,7 @@ function Promotions() {
         <Card key={p.id} title={<bdi>{p.name}</bdi>} end={over ? <Chip tone="bad">{t('Ended', 'انتهى')}</Chip> : full ? <Chip tone="warn">{t('Used up', 'استُنفد')}</Chip> : p.active ? <Chip tone="good">{t('Running', 'فعّال')}</Chip> : <Chip>{t('Off', 'متوقف')}</Chip>}>
           <p className="promo-what">{what(p)}</p>
           <p className="muted">{[p.code ? t(`with the code ${p.code}`, `مع الرمز ${p.code}`) : p.code === '' ? t('has no code yet', 'بلا رمز بعد') : t('automatic', 'تلقائي'), p.moreCodes ? t(`and ${p.moreCodes} more`, `و${p.moreCodes} غيره`) : '', p.minSubtotalMinor ? t(`from ${money(p.minSubtotalMinor)}`, `من ${money(p.minSubtotalMinor)}`) : '', p.endsAt ? t(`until ${dayClock(p.endsAt, lang)}`, `حتى ${dayClock(p.endsAt, lang)}`) : ''].filter(Boolean).join(' · ')}</p>
-          {p.used !== undefined && <p className="small">{p.limit ? t(`Used ${p.used} of ${p.limit} times`, `استُخدم ${p.used} من ${p.limit}`) : t(`Used ${p.used} times`, `استُخدم ${p.used} مرة`)}</p>}
+          {p.used !== undefined && <p className="small">{p.limit ? t(`Used ${p.used} of ${p.limit} times`, `استُخدم ${p.used} من ${p.limit}`) : t(p.used === 1 ? 'Used once' : `Used ${p.used} times`, `استُخدم ${counted(p.used, ['مرة واحدة', 'مرتين', 'مرات', 'مرة'])}`)}</p>}
           <div className="row between"><Switch on={p.active} onChange={(active) => void act({ type: 'promo.save', promo: { ...p, active } }, active ? [`${p.name} is running.`, `العرض فعّال: ${p.name}`] : [`${p.name} is off.`, `توقف العرض: ${p.name}`])} label={t('Running', 'فعّال')} /><Button icon="edit" onClick={() => setEdit(p)}>{t('Edit', 'تعديل')}</Button></div>
         </Card>) })}</div> : <Empty icon="tag" title={t('No promotions yet. A small one for the first order works well.', 'لا عروض بعد. خصم صغير على أول طلب بداية جيدة.')} />}
       {edit && <Editor start={edit} onClose={() => setEdit(null)} />}

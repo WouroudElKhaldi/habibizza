@@ -16,7 +16,7 @@ const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--f-latin', disp
 const arabic = IBM_Plex_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '500', '700'], variable: '--f-arabic', display: 'swap', adjustFontFallback: false })
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--f-mono', display: 'swap', adjustFontFallback: false })
 
-export const metadata: Metadata = { title: 'Habibizza staff', description: 'Kitchen, tables, till and management for Habibizza.', icons: '/brand/icon-256.png' }
+export const metadata: Metadata = { title: 'Habibizza staff · الموظفون', description: 'Kitchen, tables, till and management for Habibizza. · المطبخ والطاولات والصندوق والإدارة في حبيبيتزا.', icons: '/brand/icon-256.png' }
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: [{ media: '(prefers-color-scheme: light)', color: pageColor.light }, { media: '(prefers-color-scheme: dark)', color: pageColor.dark }] }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

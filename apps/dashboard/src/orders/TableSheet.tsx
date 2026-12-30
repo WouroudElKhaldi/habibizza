@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useEffectEvent, useState } from 'react'
-import { billOf, newId, nextStages, quoteLines, tableState, toLbp, type Call, type Line, type Order, type OrderLine, type Session, type ShareMode, type Table, type TableState, type Text } from '@/lib/api'
-import { counted, guests, minutesSince, seats, toMinor } from '@/lib/format'
+import { counted, guests, seats, billOf, newId, nextStages, quoteLines, tableState, toLbp, type Call, type Line, type Order, type OrderLine, type Session, type ShareMode, type Table, type TableState, type Text } from '@/lib/api'
+import { minutesSince, toMinor } from '@/lib/format'
 import { useBusy, useCan, useMoney, useNow, usePick, useSend, useT, useWorld } from '@/lib/store'
 import { Avatar, Button, Chip, cx, Dialog, Empty, Field, Icon, Money, ReasonDialog, Segmented, Stepper, type ChipTone } from '@/ui'
 import type { IconName } from '@/ui/icons'
@@ -10,8 +10,8 @@ import { PayDialog, Receipt, type Due } from './Pay'
 import { addLine, Draft, ProductGrid } from './PickSheet'
 import { dishName, live, methodName } from './order'
 
-export const stateName: Record<TableState, Text> = { FREE: ['Free', 'فارغة'], ORDERING: ['Ordering', 'يطلبون'], WAITING: ['Waiting', 'ينتظرون'], EATING: ['Eating', 'يأكلون'], BILL: ['Bill', 'الحساب'], NEEDS_HELP: ['Needs help', 'تحتاج مساعدة'] }
-export const callName: Record<Call['kind'], Text> = { WAITER: ['wants a waiter', 'تطلب النادل'], WATER: ['wants water', 'تطلب الماء'], BILL: ['wants the bill', 'تطلب الحساب'], CASH: ['pays in cash', 'تدفع نقدًا'], CLEAN: ['wants the table cleaned', 'تطلب تنظيف الطاولة'], OTHER: ['asks for something', 'لديها طلب'] }
+export const stateName: Record<TableState, Text> = { FREE: ['Free', 'فارغة'], ORDERING: ['Ordering', 'يطلبون'], WAITING: ['Waiting', 'ينتظرون'], EATING: ['Eating', 'يأكلون'], BILL: ['Bill', 'الفاتورة'], NEEDS_HELP: ['Needs help', 'تحتاج مساعدة'] }
+export const callName: Record<Call['kind'], Text> = { WAITER: ['wants a waiter', 'تطلب النادل'], WATER: ['wants water', 'تطلب الماء'], BILL: ['wants the bill', 'تطلب الفاتورة'], CASH: ['pays in cash', 'تدفع نقدًا'], CLEAN: ['wants the table cleaned', 'تطلب تنظيف الطاولة'], OTHER: ['asks for something', 'لديها طلب'] }
 export const callIcon: Record<Call['kind'], IconName> = { WAITER: 'bell', WATER: 'drop', BILL: 'bill', CASH: 'money', CLEAN: 'table', OTHER: 'bell' }
 export const voidReasons: Text[] = [['Guest changed their mind', 'غيّر الضيف رأيه'], ['Wrong dish', 'طبق خاطئ'], ['Quality problem', 'مشكلة في الجودة']]
 const giftReasons: Text[] = [['They waited too long', 'انتظروا طويلًا'], ['Birthday', 'عيد ميلاد'], ['Something went wrong', 'حدث خطأ']]
@@ -53,7 +53,7 @@ export function TableSheet({ tableId: opened, onClose, start = 'dishes' }: { tab
       footer={tab === 'dishes' && can('orders.create') ? <Button tone="dark" icon="plus" onClick={() => setAdding(true)}>{t('Add dishes', 'أضف أطباقًا')}</Button> : undefined}>
       {isWaitingApproval(w.orders, s) && <div className="note note-warn approve"><div className="grow"><b>{t('First round waits for you', 'الجولة الأولى بانتظارك')}</b><p>{t('Is someone really sitting here? Then send it to the kitchen.', 'هل يجلس أحد هنا فعلًا؟ إذن أرسلها إلى المطبخ.')}</p></div><Button tone="primary" disabled={busy} onClick={() => run(() => send({ type: 'party.approve', sessionId: s.id }, ['Sent to the kitchen.', 'أُرسلت إلى المطبخ.']))}>{t('Yes, send', 'نعم، أرسل')}</Button></div>}
       {calls.map((c) => <CallRow key={c.id} call={c} onPay={() => setTab('pay')} />)}
-      <Segmented label={title} value={tab} onChange={setTab} options={[{ value: 'dishes', label: t('Dishes', 'الأطباق') }, { value: 'pay', label: t('Bill', 'الحساب') }, { value: 'table', label: t('Table', 'الطاولة') }]} />
+      <Segmented label={title} value={tab} onChange={setTab} options={[{ value: 'dishes', label: t('Dishes', 'الأطباق') }, { value: 'pay', label: t('Bill', 'الفاتورة') }, { value: 'table', label: t('Table', 'الطاولة') }]} />
       {tab === 'dishes' && (orders.length ? orders.map((o) => <Round key={o.id} o={o} s={s} />) : <Empty icon="slice" title={t('Nothing ordered yet.', 'لا طلبات بعد.')} />)}
       {tab === 'dishes' && s.basket.length > 0 && <p className="note">{t(`${s.basket.length} more in their basket, not sent yet.`, `${s.basket.length} في سلتهم ولم تُرسل بعد.`)}</p>}
       {tab === 'pay' && <TableBill s={s} title={title} onClosed={() => setClosed(s.id)} />}
@@ -66,7 +66,7 @@ export function CallRow({ call, onPay, withTable }: { call: Call; onPay?: () => 
   const t = useT(), say = usePick(), send = useSend(), now = useNow(), [busy, run] = useBusy()
   return (
     <div className="call"><Icon name={callIcon[call.kind]} size="lg" /><div className="grow"><p className="label">{withTable ? t(`Table ${call.tableNumber}`, `طاولة ${call.tableNumber}`) + ' · ' : ''}{call.guestName} {say(callName[call.kind])}</p>{call.note && <p><bdi>“{call.note}”</bdi></p>}<p className="small">{minutesSince(call.at, now) ? t(`${minutesSince(call.at, now)} min ago`, `منذ ${minutesSince(call.at, now)} د`) : t('just now', 'الآن')}</p></div>
-      {(call.kind === 'CASH' || call.kind === 'BILL') && onPay ? <Button tone="dark" onClick={onPay}>{t('Bill', 'الحساب')}</Button> : <Button tone="dark" icon="check" disabled={busy} onClick={() => run(() => send({ type: 'call.done', id: call.id }, ['Done.', 'تم.']))}>{t('Done', 'تم')}</Button>}</div>
+      {(call.kind === 'CASH' || call.kind === 'BILL') && onPay ? <Button tone="dark" onClick={onPay}>{t('Bill', 'الفاتورة')}</Button> : <Button tone="dark" icon="check" disabled={busy} onClick={() => run(() => send({ type: 'call.done', id: call.id }, ['Done.', 'تم.']))}>{t('Done', 'تم')}</Button>}</div>
   )
 }
 
@@ -80,7 +80,7 @@ function Round({ o, s }: { o: Order; s: Session }) {
         const serve = l.stage === 'READY' && nextStages(w, l).on === 'SERVED' && can('tables.serve', 'kitchen.progress'), c = color(l.guestId)
         return <DishRow key={l.id} l={l} stage {...(c !== undefined ? { guestColor: c } : {})} end={!l.voided && (serve ? <Button tone="primary" disabled={busy} onClick={() => run(() => send({ type: 'line.stage', orderId: o.id, lineId: l.id, stage: 'SERVED' }, [`${dishName(l)[0]} served.`, `قُدّم ${dishName(l)[1]}.`]))}>{t('Served', 'قُدّم')}</Button> : can('orders.adjust') && !l.gift && o.status !== 'PENDING' ? <Button small onClick={() => setDrop(l)}>{t('Correct', 'تصحيح')}</Button> : null)} />
       })}</ul>
-      {(o.adjustedMinor ?? 0) > 0 && <p className="small muted">{t('Taken off this round', 'حُسم من هذه الجولة')}: <Money minor={o.adjustedMinor ?? 0} /></p>}
+      {(o.adjustedMinor ?? 0) > 0 && <p className="small muted">{t('Taken off this round', 'خصم من هذه الجولة')}: <Money minor={o.adjustedMinor ?? 0} /></p>}
       {drop && <Correct o={o} l={drop} onClose={() => setDrop(null)} />}
       {less && <Discount o={o} onClose={() => setLess(false)} />}
     </section>
@@ -92,7 +92,7 @@ function Correct({ o, l, onClose }: { o: Order; l: OrderLine; onClose: () => voi
   const t = useT(), send = useSend(), money = useMoney(), [gift, setGift] = useState(false), [en, ar] = dishName(l), price = money(l.totalMinor), table = o.tableNumber ?? ''
   return (
     <ReasonDialog title={t(en, ar)} reasons={gift ? giftReasons : voidReasons} onClose={onClose} action={gift ? t('Give it to them', 'قدّمه ضيافة') : t(`Void ${en}`, `إلغاء ${ar}`)}
-      effect={gift ? t(`The kitchen still makes it. Table ${table} does not pay for it (${price}).`, `سيحضّره المطبخ كالمعتاد ولن تدفع الطاولة ${table} ثمنه (${price}).`) : t(`${en}, ${price}, table ${table} comes off the bill and off the kitchen screen.`, `سيُحذف ${ar} (${price}) من حساب الطاولة ${table} ومن شاشة المطبخ.`)}
+      effect={gift ? t(`The kitchen still makes it. Table ${table} does not pay for it (${price}).`, `سيحضّره المطبخ كالمعتاد ولن تدفع الطاولة ${table} ثمنه (${price}).`) : t(`${en}, ${price}, table ${table} comes off the bill and off the kitchen screen.`, `سيُحذف ${ar} (${price}) من فاتورة الطاولة ${table} ومن شاشة المطبخ.`)}
       onConfirm={(reason) => send({ type: 'line.void', orderId: o.id, lineId: l.id, reason, ...(gift ? { gift } : {}) }, gift ? [`${en} is on the house.`, `${ar} ضيافة من المطعم.`] : [`${en} voided.`, `أُلغي ${ar}.`])}>
       <Segmented label={t('What to do', 'الإجراء')} value={gift ? 'gift' : 'void'} onChange={(v) => setGift(v === 'gift')} options={[{ value: 'void', label: t('Take it off', 'احذفه') }, { value: 'gift', label: t('On the house', 'ضيافة') }]} />
     </ReasonDialog>
@@ -101,8 +101,8 @@ function Correct({ o, l, onClose }: { o: Order; l: OrderLine; onClose: () => voi
 function Discount({ o, onClose }: { o: Order; onClose: () => void }) {
   const t = useT(), send = useSend(), money = useMoney(), [amount, setAmount] = useState(''), minor = toMinor(amount) ?? 0, most = o.quote.totalMinor, off = o.adjustedMinor ?? 0
   return (
-    <ReasonDialog title={t(`Discount on round ${o.round ?? 1}`, `خصم على الجولة ${o.round ?? 1}`)} reasons={giftReasons} onClose={onClose} ready={minor > 0 && minor <= most} action={minor > 0 ? t(`Take off ${money(minor)}`, `احسم ${money(minor)}`) : t('Take it off', 'احسم')}
-      effect={off > 0 ? t(`${money(off)} was already taken off this round. It costs ${money(most)} now.`, `حُسم ${money(off)} من هذه الجولة من قبل. قيمتها الآن ${money(most)}.`) : t(`This round costs ${money(most)}. Nothing was taken off yet.`, `قيمة هذه الجولة ${money(most)}. لم يُحسم منها شيء بعد.`)}
+    <ReasonDialog title={t(`Discount on round ${o.round ?? 1}`, `خصم على الجولة ${o.round ?? 1}`)} reasons={giftReasons} onClose={onClose} ready={minor > 0 && minor <= most} action={minor > 0 ? t(`Take off ${money(minor)}`, `اخصم ${money(minor)}`) : t('Take it off', 'اخصم')}
+      effect={off > 0 ? t(`${money(off)} was already taken off this round. It costs ${money(most)} now.`, `خُصم ${money(off)} من هذه الجولة من قبل. قيمتها الآن ${money(most)}.`) : t(`This round costs ${money(most)}. Nothing was taken off yet.`, `قيمة هذه الجولة ${money(most)}. لم يُخصم منها شيء بعد.`)}
       onConfirm={(reason) => send({ type: 'order.discount', orderId: o.id, amountMinor: minor, reason }, ['Discount given.', 'تم الخصم.'])}>
       <Field label={t('How much', 'كم')} suffix="$" inputMode="decimal" dir="ltr" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} error={minor > most ? t(`At most ${money(most)}`, `الحد الأقصى ${money(most)}`) : null} />
     </ReasonDialog>

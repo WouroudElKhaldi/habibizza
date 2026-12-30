@@ -13,7 +13,7 @@ const staff: { href: string; icon: IconName; name: Text; who: Text; text: Text }
   { href: '/dashboard/kitchen?as=chef', icon: 'flame', name: ['Kitchen', 'المطبخ'], who: ['as the chef', 'بدور الشيف'], text: ['See every order and move it from oven to ready.', 'شاهد كل الطلبات وانقلها من الفرن حتى تجهز.'] },
   { href: '/dashboard/till?as=cashier', icon: 'till', name: ['Counter', 'الصندوق'], who: ['as the cashier', 'بدور أمين الصندوق'], text: ['Sell at the counter, take money, print the receipt.', 'بِع عند الصندوق واستلم المال واطبع الإيصال.'] },
   { href: '/dashboard/desk?as=order-desk', icon: 'bag', name: ['Online orders', 'طلبات الإنترنت'], who: ['at the order desk', 'في مكتب الطلبات'], text: ['Say yes or no to orders from the phone app.', 'اقبل طلبات تطبيق الهاتف أو ارفضها.'] },
-  { href: '/dashboard/waiter?as=waiter', icon: 'table', name: ['Waiter', 'النادل'], who: ['as the waiter', 'بدور النادل'], text: ['All tables, who calls, and the bill.', 'كل الطاولات ومن ينادي والحساب.'] },
+  { href: '/dashboard/waiter?as=waiter', icon: 'table', name: ['Waiter', 'النادل'], who: ['as the waiter', 'بدور النادل'], text: ['All tables, who calls, and the bill.', 'كل الطاولات ومن ينادي والفاتورة.'] },
   { href: '/dashboard/rider?as=rider', icon: 'scooter', name: ['Rider', 'السائق'], who: ['as a rider', 'بدور السائق'], text: ['Pick up an order and bring it to the door.', 'استلم الطلب وأوصله إلى الباب.'] },
   { href: '/dashboard/overview?as=owner', icon: 'chart', name: ['Office', 'الإدارة'], who: ['as the owner', 'بدور المالك'], text: ['Sales, menu, looks, offers, staff and settings.', 'المبيعات والقائمة والمظهر والعروض والموظفون والإعدادات.'] },
 ]

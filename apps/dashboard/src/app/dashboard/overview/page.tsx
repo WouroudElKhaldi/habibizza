@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import { orderTitle } from '@/lib/api'
+import { counted, orderTitle } from '@/lib/api'
 import { minutesSince } from '@/lib/format'
 import { setBranch, useCan, useNow, usePick, useT, useWorld } from '@/lib/store'
 import { DayBars, Page, Ranked, Stat } from '@/office/parts'
@@ -27,7 +27,7 @@ function Overview() {
       </div>
       {day.failed && <p className="note note-warn"><Icon name="alert" /><span className="grow">{t('The figures did not arrive.', 'لم تصل الأرقام.')}</span><Button small onClick={day.again}>{t('Try again', 'حاول مجددًا')}</Button></p>}
       {branches.length > 1 && <Card title={t('Every branch today', 'كل الفروع اليوم')} end={<Money minor={branches.reduce((a, x) => a + x.sales, 0)} className="price" />}><div className="table-wrap"><table><thead><tr><th>{t('Branch', 'الفرع')}</th><th className="end">{t('Sales', 'المبيعات')}</th><th className="end">{t('Orders', 'الطلبات')}</th>{branches.some((b) => b.late !== undefined) && <th className="end">{t('Late now', 'متأخرة الآن')}</th>}<th /></tr></thead><tbody>{branches.map((b) => <tr key={b.id}><td className="label">{say(b.name)}</td><td className="end"><Money minor={b.sales} /></td><td className="end num">{b.orders}</td>{b.late !== undefined && <td className={b.late ? 'end num danger' : 'end num'}>{b.late}</td>}<td className="end">{b.id === w.branch ? <Chip tone="brand">{t('Shown here', 'المعروض هنا')}</Chip> : <Button small onClick={() => setBranch(b.id)}>{t('Open', 'افتح')}</Button>}</td></tr>)}</tbody></table></div></Card>}
-      {refunds > 0 && can('refunds.approve') && <Link href="/dashboard/money?tab=refunds" className="note note-warn go"><Icon name="money" /><span className="grow label">{refunds === 1 ? t('One refund waits for a second person.', 'استرداد واحد بانتظار شخص ثانٍ.') : t(`${refunds} refunds wait for a second person.`, `${refunds} استردادات بانتظار شخص ثانٍ.`)}</span><Icon name="next" /></Link>}
+      {refunds > 0 && can('refunds.approve') && <Link href="/dashboard/money?tab=refunds" className="note note-warn go"><Icon name="money" /><span className="grow label">{t(refunds === 1 ? 'One refund waits for a second person.' : `${refunds} refunds wait for a second person.`, `${counted(refunds, ['استرداد واحد', 'استردادان', 'استردادات', 'استردادًا'])} بانتظار شخص ثانٍ.`)}</span><Icon name="next" /></Link>}
       <div className="split">
         <Card title={t('Sales, last 7 days', 'المبيعات، آخر 7 أيام')} end={week && <Money minor={week.sales} className="price" />}>{!week ? <Skeleton rows={4} /> : week.sales ? <DayBars days={week.byDay} label={t('Sales per day', 'المبيعات اليومية')} /> : <Empty icon="chart" title={t('No sales yet. They show up here with the first payment.', 'لا مبيعات بعد. ستظهر هنا مع أول دفعة.')} />}</Card>
         <Card title={t('Best sellers this week', 'الأكثر مبيعًا هذا الأسبوع')}>{!week ? <Skeleton rows={4} /> : best.length ? <Ranked rows={best.map((d) => ({ key: d.name[0], name: say(d.name), size: d.n, value: d.n }))} /> : <Empty icon="slice" title={t('Nothing sold yet.', 'لم يُبع شيء بعد.')} />}</Card>

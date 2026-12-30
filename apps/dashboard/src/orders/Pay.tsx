@@ -92,7 +92,7 @@ export function Receipt({ order, session }: { order?: Order; session?: Session }
   const bill = session && billOf(w, session.id), q = bill?.totals ?? order?.quote
   if (!q) return null
   const pays: Payment[] = w.payments.filter((p) => (session ? p.sessionId === session.id : p.orderId === order?.id) && p.status === 'CAPTURED')
-  const rows: [string, number][] = [[t('Subtotal', 'المجموع الفرعي'), q.subtotalMinor], [t('Discount', 'الخصم'), -q.discountMinor], [t('Delivery', 'التوصيل'), q.deliveryFeeMinor], [t('Service', 'الخدمة'), q.serviceChargeMinor], [t('Tax', 'الضريبة'), q.taxMinor], [t('Taken off', 'حُسم'), -(bill ? bill.adjustedMinor ?? 0 : order?.adjustedMinor ?? 0)], [t('Tip', 'إكرامية'), q.tipMinor]]
+  const rows: [string, number][] = [[t('Subtotal', 'المجموع الفرعي'), q.subtotalMinor], [t('Discount', 'الخصم'), -q.discountMinor], [t('Delivery', 'التوصيل'), q.deliveryFeeMinor], [t('Service', 'الخدمة'), q.serviceChargeMinor], [t('Tax', 'الضريبة'), q.taxMinor], [t('Taken off', 'خصم من المطعم'), -(bill ? bill.adjustedMinor ?? 0 : order?.adjustedMinor ?? 0)], [t('Tip', 'إكرامية'), q.tipMinor]]
   const f = (m: number, c = q.currency) => formatMoney(m, c, lang)
   // The number it had that evening: the table may have moved or gone since.
   const number = session && (orders[0]?.tableNumber ?? w.tables.find((x) => x.id === session.tableId)?.number ?? ''), open = !!bill && bill.remainingMinor > 0

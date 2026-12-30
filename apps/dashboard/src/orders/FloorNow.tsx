@@ -1,7 +1,6 @@
 'use client'
 import { PlanMap } from '@hbz/ui'
-import { tableState, type Table, type TableState, type World } from '@/lib/api'
-import { counted, guests, seats } from '@/lib/format'
+import { counted, guests, seats, tableState, type Table, type TableState, type World } from '@/lib/api'
 import { useLang, usePick, useT, useWorld } from '@/lib/store'
 import { cx } from '@/ui'
 import { isWaitingApproval, stateName } from './TableSheet'

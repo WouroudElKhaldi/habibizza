@@ -14,7 +14,7 @@ export function DemoPanel({ onClose }: { onClose: () => void }) {
   const t = useT(), say = usePick(), { demo, tables } = useWorld()
   const set = (patch: Partial<Demo>) => { getStore().dispatch({ type: 'demo.set', patch }) }
   return (
-    <Dialog side title={t('Demo controls', 'أدوات العرض')} sub={t('Nothing here is real. Changes reach every open window.', 'لا شيء هنا حقيقي. التغييرات تصل إلى كل النوافذ.')} onClose={onClose}>
+    <Dialog side title={t('Demo controls', 'أدوات العرض التجريبي')} sub={t('Nothing here is real. Changes reach every open window.', 'لا شيء هنا حقيقي. التغييرات تصل إلى كل النوافذ.')} onClose={onClose}>
       <div className="stack">
         {hasServer && <Button tone="primary" icon="undo" onClick={leaveExample}>{t('Back to the real restaurant', 'العودة إلى المطعم الحقيقي')}</Button>}
         <fieldset><legend>{t('Screens show', 'حالة الشاشات')}</legend><Segmented label={t('Screens show', 'حالة الشاشات')} value={demo.screen} onChange={(screen) => set({ screen })} options={screens.map(([value, l]) => ({ value, label: say(l) }))} /></fieldset>

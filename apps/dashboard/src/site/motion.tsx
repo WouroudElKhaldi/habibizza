@@ -108,7 +108,7 @@ export function Digits({ text }: { text: string }) {
   return <bdi dir="ltr" className="num"><span className="only-read">{text}</span><span className="digits" aria-hidden="true">{[...text].map((c, i) => <span key={i} className="word"><span style={vars({ '--n': i })}>{c === ' ' ? '\u00a0' : c}</span></span>)}</span></bdi>
 }
 
-const tastes: Text[] = [['Zaatar', 'زعتر'], ['Basil', 'حبق'], ['Sujuk', 'سجق'], ['Mozzarella', 'موزاريلا'], ['Toum', 'توم'], ['Olives', 'زيتون'], ['Sumac', 'سماق'], ['Tomato', 'بندورة'], ['Halloumi', 'حلوم'], ['Parmesan', 'بارميزان']]
+const tastes: Text[] = [['Zaatar', 'زعتر'], ['Basil', 'ريحان'], ['Sujuk', 'سجق'], ['Mozzarella', 'موزاريلا'], ['Toum', 'توم'], ['Olives', 'زيتون'], ['Sumac', 'سماق'], ['Tomato', 'طماطم'], ['Halloumi', 'حلوم'], ['Parmesan', 'بارميزان']]
 /** Two bands of flavours that slide against each other while you scroll past. */
 export function Ribbon() {
   const say = usePick(), row = (list: Text[]) => [...list, ...list].map((x, i) => <span key={i}>{say(x)}</span>)

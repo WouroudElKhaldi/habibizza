@@ -33,7 +33,7 @@ export function Contact() {
         </section>
         <section className="home-in help">
           <div><h2>{t('Something wrong with an order?', 'مشكلة في طلب؟')}</h2><p>{t('Help in the app is the fastest way: it already knows which order you mean.', 'المساعدة في التطبيق هي الأسرع: فهو يعرف أي طلب تقصد.')}</p><a className="home-more" href="/app/help">{t('Open Help in the app', 'افتح المساعدة في التطبيق')}<Icon name="next" size="sm" /></a></div>
-          <div className="chat" aria-hidden="true">{[t('The toum is missing!', 'نسيتم الثوم!'), t('Habibi, no. We fix that.', 'لا يا حبيبي، نصلحها فورًا.')].map((x, i) => <span key={i} style={vars({ '--n': i })}>{x}</span>)}</div>
+          <div className="chat" aria-hidden="true">{[t('The toum is missing!', 'نسيتم التوم!'), t('Habibi, no. We fix that.', 'لا يا حبيبي، نصلحها فورًا.')].map((x, i) => <span key={i} style={vars({ '--n': i })}>{x}</span>)}</div>
         </section>
         <Road key={w.branch} />
       </div>

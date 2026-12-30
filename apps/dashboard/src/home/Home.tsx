@@ -1,7 +1,7 @@
 'use client'
 import { useState, type ReactNode } from 'react'
 import { IngredientArt } from '@hbz/ui'
-import { branchName, halalFor, lineAvailable, openBranches, priceOf, sceneOf, visibleProducts, type Product, type World } from '@/lib/api'
+import { counted, branchName, halalFor, lineAvailable, openBranches, priceOf, sceneOf, visibleProducts, type Product, type World } from '@/lib/api'
 import { plainPick } from '@/orders/PickSheet'
 import { useLang, usePick, useT, useWorld } from '@/lib/store'
 import { Empty, HalalMark, Icon, Money, Pizza, cx } from '@/ui'
@@ -41,7 +41,7 @@ export function Home() {
   const steps = [
     [t('Scan the code on your table', 'امسح الرمز على طاولتك'), t('Your phone camera is enough. No app, no account.', 'كاميرا هاتفك تكفي. بلا تطبيق وبلا حساب.')],
     [t('Order together', 'اطلبوا معًا'), t('Everyone chooses on their own phone and it all lands in one order.', 'كل واحد يختار من هاتفه، ويصل كل شيء في طلب واحد.')],
-    s.payTable === 'END' ? [t('Pay when you are finished', 'ادفعوا عند الانتهاء'), t('One bill for the table, or everyone pays their own part.', 'حساب واحد للطاولة، أو يدفع كل واحد حصته.')] : [t('Pay when you order', 'ادفعوا عند الطلب'), t('Together, or everyone pays their own part.', 'معًا، أو يدفع كل واحد حصته.')],
+    s.payTable === 'END' ? [t('Pay when you are finished', 'ادفعوا عند الانتهاء'), t('One bill for the table, or everyone pays their own part.', 'فاتورة واحدة للطاولة، أو يدفع كل واحد حصته.')] : [t('Pay when you order', 'ادفعوا عند الطلب'), t('Together, or everyone pays their own part.', 'معًا، أو يدفع كل واحد حصته.')],
   ]
   return (
     <Site rise=".home section h2, .home section li, .home-head p, .home-trio > a, .home-halal > div > p, .home-visit > *" hero={
@@ -49,8 +49,8 @@ export function Home() {
           <div className="home-say">
             <h1><span><Words text={t('Half Naples,', 'نصف نابولي،')} /></span> <span><Words text={t('half Beirut.', 'نصف بيروت.')} from={2} /></span></h1>
             <p>{t('Italian classics and Lebanese favourites, even on the same pizza. For everyone who can never choose.', 'كلاسيكيات إيطالية ونكهات لبنانية، حتى على البيتزا نفسها. لكل من يحتار في الاختيار.')}</p>
-            <div className="home-go"><a className="btn btn-primary" href="/app">{t('Order now', 'اطلب الآن')}</a><a className="btn home-ghost" href="/app/restaurant">{t('I am at a table', 'أنا على طاولة')}</a></div>
-            <p className="home-open"><i className={cx(open && 'is-open')} />{openNow}<span>{open ? t(`Ready in about ${s.prepMin} minutes`, `يجهز خلال ${s.prepMin} دقيقة تقريبًا`) : hours}</span></p>
+            <div className="home-go"><a className="btn btn-primary" href="/app">{t('Order now', 'اطلب الآن')}</a><a className="btn home-ghost" href="/app/restaurant">{t('I am at a table', 'أنا في المطعم')}</a></div>
+            <p className="home-open"><i className={cx(open && 'is-open')} />{openNow}<span>{open ? t(`Ready in about ${s.prepMin} minutes`, `يجهز خلال ${counted(s.prepMin, ['دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة'])} تقريبًا`) : hours}</span></p>
           </div>
           {round.length >= 4 ? (
             <div className="home-pair">

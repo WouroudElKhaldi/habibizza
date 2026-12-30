@@ -23,7 +23,7 @@ export function journeyOf(w: World, o: Order): Journey {
     if (o.status === 'PENDING') return { steps, at: 0, on: 'waiter', now: ['The waiter must say yes first. Tap “Yes, send”.', 'يجب أن يوافق النادل أولًا. اضغط «نعم، أرسل».'] }
     if (o.status === 'READY') return { steps, at: 3, on: 'waiter', now: ['Ready to carry. The waiter taps “Served”.', 'جاهز للتقديم. يضغط النادل «قُدّم».'] }
     const s = o.sessionId ? w.sessions[o.sessionId] : undefined, bill = s && billOf(w, s.id)
-    if (!s || !bill || s.status === 'CLOSED') return { steps, at: 5, done: true, now: ['Paid, and the table is free again. Done!', 'دُفع الحساب والطاولة فارغة من جديد. انتهى!'] }
+    if (!s || !bill || s.status === 'CLOSED') return { steps, at: 5, done: true, now: ['Paid, and the table is free again. Done!', 'دُفعت الفاتورة والطاولة فارغة من جديد. انتهى!'] }
     if (bill.remainingMinor === 0) return { steps, at: 5, on: 'waiter', pay: true, now: ['All paid. The waiter closes the table.', 'دُفع الكل. يغلق النادل الطاولة.'] }
     if (s.shares.some((x) => x.status === 'LOCKED' && x.method !== 'WHISH')) return { steps, at: 4, on: 'waiter', pay: true, now: ['The guest wants to pay. The waiter takes the money.', 'يريد الضيف الدفع. يستلم النادل المال.'] }
     return { steps, at: 4, now: ['Enjoy! When you are finished, tap “Bill” on the table page.', 'صحتين! عند الانتهاء اضغط «الفاتورة» في صفحة الطاولة.'] }

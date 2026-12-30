@@ -28,7 +28,7 @@ function One({ p, again }: { p: Payment; again: () => Promise<void> }) {
   const sum = money(came.amountMinor, came.currency), sent = async (reason: string) => {
     const wish = { type: 'payment.sent-back', id: p.id, ...came, reason }
     try { await onceKey(wish, (key) => api.post('/staff/payments/{id}/sent-back', { path: { id: p.id }, body: { ...came, reason }, key })) } catch (e) { toast({ text: refusal(e), tone: 'bad' }); return false }
-    toast({ text: ['Saved as sent back.', 'سُجّل المبلغ كمُعاد.'], tone: 'good' })
+    toast({ text: ['Saved as sent back.', 'سُجّل أن المبلغ أُعيد.'], tone: 'good' })
     await again()
     return true
   }
@@ -37,7 +37,7 @@ function One({ p, again }: { p: Payment; again: () => Promise<void> }) {
       <div><p className="label">{about}</p><p>{t(`We asked for ${money(p.amountMinor, p.currency)}, and ${sum} arrived.`, `طلبنا ${money(p.amountMinor, p.currency)} ووصل ${sum}.`)}</p><p className="small muted">{dayClock(Date.parse(p.createdAt), lang)}</p></div>
       <p className="note note-warn"><Icon name="alert" />{t('Nobody can pay for this until the money is sent back. It does not go back by itself.', 'لا يمكن الدفع لهذا قبل إعادة المبلغ. المبلغ لا يعود تلقائيًا.')}</p>
       {can('refunds.approve') ? <Button tone="dark" onClick={() => setSure(true)}>{t('I sent it back', 'أعدتُ المبلغ')}</Button> : <p className="muted">{t('A manager sends it back.', 'المدير يعيد المبلغ.')}</p>}
-      {sure && <ReasonDialog title={t(`${sum} sent back?`, `هل أُعيد ${sum}؟`)} effect={t(`${about}. Only when ${sum} has really left. This cannot be undone.`, `${about}. فقط إذا أُرسل ${sum} فعلًا. لا يمكن التراجع عن ذلك.`)} action={t('It was sent back', 'أُعيد المبلغ')} reasons={[['Sent back in Whish', 'أُعيد عبر Whish'], ['Given back in cash', 'أُعيد نقدًا']]} onClose={() => setSure(false)} onConfirm={sent} />}
+      {sure && <ReasonDialog title={t(`${sum} sent back?`, `هل أُعيد ${sum}؟`)} effect={t(`${about}. Only when ${sum} has really left. This cannot be undone.`, `${about}. فقط إذا أُرسل ${sum} فعلًا. لا يمكن التراجع عن ذلك.`)} action={t('It was sent back', 'أُعيد المبلغ')} reasons={[['Sent back in Whish', 'أُعيد عبر ويش'], ['Given back in cash', 'أُعيد نقدًا']]} onClose={() => setSure(false)} onConfirm={sent} />}
     </Card>
   )
 }

@@ -3,14 +3,13 @@ import Link from 'next/link'
 import QRCode from 'qrcode'
 import { paper } from '@/lib/theme-page'
 import { useEffect, useState } from 'react'
-import { branchName, newId, tableState, whereIs, type Table, type Text } from '@/lib/api'
+import { counted, seats, branchName, newId, tableState, whereIs, type Table, type Text } from '@/lib/api'
 import { Connected } from '@/lib/connect'
 import { planSource } from '@/office/plan-source'
 import { useSend, usePick, useT, useWorld } from '@/lib/store'
 import { stateName } from '@/orders/TableSheet'
 import { Page } from '@/office/parts'
 import { Button, Card, Chip, Dialog, Empty, Field, Stepper } from '@/ui'
-import { counted, seats } from '@/lib/format'
 
 function useQr({ url, token }: Table) {
   const text = url ?? `${location.origin}/t/${token}`
@@ -27,7 +26,7 @@ function Tables() {
     <Page intro={t('Each code opens the table page in the phone browser. Guests need no app.', 'كل رمز يفتح صفحة الطاولة في متصفح الهاتف. لا يحتاج الضيوف إلى تطبيق.')} end={<><Button icon="print" disabled={!w.tables.length} onClick={() => setSheet(w.tables)}>{t('Print all codes', 'اطبع كل الرموز')}</Button><Button tone="primary" icon="plus" onClick={() => setEdit({ id: newId(), number: next, seats: 4, token: `habibi-${next}-${newId().slice(0, 4)}` })}>{t('Add a table', 'أضف طاولة')}</Button></>}>
       {w.tables.length ? <div className="qr-grid">{w.tables.map((x) => <QrCard key={x.id} table={x} onEdit={() => setEdit(x)} onPrint={() => setSheet([x])} />)}</div> : <Empty icon="qr" title={t('No tables yet.', 'لا طاولات بعد.')} />}
       {edit && <Editor start={edit} onClose={() => setEdit(null)} />}
-      {sheet && <Dialog wide title={sheet.length === 1 ? t(`Code for table ${sheet[0]?.number}`, `رمز الطاولة ${sheet[0]?.number}`) : t(`${sheet.length} codes`, `${sheet.length} رمزًا`)} onClose={() => setSheet(null)} footer={<Button tone="primary" icon="print" onClick={() => print()}>{t('Print', 'اطبع')}</Button>}><div className="print qr-sheet">{sheet.map((x) => <Sign key={x.id} table={x} />)}</div></Dialog>}
+      {sheet && <Dialog wide title={sheet.length === 1 ? t(`Code for table ${sheet[0]?.number}`, `رمز الطاولة ${sheet[0]?.number}`) : t(`${sheet.length} codes`, counted(sheet.length, ['رمز واحد', 'رمزان', 'رموز', 'رمزًا']))} onClose={() => setSheet(null)} footer={<Button tone="primary" icon="print" onClick={() => print()}>{t('Print', 'اطبع')}</Button>}><div className="print qr-sheet">{sheet.map((x) => <Sign key={x.id} table={x} />)}</div></Dialog>}
     </Page>
   )
 }

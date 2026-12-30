@@ -16,7 +16,7 @@ export function ProductGrid({ onAdd }: { onAdd: (l: Line) => void }) {
   return (
     <div className="stack-s">
       <Search value={q} onChange={setQ} label={t('Find a dish', 'ابحث عن طبق')} />
-      <div className="scroll-row"><Segmented label={t('Category', 'الفئة')} value={cat} onChange={setCat} options={[{ value: 'all', label: t('All', 'الكل') }, ...categories.map((c) => ({ value: c.slug, label: c.slug === 'sides' ? t('Sides', 'مقبلات') : say(c.name) })), { value: 'drinks', label: t('Drinks', 'مشروبات') }]} /></div>
+      <div className="scroll-row"><Segmented label={t('Category', 'القسم')} value={cat} onChange={setCat} options={[{ value: 'all', label: t('All', 'الكل') }, ...categories.map((c) => ({ value: c.slug, label: c.slug === 'sides' ? t('Sides', 'مقبلات') : say(c.name) })), { value: 'drinks', label: t('Drinks', 'مشروبات') }]} /></div>
       {list.length ? <div className="products">
         {list.map((p) => {
           const missing = lineAvailable(w, plainPick(p)), halal = halalFor(p)

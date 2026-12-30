@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
-import { billOf, tablesByPlace, tableState, type Session, type Table, type World } from '@/lib/api'
-import { clock, counted, guests, isToday, minutesSince } from '@/lib/format'
+import { counted, guests, billOf, tablesByPlace, tableState, type Session, type Table, type World } from '@/lib/api'
+import { clock, isToday, minutesSince } from '@/lib/format'
 import { useCan, useLang, useNow, usePick, useT, useWorld } from '@/lib/store'
 import { Button, Card, Chip, cx, Dialog, Empty, Money, Search, Segmented } from '@/ui'
 import { FloorNow } from './FloorNow'
@@ -30,9 +30,9 @@ function TableCard({ table: x, onOpen, till }: { table: Table; onOpen: (tableId:
       {s.basket.length > 0 && <p className="note">{t(`${s.basket.length} more in their basket, not sent yet.`, `${s.basket.length} في سلتهم ولم تُرسل بعد.`)}</p>}
       <div className="stack-s"><div className="row between total"><span>{t('Total', 'المجموع')}</span><Money minor={bill.dueMinor} /></div>{bill.paidMinor > 0 && <><div className="row between muted"><span>{t('Paid', 'المدفوع')}</span><Money minor={bill.paidMinor} /></div><div className="row between label"><span>{t('Left', 'المتبقي')}</span><Money minor={bill.remainingMinor} /></div></>}</div>
       <div className="wrap">
-        {till ? <><Button tone="primary" icon="till" onClick={() => onOpen(x.id, true)}>{bill.remainingMinor > 0 ? t('Check out', 'الحساب والدفع') : t('Close the table', 'أغلق الطاولة')}</Button>{orders.length > 0 && <Button icon="print" onClick={() => setPaper(true)}>{t('Print the bill', 'اطبع الفاتورة')}</Button>}</> : <Button tone={approve ? 'primary' : 'dark'} onClick={() => onOpen(x.id, false)}>{approve ? t('Approve', 'وافق') : t('Open', 'افتح')}</Button>}
+        {till ? <><Button tone="primary" icon="till" onClick={() => onOpen(x.id, true)}>{bill.remainingMinor > 0 ? t('Check out', 'الفاتورة والدفع') : t('Close the table', 'أغلق الطاولة')}</Button>{orders.length > 0 && <Button icon="print" onClick={() => setPaper(true)}>{t('Print the bill', 'اطبع الفاتورة')}</Button>}</> : <Button tone={approve ? 'primary' : 'dark'} onClick={() => onOpen(x.id, false)}>{approve ? t('Approve', 'وافق') : t('Open', 'افتح')}</Button>}
         {can('orders.create') && <Button icon="plus" onClick={() => setAdding(true)}>{t('Add', 'أضف')}</Button>}
-        {!till && orders.length > 0 && <Button icon="bill" onClick={() => onOpen(x.id, true)}>{t('Bill', 'الحساب')}</Button>}
+        {!till && orders.length > 0 && <Button icon="bill" onClick={() => onOpen(x.id, true)}>{t('Bill', 'الفاتورة')}</Button>}
       </div>
       {adding && <AddDishes table={x} onClose={() => setAdding(false)} />}
       {paper && <Paper s={s} onClose={() => setPaper(false)} />}

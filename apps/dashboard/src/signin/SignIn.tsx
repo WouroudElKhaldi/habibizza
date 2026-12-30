@@ -56,14 +56,14 @@ function EmailSignIn({ onPin }: { onPin?: () => void }) {
       <ul className="door-codes" dir="ltr">{recovery.map((c) => <li key={c}>{c}</li>)}</ul>
       <label className="door-check"><input type="checkbox" checked={kept} onChange={(e) => setKept(e.target.checked)} /><span>{t('I wrote them down or printed them', 'كتبتها أو طبعتها')}</span></label>
       <Button onClick={() => print()} icon="print" wide>{t('Print', 'طباعة')}</Button>
-      <Button tone="primary" wide disabled={!kept} onClick={() => void enter()}>{t('Go to the dashboard', 'إلى لوحة التحكم')}</Button>
+      <Button tone="primary" wide disabled={!kept} onClick={() => void enter()}>{t('Go to the dashboard', 'إلى لوحة الموظفين')}</Button>
     </Door>
   )
   if (challenge) return (
     <Door title={challenge.enrolmentRequired ? t('Protect your account', 'احمِ حسابك') : t('Your code', 'رمزك')} text={challenge.enrolmentRequired ? t('Scan this with an authenticator app on your phone, then type the six digits it shows.', 'امسح هذا بتطبيق مصادقة على هاتفك، ثم اكتب الأرقام الستة التي يعرضها.') : t('Open the authenticator app on your phone and type the six digits.', 'افتح تطبيق المصادقة على هاتفك واكتب الأرقام الستة.')}>
       {challenge.otpauthUrl && <Secret url={challenge.otpauthUrl} />}
       <form onSubmit={second} className="stack">
-        <Field label={t('Code', 'الرمز')} value={code} onChange={(e) => setCode(e.target.value)} autoFocus autoComplete="one-time-code" inputMode={challenge.enrolmentRequired ? 'numeric' : 'text'} dir="ltr" maxLength={11} required error={error && say(error)} {...(challenge.enrolmentRequired ? {} : { hint: t('No phone? A recovery code works too.', 'لا هاتف معك؟ رمز الاسترداد ينفع أيضًا.') })} />
+        <Field label={t('Code', 'الرمز')} value={code} onChange={(e) => setCode(e.target.value)} autoFocus autoComplete="one-time-code" inputMode={challenge.enrolmentRequired ? 'numeric' : 'text'} dir="ltr" maxLength={11} required error={error && say(error)} {...(challenge.enrolmentRequired ? {} : { hint: t('No phone? A recovery code works too.', 'لا هاتف معك؟ الرمز الاحتياطي ينفع أيضًا.') })} />
         <Button type="submit" tone="primary" wide disabled={busy}>{busy ? t('One moment', 'لحظة') : t('Continue', 'متابعة')}</Button>
       </form>
       <Button wide onClick={() => setChallenge(undefined)}>{t('Back', 'رجوع')}</Button>
