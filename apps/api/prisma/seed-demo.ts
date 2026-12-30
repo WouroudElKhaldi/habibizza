@@ -133,7 +133,8 @@ export async function seedDemo(db: Db, now = new Date()) {
         items: { create: items.map((x) => ({ ...x, kitchenStage: nowAt ?? 'QUEUED' })) }, history: { create: history(key, status, start) },
         payments: { create: { id: id(`payment:${key}`), method, status: paid, provider: how === 'WHISH' ? 'whish-simulation' : 'cash', providerReference: how === 'WHISH' ? `demo-${key}` : null, amountMinor: total, refundedMinor: paid === 'REFUNDED' ? total : 0, currency: 'USD', createdAt: start, capturedAt: paid === 'CAPTURED' || paid === 'REFUNDED' ? start : null,
           ...(paid === 'REFUNDED' ? { refunds: { create: { id: id('refund'), amountMinor: total, status: 'SUCCEEDED' as const, reason: 'Arrived cold', requestedByUserId: staff.cashier, approvedByUserId: staff.manager, completedAt: last } } } : {}) } },
-        ...(fulfilment === 'DELIVERY' && (status === 'OUT_FOR_DELIVERY' || status === 'DELIVERED') ? { delivery: { create: { id: id(`delivery:${key}`), riderUserId: staff.rider, status: status === 'DELIVERED' ? 'DELIVERED' as const : 'PICKED_UP' as const, assignedAt: last, pickedUpAt: last, deliveredAt: status === 'DELIVERED' ? last : null } } } : {}),
+        // Also before somebody takes it, like every order that is really placed: without it nobody can choose a rider.
+        ...(fulfilment === 'DELIVERY' ? { delivery: { create: { id: id(`delivery:${key}`), ...(status === 'OUT_FOR_DELIVERY' || status === 'DELIVERED' ? { riderUserId: staff.rider, status: status === 'DELIVERED' ? 'DELIVERED' as const : 'PICKED_UP' as const, assignedAt: last, pickedUpAt: last, deliveredAt: status === 'DELIVERED' ? last : null } : {}) } } } : {}),
       } })
     }
 
