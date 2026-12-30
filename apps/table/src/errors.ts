@@ -15,6 +15,7 @@ const texts: Partial<Record<ErrorCode, Text>> = {
   NOTHING_LEFT_TO_PAY: ['There is nothing left to pay.', 'لم يبقَ شيء للدفع.'],
   SHARE_LOCKED: ['This payment has already started. Finish or cancel it first.', 'بدأت عملية الدفع هذه. أكملها أو ألغها أولًا.'],
   AMOUNT_TOO_LOW: ['This amount is too low.', 'هذا المبلغ قليل جدًا.'],
+  WRONG_AMOUNT: ['A wrong amount came in for this. Please call the staff.', 'وصل مبلغ غير صحيح لهذه الدفعة. يرجى مناداة الموظفين.'],
   ALREADY_PAID: ['This is already paid.', 'تم الدفع مسبقًا.'],
 }
 export const errorText = (code: ErrorCode): Text => texts[code] ?? ['Something went wrong on our side. Please try again.', 'حدث خطأ من جهتنا. حاول مرة أخرى.']
