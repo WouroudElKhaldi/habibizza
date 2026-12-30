@@ -7,6 +7,7 @@ import { permissions } from '../../prisma/seed-base.ts'
 import { operation, operations } from '../../src/contract.ts'
 import { route } from '../../src/http.ts'
 import { strictOf } from '../../src/limits.ts'
+import { alsoWith } from '../../src/modules/access/access.rules.ts'
 import { People } from '../../src/modules/access/people.ts'
 import { Auth } from '../../src/modules/auth/auth.ts'
 import { makeAccess } from '../../src/modules/auth/secrets.ts'
@@ -36,11 +37,21 @@ afterAll(() => r.app.close())
 const knock = async (name: string, headers: Record<string, string>) => {
   const [method = '', address = ''] = name.split(' ')
   const res = await fetch(r.base + address.replace(/\{\w+\}/g, '00000000-0000-7000-8000-000000000000'), { method, headers: { ...headers, ...(method === 'GET' ? {} : { 'content-type': 'application/json' }) }, ...(method === 'GET' ? {} : { body: '{"unknown":1}' }) }).catch((e: Error) => { throw new Error(`${name} got no answer: ${String(e.cause)}`) })
-  return res.status === 401 || res.status === 403 ? res.status : 'in'
+  return res.status
 }
 const all = async (names: string[], headers: Record<string, string>) => Object.fromEntries(await Promise.all(names.map(async (n) => [n, await knock(n, headers)] as const)))
+/** An empty route gives no proper answer, so whatever else comes back was behind the door. */
+const doors = async (names: string[], headers: Record<string, string>) => Object.fromEntries(Object.entries(await all(names, headers)).map(([n, status]) => [n, [401, 403, 429].includes(status) ? status : 'in']))
+
+const matrix = readFileSync(path.resolve(import.meta.dirname, '../../../../docs/04-architecture/authorization-matrix.md'), 'utf8')
+/** Routes that a second permission opens too, as the matrix says. */
+const also = new Map([...matrix.matchAll(/`([A-Z]+ [^`]+)` \(also with `([\w.]+)`\)/g)].map(([, name = '', permission = '']) => [name, permission]))
 
 describe('who may open which door', () => {
+  it('the matrix names routes that exist, and the server knows the same second permissions', () => {
+    expect([...also.keys()].filter((n) => !staffRoutes.includes(n))).toEqual([])
+    expect(Object.fromEntries(also)).toEqual(alsoWith)
+  })
   it('knows every permission of the contract, and nothing else is in the database', () => {
     const inContract = new Set(staffRoutes.flatMap((n) => operation(n).permission ?? []))
     expect([...inContract].sort()).toEqual(permissions.map(([k]) => k).sort())
@@ -55,12 +66,12 @@ describe('who may open which door', () => {
   it.each(seedRoles.roles.map((x) => [x.key, x] as const))('%s: exactly the matrix', async (key, x) => {
     const headers = await r.cookie((await r.staff(key)).id), keys: readonly string[] = key === 'owner' ? permissions.map(([k]) => k) : x.permissions
     // Signing out comes last, or the others would be signed out too.
-    const names = staffRoutes.filter((n) => n !== 'POST /staff/auth/logout'), expected = Object.fromEntries(names.map((n) => { const p = operation(n).permission; return [n, !p || keys.includes(p) ? 'in' : 403] }))
-    expect(await all(names, headers)).toEqual(expected)
+    const names = staffRoutes.filter((n) => n !== 'POST /staff/auth/logout'), expected = Object.fromEntries(names.map((n) => { const p = operation(n).permission; return [n, !p || keys.includes(p) || keys.includes(also.get(n) ?? '') ? 'in' : 403] }))
+    expect(await doors(names, headers)).toEqual(expected)
     await r.calm()
   }, 30_000)
   it('the printed matrix says the same as the roles that are installed', () => {
-    const text = readFileSync(path.resolve(import.meta.dirname, '../../../../docs/04-architecture/authorization-matrix.md'), 'utf8'), rows = [...text.matchAll(/^\| `([\w.]+)` \|(.*)\|$/gm)]
+    const text = matrix, rows = [...text.matchAll(/^\| `([\w.]+)` \|(.*)\|$/gm)]
     const names = [...(/^\| Permission \|(.*)\|$/m.exec(text)?.[1] ?? '').split('|')].map((n) => n.trim())
     expect(rows.length).toBe(permissions.length)
     for (const [, permission = '', cells = ''] of rows) for (const [i, cell] of cells.split('|').entries()) {
