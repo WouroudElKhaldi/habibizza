@@ -290,7 +290,23 @@ describe('a share holds what a dish costs on the bill', () => {
   it('allowed: with its tax', async () => { const t = await taxed(); await cover(t.share, t.a, 1110); await cover(t.share, t.b, 1110) })
   it('refused: one cent more', async () => { const t = await taxed(); await expect(cover(t.share, t.a, 1111)).rejects.toThrow('already covered') })
   it('refused: a dish that was taken off', async () => { const t = await taxed(); await takeOff(t, t.b, 1110); await expect(cover(t.share, t.b, 1)).rejects.toThrow('taken off the bill') })
-  it('refused: the old price after a gift', async () => { const t = await taxed(); await takeOff(t, t.a, 1000, 'COMP'); await expect(cover(t.share, t.a, 1110)).rejects.toThrow('already covered') })
+  it('a gift costs nobody anything, and the other dish its full price', async () => {
+    const t = await taxed()
+    await takeOff(t, t.a, 1110, 'COMP')
+    await cover(t.share, t.b, 1110)
+    await expect(cover(t.share, t.a, 1)).rejects.toThrow('taken off the bill')
+  })
+})
+
+describe('corrections of an order', () => {
+  const paper = async () => { const w = await world(); return { ...w, order: await insert('orders', { branch_id: w.branch, fulfilment: 'PICKUP', payment_method: 'CASH_ON_PICKUP', currency: 'USD', currency_exponent: 2, subtotal_minor: 1000, total_minor: 1000, price_terms: '{"taxBps":1100}', updated_at: now }) } }
+  const adjust = (w: Awaited<ReturnType<typeof paper>>, type: string, amount_minor: number) => insert('order_adjustments', { order_id: w.order, type, amount_minor, reason: 'x', created_by_user_id: w.manager })
+
+  it('refused: other terms than those it was calculated with', async () => { const w = await paper(); await expect(db.query("UPDATE orders SET price_terms = '{}' WHERE id = $1", [w.order])).rejects.toThrow('immutable') })
+  it('refused: no terms any more', async () => { const w = await paper(); await expect(db.query('UPDATE orders SET price_terms = NULL WHERE id = $1', [w.order])).rejects.toThrow('immutable') })
+  it('allowed: taking off a free dish', async () => { await adjust(await paper(), 'VOID', 0) })
+  it('refused: a gift worth nothing', async () => { const w = await paper(); await expect(adjust(w, 'COMP', 0)).rejects.toThrow('ck_adjustment') })
+  it('refused: taking off less than nothing', async () => { const w = await paper(); await expect(adjust(w, 'VOID', -1)).rejects.toThrow('ck_adjustment') })
 })
 
 it('a tablet that is removed takes only its own sign-ins with it', async () => {

@@ -686,6 +686,7 @@ The financial record. Never deleted; totals never change after creation.
 | `tip_minor` | bigint | no | `0` |  |  |
 | `service_charge_minor` | bigint | no | `0` |  |  |
 | `total_minor` | bigint | no |  |  |  |
+| `price_terms` | jsonb | yes |  |  | Tax, service, delivery fee and offers as they were at order time, to calculate again when a dish is taken off. Never changes. |
 | `promotion_id` | uuid | yes |  | FK → promotions (on delete restrict) |  |
 | `coupon_code` | varchar(30) | yes |  |  |  |
 | `payment_method` | PaymentMethod | yes |  |  | Null for dine-in, where the table bill is paid instead. |
@@ -936,6 +937,8 @@ Complaint or question.
 | `status` | TicketStatus | no | `'OPEN'` |  |  |
 | `created_at` | timestamptz(3) | no | `CURRENT_TIMESTAMP` |  |  |
 | `resolved_at` | timestamptz(3) | yes |  |  |  |
+| `reply` | varchar(2000) | yes |  |  | The last answer that was sent by email. |
+| `replied_at` | timestamptz(3) | yes |  |  |  |
 
 Indexes: (status, created_at); (user_id); (order_id).  
 
@@ -1196,7 +1199,7 @@ Correction to an order. Orders themselves never change.
 | `order_id` | uuid | no |  | FK → orders (on delete restrict) |  |
 | `order_item_id` | uuid | yes |  | FK → order_items (on delete restrict) |  |
 | `type` | AdjustmentType | no |  |  |  |
-| `amount_minor` | bigint | no |  |  | Amount taken off the bill. Positive. |
+| `amount_minor` | bigint | no |  |  | Amount taken off the bill. Positive, or 0 for a free dish that is taken off. |
 | `reason` | varchar(200) | no |  |  |  |
 | `created_by_user_id` | uuid | no |  |  |  |
 | `created_at` | timestamptz(3) | no | `CURRENT_TIMESTAMP` |  |  |

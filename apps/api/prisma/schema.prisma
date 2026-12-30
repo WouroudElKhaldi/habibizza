@@ -975,6 +975,8 @@ model Order {
   tipMinor            BigInt               @default(0) @map("tip_minor")
   serviceChargeMinor  BigInt               @default(0) @map("service_charge_minor")
   totalMinor          BigInt               @map("total_minor")
+  /// Tax, service, delivery fee and offers as they were at order time, to calculate again when a dish is taken off. Never changes.
+  priceTerms          Json?                @map("price_terms") @db.JsonB
   promotionId         String?              @map("promotion_id") @db.Uuid
   couponCode          String?              @map("coupon_code") @db.VarChar(30)
   /// Null for dine-in, where the table bill is paid instead.
@@ -1295,6 +1297,9 @@ model SupportTicket {
   status     TicketStatus @default(OPEN)
   createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   resolvedAt DateTime?    @map("resolved_at") @db.Timestamptz(3)
+  /// The last answer that was sent by email.
+  reply      String?      @db.VarChar(2000)
+  repliedAt  DateTime?    @map("replied_at") @db.Timestamptz(3)
   user       User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
   order      Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
 
@@ -1626,7 +1631,7 @@ model OrderAdjustment {
   orderId         String         @map("order_id") @db.Uuid
   orderItemId     String?        @map("order_item_id") @db.Uuid
   type            AdjustmentType
-  /// Amount taken off the bill. Positive.
+  /// Amount taken off the bill. Positive, or 0 for a free dish that is taken off.
   amountMinor     BigInt         @map("amount_minor")
   reason          String         @db.VarChar(200)
   createdByUserId String         @map("created_by_user_id") @db.Uuid
