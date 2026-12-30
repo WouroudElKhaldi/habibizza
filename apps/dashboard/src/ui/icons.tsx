@@ -30,7 +30,7 @@ const paths = {
   back: 'M9 5h11v14H9l-6-7 6-7ZM12.5 9.500l4 5M16.5 9.500l-4 5',
   lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', menu: 'M4 7h16M4 12h16M4 17h16', drop: 'M12 3.500c3 4 6 7 6 10.500a6 6 0 0 1-12 0c0-3.5 3-6.5 6-10.500Z',
   alert: 'M12 4 2.5 20h19L12 4ZM12 10v4.500M12 17.300h.01', print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z', edit: 'M4 20l1-4L16 5l3 3L8 19l-4 1Z',
-  move: 'M4 12h15M14 7l5 5-5 5', bill: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6', leaf: 'M5 19C4 10 10 4 20 4c0 10-6 16-15 15ZM5 19l8-8', wifi: 'M12 19h.01M8.5 15.500a5 5 0 0 1 7 0M5 12a10 10 0 0 1 14 0',
+  chat: 'M4 5h16v11H11l-5 4v-4H4V5ZM8 9h8M8 12h5', move: 'M4 12h15M14 7l5 5-5 5', bill: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6', leaf: 'M5 19C4 10 10 4 20 4c0 10-6 16-15 15ZM5 19l8-8', wifi: 'M12 19h.01M8.5 15.500a5 5 0 0 1 7 0M5 12a10 10 0 0 1 14 0',
   offline: 'M12 19h.01M8.5 15.500a5 5 0 0 1 7 0M4 4l16 16', off: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM5.8 5.800l12.4 12.4', demo: 'M8 4h8M10 4v5l-5 9c-.6 1.2.2 2 1.5 2h11c1.3 0 2.1-.8 1.5-2l-5-9V4M8 14h8',
 } as const
 export type IconName = keyof typeof paths
