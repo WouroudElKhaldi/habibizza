@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMemo, useRef, useState } from 'react'
-import { ScrollView, useWindowDimensions, View, type HostInstance } from 'react-native'
+import { ScrollView, View, type HostInstance } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { allergensFor, halalFor, lineAvailable, priceOf, removable, visibleProducts, type Choice, type GroupKey, type Pick } from '@hbz/fixtures'
@@ -16,6 +16,7 @@ import { useApp } from '../../src/state/app'
 import { useUi } from '../../src/state/ui'
 import { Button, HalalMark, IconButton, Pill, Press, Stepper } from '../../src/ui/controls'
 import { Icon } from '../../src/ui/Icon'
+import { useFrame } from '../../src/ui/frame'
 import { Card, Empty, Page } from '../../src/ui/layout'
 import { rad, s, sp, sz, Txt, useColors, useScale } from '../../src/ui/theme'
 
@@ -25,11 +26,14 @@ const safeParse = (v?: string): Pick | undefined => { try { return v ? (JSON.par
 
 export default function Builder() {
   const params = useLocalSearchParams<{ id: string; line?: string; pick?: string }>()
-  const { t, lang, world, me, setMe, say } = useApp(), { add, openOrder } = useUi(), c = useColors(), k = useScale(), router = useRouter(), inset = useSafeAreaInsets(), win = useWindowDimensions(), i = lang === 'ar' ? 1 : 0
+  const { t, lang, world, me, setMe, say } = useApp(), { add, openOrder } = useUi(), c = useColors(), k = useScale(), router = useRouter(), inset = useSafeAreaInsets(), { width, height, wide, side } = useFrame(), i = lang === 'ar' ? 1 : 0
   const product = findProduct(world, params.id), line = me.basket.find((l) => l.id === params.line)
   const [pick, setPick] = useState<Pick>(() => { const given = safeParse(params.pick); return line?.pick ?? (given && given.productId === params.id ? given : product ? defaultPick(product) : { productId: '', size: 'M', choices: [], removed: [] }) })
   const [qty, setQty] = useState(line?.qty ?? 1), [step, setStep] = useState<Step>('size'), [details, setDetails] = useState(false), pizzaRef = useRef<HostInstance | null>(null)
-  const col = Math.min(win.width, 480), low = win.height < 500, size = low ? 72 : Math.max(150, Math.min(220, win.height * 0.27))
+  // A wide screen: the pizza stays on one side and the choices scroll on the other, or it is simply bigger above them.
+  const low = height < 500, plate = side ? Math.round(width * 0.42) : width, pane = side ? width - plate : width
+  const size = low ? 72 : side ? Math.min(480, plate - sp.x12, height * 0.6) : wide ? Math.min(420, height * 0.32) : Math.max(150, Math.min(220, height * 0.27))
+  const cell = pane >= 640 * k ? (pane - sp.x4 * 2 - sp.x2) / 2 : '100%'
   const scale = useSpringValue(product?.variants.find((v) => v.code === pick.size)?.visualScale ?? 1, 'box'), grow = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
   const halvesFor = useMemo(() => visibleProducts(world).filter((p) => isPizza(p) && p.kind === 'PIZZA' && !p.base.split && p.id !== product?.id && (!me.halalOnly || halalFor(p).status === 'HALAL')), [world, product?.id, me.halalOnly])
   const back = () => (router.canGoBack() ? router.back() : router.replace('/menu'))
@@ -74,7 +78,9 @@ export default function Builder() {
         <IconButton name="info" label={t('Details and allergens', 'التفاصيل ومسببات الحساسية')} onPress={() => setDetails(true)} />
         {pizza && <IconButton name="swap" tone="filled" label={t('Surprise me', 'فاجئني')} onPress={surprise} />}
       </View>
-      {!low && hero}
+      <View style={[s.fill, side && s.row, side && { alignItems: 'stretch' }]}>
+      {!low && <View style={side && { width: plate, justifyContent: 'center', gap: sp.x4 }}>{hero}</View>}
+      <View style={s.fill}>
       {pizza && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: sp.x1 }} contentContainerStyle={{ paddingHorizontal: sp.x4, paddingVertical: sp.x1, gap: sp.x2 }}>
         {steps.map(([k, label]) => <Pill key={k} title={label[i] + (count(k) ? ` · ${count(k)}` : '')} on={step === k} onPress={() => setStep(k)} />)}
       </ScrollView>}
@@ -82,7 +88,7 @@ export default function Builder() {
         {low && hero}
         {!pizza && <Txt v="bodyLg">{product.description[i]}</Txt>}
         {pizza && step === 'size' && <View style={{ gap: sp.x4 }}>
-          <View style={{ alignItems: 'center' }}><SizeSwitch product={product} pick={pick} setPick={setPick} light width={Math.min(col - sp.x4 * 2, 96 * 3 * k + 8)} /></View>
+          <View style={{ alignItems: 'center' }}><SizeSwitch product={product} pick={pick} setPick={setPick} light width={Math.min(pane - sp.x4 * 2, 96 * 3 * k + 8)} /></View>
           {!product.base.split && <View style={{ gap: sp.x2 }}>
             <Txt v="label">{t('Half and half', 'نصف ونصف')}</Txt><Txt v="caption" c="textMuted">{t('Pick a second pizza for the right side. You pay for the dearer half.', 'اختر بيتزا ثانية للنصف الأيمن. تدفع سعر النصف الأعلى.')}</Txt>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -sp.x4 }} contentContainerStyle={{ gap: sp.x2, paddingHorizontal: sp.x4, paddingVertical: sp.x1 }}>
@@ -90,13 +96,13 @@ export default function Builder() {
             </ScrollView>
           </View>}
         </View>}
-        {group && step === 'sauce' && (other || product.base.split) ? <Card tone="peach"><Txt>{t('Each half keeps its own sauce. That is the point of two halves.', 'كل نصف يحتفظ بصلصته. هذه فكرة النصفين.')}</Txt></Card> : group && options.map((o) => {
+        {group && step === 'sauce' && (other || product.base.split) ? <Card tone="peach"><Txt>{t('Each half keeps its own sauce. That is the point of two halves.', 'كل نصف يحتفظ بصلصته. هذه فكرة النصفين.')}</Txt></Card> : group && <View style={[s.wrap, { gap: sp.x2, alignItems: 'flex-start' }]}>{options.map((o) => {
           const single = group.display === 'single', chosen = pick.choices.find((x) => x.key === o.key), on = single ? (step === 'crust' ? pick.crust : pick.sauce) === o.key : !!chosen, off = world.soldOut.includes(o.key), h = halalIn(o.key), no = h.status === 'NOT_HALAL'
           const mine = single && (step === 'crust' ? product.base.crust : product.base.sauce) === o.key, name = step === 'crust' ? crustName(product, { ...pick, crust: o.key })[i] : o.name[i]
           // Large words on a small phone: the price goes under the name, so the name keeps its room.
-          const tight = k > 1 && win.width < 400, cost = mine ? null : <Txt c="textMuted">{o.priceMinor ? `+${money(o.priceMinor)}` : t('Free', 'مجانًا')}</Txt>
+          const tight = k > 1 && width < 400, cost = mine ? null : <Txt c="textMuted">{o.priceMinor ? `+${money(o.priceMinor)}` : t('Free', 'مجانًا')}</Txt>
           return (
-            <View key={o.key} style={{ borderRadius: rad.lg, borderWidth: 2, borderColor: on ? c.brandInk : c.border, backgroundColor: c.surfaceRaised }}>
+            <View key={o.key} style={{ width: cell, borderRadius: rad.lg, borderWidth: 2, borderColor: on ? c.brandInk : c.border, backgroundColor: c.surfaceRaised }}>
               <Press role={single ? 'radio' : 'checkbox'} checked={on} disabled={off} label={`${name}${no ? t(`, ${halalLabel(h)[0]}`, `، ${halalLabel(h)[1]}`) : ''}`} onPress={() => (single ? setPick((p) => ({ ...p, [step]: o.key })) : toggle(group.key, o.key, group.max, keys))} style={[s.row, { gap: sp.x3, padding: sp.x2, paddingEnd: sp.x4, minHeight: sz.button }]}>
                 <IngredientPicture id={o.key} size={44} />
                 <View style={s.fill}><Txt v="label">{name}</Txt>{tight && cost}{off ? <Txt v="caption" c="danger">{t('Sold out today', 'نفد اليوم')}</Txt> : no ? <Txt v="caption" c="nonHalal" w={700} words={halalShort(h)} /> : mine ? <Txt v="caption" c="textMuted">{t('Our recipe', 'وصفتنا')}</Txt> : null}</View>
@@ -108,13 +114,15 @@ export default function Builder() {
                 <Mini label={t('How much', 'الكمية')} value={chosen.intensity} options={[['LIGHT', t('Light', 'خفيف')], ['NORMAL', t('Normal', 'عادي')], ['EXTRA', t('Double', 'مضاعف')]]} onChange={(intensity) => change(o.key, { intensity })} />
               </View>}
             </View>)
-        })}
+        })}</View>}
         {hidden > 0 && <Txt v="caption" c="textMuted">{t(`"Halal only" is on. Hidden choices, not halal or not confirmed: ${hidden}.`, `"حلال فقط" مفعّل. الخيارات المخفية، غير الحلال أو غير المؤكدة: ${hidden}.`)}</Txt>}
-        {step === 'off' && [...new Set([...removable(product), ...(other ? removable(other) : [])])].map((k) => { const gone = pick.removed.includes(k); return <Press key={k} role="checkbox" checked={gone} label={t(`No ${nameOf(k)[0]}`, `بدون ${nameOf(k)[1]}`)} onPress={() => setPick((p) => ({ ...p, removed: gone ? p.removed.filter((x) => x !== k) : [...p.removed, k] }))} style={[s.row, { gap: sp.x3, padding: sp.x2, paddingEnd: sp.x4, minHeight: sz.button, borderRadius: rad.lg, borderWidth: 2, borderColor: gone ? c.danger : c.border, backgroundColor: c.surfaceRaised }]}><IngredientPicture id={k} size={44} /><Txt v="label" style={[s.fill, gone && { textDecorationLine: 'line-through' }]}>{nameOf(k)[i]}</Txt><Txt v="label" c={gone ? 'danger' : 'brandInk'}>{gone ? t('Left out', 'بدون') : t('Take off', 'أزل')}</Txt></Press> })}
+        {step === 'off' && <View style={[s.wrap, { gap: sp.x2 }]}>{[...new Set([...removable(product), ...(other ? removable(other) : [])])].map((k) => { const gone = pick.removed.includes(k); return <Press key={k} role="checkbox" checked={gone} label={t(`No ${nameOf(k)[0]}`, `بدون ${nameOf(k)[1]}`)} onPress={() => setPick((p) => ({ ...p, removed: gone ? p.removed.filter((x) => x !== k) : [...p.removed, k] }))} style={[s.row, { width: cell, gap: sp.x3, padding: sp.x2, paddingEnd: sp.x4, minHeight: sz.button, borderRadius: rad.lg, borderWidth: 2, borderColor: gone ? c.danger : c.border, backgroundColor: c.surfaceRaised }]}><IngredientPicture id={k} size={44} /><Txt v="label" style={[s.fill, gone && { textDecorationLine: 'line-through' }]}>{nameOf(k)[i]}</Txt><Txt v="label" c={gone ? 'danger' : 'brandInk'}>{gone ? t('Left out', 'بدون') : t('Take off', 'أزل')}</Txt></Press> })}</View>}
       </ScrollView>
-      <View style={[s.wrap, { alignItems: 'center', gap: sp.x3, padding: sp.x4, paddingBottom: Math.max(inset.bottom, sp.x4), borderTopWidth: 1, borderColor: c.border, width: col }]}>
+      <View style={[s.wrap, { alignItems: 'center', gap: sp.x3, padding: sp.x4, paddingBottom: Math.max(inset.bottom, sp.x4), borderTopWidth: 1, borderColor: c.border, width: pane }]}>
         <Stepper keep qty={qty} name={product.name[i]} onChange={(n) => setQty(Math.max(1, Math.min(20, n)))} />
         <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150 * k }}><Button disabled={out || !!missing} title={out ? t('Sold out today', 'نفد اليوم') : missing ? t(`Out of ${missing[0]}`, `نفد ${missing[1]}`) : line ? t('Save', 'حفظ') : t('Add', 'أضف')} price={out || missing ? undefined : priceOf(world, pick) * qty} onPress={save} style={{ minHeight: sz.button }} /></View>
+      </View>
+      </View>
       </View>
       <DetailsSheet open={details} onClose={() => setDetails(false)} product={product} pick={pick} />
     </View>
