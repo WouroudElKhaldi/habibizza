@@ -21,6 +21,11 @@ Permissions are read with every request, so a change works at once. There is no 
 - After a reload the dashboard gets its `csrfToken` from `GET /staff/me`.
 - The link in the letter to new staff opens `/welcome#<ticket>` on the dashboard. It takes the ticket out of the address bar at once and sends it to `POST /auth/password-reset`.
 
+## On the dashboard
+- `src/signin`: email and code, forgotten password, PIN. `src/lib/tablet.ts` keeps the token of a paired tablet in this browser; only `tabletApi` sends it.
+- `src/lib/example.ts` decides once per page load whether a window plays the example. `fromServer` is the answer, `hasServer` says whether there is a server at all.
+- How to start and get in: [start](start.md).
+
 ## The first owner
 `pnpm --filter @hbz/api owner:create owner@example.com "Full Name"` prints a link that works once, for a day. It works once; there is exactly one owner.
 
