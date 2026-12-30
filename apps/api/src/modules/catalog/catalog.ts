@@ -3,10 +3,9 @@ import { matches } from '../../../../../packages/shared/src/lang.ts'
 import { Database } from '../../database.ts'
 import { DomainError } from '../../errors.ts'
 import { route, type Input } from '../../http.ts'
-import { make, type Choice } from '../customization/customization.rules.ts'
-import { unitPrice } from '../pricing/pricing.rules.ts'
 import { PublicUrl } from '../users/users.ts'
 import { homeOf } from './home.ts'
+import { cost, type Asked } from './made.ts'
 import { answersOf, readMenu, withGroups, type Dish, type Menu } from './menu.ts'
 import { after, fromCursor, toCursor, type Place } from './pages.ts'
 
@@ -77,19 +76,9 @@ export class Catalog {
   }
 
   /** What one dish costs as chosen, before it is in the basket. The basket and the order work it out again. */
-  async price({ body }: Input<{ branchId: string; variantId: string; choices: (Pick<Choice, 'optionId'> & Partial<Choice>)[]; otherHalfProductId?: string; removedIngredientIds?: string[] }>) {
-    const { dishes, gone } = (await this.fresh(body.branchId)).menu
-    const dish = dishes.find((d) => d.row.variants.some((v) => v.id === body.variantId)), size = dish?.row.variants.find((v) => v.id === body.variantId), other = body.otherHalfProductId === undefined ? undefined : dishes.find((d) => d.row.id === body.otherHalfProductId)
-    if (!dish || !size || (body.otherHalfProductId !== undefined && !other)) throw new DomainError('NOT_FOUND')
-    const otherSize = other?.row.variants.find((v) => v.code === size.code)
-    if (other && !otherSize) throw new DomainError('OPTION_RULE_VIOLATED', { otherHalfProductId: other.row.id, size: size.code })
-    const choices = body.choices.map((c): Choice => ({ quantity: 1, portion: 'WHOLE', intensity: 'NORMAL', ...c })), off = new Set(dish.rule.groups.flatMap((g) => g.options.filter((o) => !o.isAvailable).map((o) => o.id)))
-    // What ran out is an answer here, not an error: the guest sees the price and that it cannot be had now.
-    const { extras, ingredientIds, isHalal, containsHaram, allergens } = make({ ...dish.rule, groups: dish.rule.groups.map((g) => ({ ...g, options: g.options.map((o) => ({ ...o, isAvailable: true })) })) }, { choices, removedIngredientIds: body.removedIngredientIds ?? [] }, other?.rule)
-    return {
-      unitPriceMinor: Number(unitPrice([size.priceMinor, otherSize?.priceMinor], extras)), isHalal, containsHaram, allergens,
-      isAvailable: ![dish, other].some((d) => d?.isOff) && !choices.some((c) => off.has(c.optionId)) && !ingredientIds.some((i) => gone.has(i)),
-    }
+  async price({ body }: Input<Asked & { branchId: string }>) {
+    const { unitPriceMinor, isHalal, containsHaram, allergens, isAvailable } = cost((await this.fresh(body.branchId)).menu, body)
+    return { unitPriceMinor: Number(unitPriceMinor), isHalal, containsHaram, allergens, isAvailable }
   }
 }
 Inject(Database)(Catalog, undefined, 0)
