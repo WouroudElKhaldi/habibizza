@@ -19,6 +19,13 @@ export async function signOut() {
   await staffApi.post('/staff/auth/logout')
   set({ me: null, asking: false, failed: false })
 }
+const waiting = new Map<string, string>()
+/** One key for one wish: when no answer came, the next try with the same wish can not do it twice. */
+export async function onceKey<T>(wish: object, send: (key: string) => Promise<T>): Promise<T> {
+  const name = JSON.stringify(wish), key = waiting.get(name) ?? crypto.randomUUID()
+  waiting.set(name, key)
+  try { const done = await send(key); waiting.delete(name); return done } catch (e) { if (!(e instanceof ApiError && e.code === 'OFFLINE')) waiting.delete(name); throw e }
+}
 let asked = false
 export const useStaff = () => useSyncExternalStore((cb) => { listeners.add(cb); if (fromServer && !asked) { asked = true; void askWho() } return () => { listeners.delete(cb) } }, () => state, () => before)
 

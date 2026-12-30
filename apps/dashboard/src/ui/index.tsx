@@ -91,11 +91,11 @@ export function Dialog({ title, sub, onClose, side, wide, footer, children }: { 
   )
 }
 /** For everything that cannot be undone: says exactly what will happen, and asks why. */
-export function ReasonDialog({ title, effect, action, reasons, onConfirm, onClose }: { title: string; effect: string; action: string; reasons: Text[]; onConfirm: (reason: string) => boolean; onClose: () => void }) {
+export function ReasonDialog({ title, effect, action, reasons, onConfirm, onClose }: { title: string; effect: string; action: string; reasons: Text[]; onConfirm: (reason: string) => boolean | Promise<boolean>; onClose: () => void }) {
   const t = useT(), say = usePick()
-  const [reason, setReason] = useState('')
+  const [reason, setReason] = useState(''), [busy, setBusy] = useState(false)
   return (
-    <Dialog title={title} onClose={onClose} footer={<><Button onClick={onClose}>{t('Keep it', 'إبقاء')}</Button><Button tone="danger" disabled={reason.trim().length < 3} onClick={() => { if (onConfirm(reason.trim())) onClose() }}>{action}</Button></>}>
+    <Dialog title={title} onClose={onClose} footer={<><Button onClick={onClose}>{t('Keep it', 'إبقاء')}</Button><Button tone="danger" disabled={busy || reason.trim().length < 3} onClick={async () => { setBusy(true); const ok = await onConfirm(reason.trim()); setBusy(false); if (ok) onClose() }}>{action}</Button></>}>
       <p className="effect"><Icon name="alert" />{effect}</p>
       <div className="wrap">{reasons.map((r) => <button key={r[0]} type="button" className={cx('pill', reason === say(r) && 'is-on')} onClick={() => setReason(say(r))}>{say(r)}</button>)}</div>
       <Field label={t('Reason', 'السبب')} value={reason} onChange={(e) => setReason(e.target.value)} hint={t('Saved in the history with your name.', 'يُحفظ في السجل مع اسمك.')} />

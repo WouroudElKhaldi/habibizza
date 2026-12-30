@@ -13,7 +13,7 @@ import { toast } from '@/ui/toast'
  * A staff page that reads from the server. `load` gives the part of the World this page shows, `change` carries out its actions.
  * The page itself stays as it is: it asks `useWorld()` and `useSend()`. Without the server it shows the pretend restaurant.
  */
-export type Source = { load: (w: World, signal: AbortSignal) => Promise<Partial<World>>; change: (...a: Parameters<Send>) => Promise<void>; /** A long list: takes one more part with the next load. Nothing when all of it is here. */ more?: () => (() => void) | undefined }
+export type Source = { load: (w: World, signal: AbortSignal) => Promise<Partial<World>>; change: (...a: Parameters<Send>) => Promise<void>; /** A long list: takes one more part with the next load. Nothing when all of it is here. */ more?: () => (() => void) | undefined; /** Live updates, after the first load. Gives back how to stop. */ listen?: (again: () => void) => () => void }
 
 export function refusal(e: unknown): Text {
   if (e instanceof ApiError && e.details?.['reason'] === 'SIGN_IN_AGAIN') return ['For this you must sign in again with your password.', 'لهذا عليك تسجيل الدخول مجددًا بكلمة المرور.']
@@ -39,9 +39,12 @@ function Live({ make, children }: { make: () => Source; children: ReactNode }) {
   // The person or the branch changed: another answer. And once a minute, for what others changed.
   useEffect(() => {
     const off = new AbortController(), timer = setInterval(() => { if (document.visibilityState === 'visible') void read(off.signal) }, 60_000)
-    void read(off.signal)
-    return () => { off.abort(); clearInterval(timer) }
-  }, [read, me?.id, base.branch])
+    let stop: (() => void) | undefined, soon: ReturnType<typeof setTimeout> | undefined
+    // Several events at once are one question.
+    const again = () => { clearTimeout(soon); soon = setTimeout(() => void read(off.signal), 120) }
+    void read(off.signal).then(() => { if (!off.signal.aborted) stop = source.listen?.(again) })
+    return () => { off.abort(); clearInterval(timer); clearTimeout(soon); stop?.() }
+  }, [read, source, me?.id, base.branch])
   const send = useCallback<Send>(async (a, done, undo) => {
     try { await source.change(a) } catch (e) {
       if (e instanceof ApiError && e.status === 401) void askWho()

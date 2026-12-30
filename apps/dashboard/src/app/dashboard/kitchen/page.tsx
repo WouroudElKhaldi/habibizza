@@ -1,7 +1,9 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { baseKeys, ingredient, ingredients, matches, nextStages, optionCatalog, product, type Order, type OrderLine, type Text } from '@/lib/api'
-import { useAct, useCan, useLang, useNow, usePick, useSound, useT, useWorld } from '@/lib/store'
+import { useCan, useLang, useNow, usePick, useSend, useSound, useT, useWorld } from '@/lib/store'
+import { Connected } from '@/lib/connect'
+import { kitchenSource } from '@/office/work-source'
 import { clock, counted } from '@/lib/format'
 import { followedOrder, useFollowed } from '@/lib/follow'
 import { dishName, enteredStage, fulfilmentIcon, inKitchen, live, sides, slowest, stageName, whereTo } from '@/orders/order'
@@ -27,7 +29,8 @@ function ring() {
   }
 }
 
-export default function Kitchen() {
+export default function KitchenPage() { return <Connected make={kitchenSource}><Kitchen /></Connected> }
+function Kitchen() {
   const t = useT(), say = usePick(), w = useWorld(), now = useNow()
   const [stock, setStock] = useState(false), [col, setCol] = useState<string>('new'), [sound, setSound] = useSound(), [armed, setArmed] = useState(false)
   const orders = inKitchen(w, now).sort((a, b) => enteredStage(a) - enteredStage(b))
@@ -82,21 +85,26 @@ function useFresh(ids: string[], onNew: () => void) {
 }
 
 function Ticket({ o, now, fresh }: { o: Order; now: number; fresh: boolean }) {
-  const t = useT(), say = usePick(), [lang] = useLang(), w = useWorld(), act = useAct(), can = useCan()
+  const t = useT(), say = usePick(), [lang] = useLang(), w = useWorld(), act = useSend(), can = useCan(), [busy, setBusy] = useState(false)
   const left = Math.ceil((o.dueAt - now) / 60_000), follow = useFollowed<HTMLElement>(o.id, slowest(o))
   const age = slowest(o) === 'READY' ? 'ok' : left < 0 ? 'late' : left <= 5 ? 'soon' : 'ok'
   const movable = live(o).filter((l) => l.stage !== 'READY' && l.stage !== 'SERVED')
-  const step = (l: OrderLine) => {
+  const step = async (l: OrderLine) => {
     const on = nextStages(w, l).on, from = l.stage
-    if (!on) return
-    act({ type: 'line.stage', orderId: o.id, lineId: l.id, stage: on }, [`${dishName(l)[0]}: ${stageName[on][0]}`, `${dishName(l)[1]}: ${stageName[on][1]}`], () => act({ type: 'line.stage', orderId: o.id, lineId: l.id, stage: from }))
+    if (!on || busy) return
+    setBusy(true)
+    await act({ type: 'line.stage', orderId: o.id, lineId: l.id, stage: on }, [`${dishName(l)[0]}: ${stageName[on][0]}`, `${dishName(l)[1]}: ${stageName[on][1]}`], () => void act({ type: 'line.stage', orderId: o.id, lineId: l.id, stage: from }))
+    setBusy(false)
   }
   const first = movable[0]
   const together = movable.length > 1 && first && movable.every((l) => l.stage === first.stage)
-  const all = () => {
+  const all = async () => {
     const moved = movable.map((l) => ({ l, from: l.stage, on: nextStages(w, l).on }))
-    const undo = () => { moved.forEach((m) => act({ type: 'line.stage', orderId: o.id, lineId: m.l.id, stage: m.from })) }
-    moved.forEach((m, i) => { if (m.on) act({ type: 'line.stage', orderId: o.id, lineId: m.l.id, stage: m.on }, i === moved.length - 1 ? [`Order ${o.number}: ${moved.length === 1 ? '1 dish' : `${moved.length} dishes`} moved on`, `الطلب ${o.number}: انتقل ${counted(moved.length, ['طبق واحد', 'طبقان', 'أطباق', 'طبقًا'])}`] : undefined, undo) })
+    const undo = async () => { for (const m of moved) if (!(await act({ type: 'line.stage', orderId: o.id, lineId: m.l.id, stage: m.from }))) return }
+    setBusy(true)
+    // One after the other: when one is refused, the rest stays where it is.
+    for (const [i, m] of moved.entries()) if (m.on && !(await act({ type: 'line.stage', orderId: o.id, lineId: m.l.id, stage: m.on }, i === moved.length - 1 ? [`Order ${o.number}: ${moved.length === 1 ? '1 dish' : `${moved.length} dishes`} moved on`, `الطلب ${o.number}: انتقل ${counted(moved.length, ['طبق واحد', 'طبقان', 'أطباق', 'طبقًا'])}`] : undefined, () => void undo()))) break
+    setBusy(false)
   }
   return (
     <article ref={follow.ref} className={cx('ticket', `ticket-${age}`, fresh && 'ticket-new', follow.on && 'is-followed')}>
@@ -106,8 +114,8 @@ function Ticket({ o, now, fresh }: { o: Order; now: number; fresh: boolean }) {
         <p className="age">{slowest(o) === 'READY' ? <><Icon name="check" />{t('Ready', 'جاهز')}</> : left < 0 ? <><b className="num">{-left}</b>{t('min late', 'د تأخير')}</> : <><b className="num">{left}</b>{t('min left', 'د متبقية')}</>}</p>
       </header>
       {o.note && <p className="t-note"><bdi>“{o.note}”</bdi></p>}
-      <ul>{live(o).map((l) => <Dish key={l.id} l={l} onStep={() => step(l)} locked={!can('kitchen.progress')} />)}</ul>
-      {together && can('kitchen.progress') && <Button wide tone="ember" onClick={all} icon="move">{t(`Move all ${movable.length} on`, `نقل الكل (${movable.length})`)}</Button>}
+      <ul>{live(o).map((l) => <Dish key={l.id} l={l} onStep={() => void step(l)} locked={busy || !can('kitchen.progress')} />)}</ul>
+      {together && can('kitchen.progress') && <Button wide tone="ember" disabled={busy} onClick={() => void all()} icon="move">{t(`Move all ${movable.length} on`, `نقل الكل (${movable.length})`)}</Button>}
     </article>
   )
 }
@@ -147,7 +155,7 @@ function Dish({ l, onStep, locked }: { l: OrderLine; onStep: () => void; locked:
 const Half = ({ side }: { side: 'left' | 'right' }) => <svg className="half" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d={side === 'left' ? 'M12 2a10 10 0 0 0 0 20Z' : 'M12 2a10 10 0 0 1 0 20Z'} /></svg>
 
 function Stock({ onClose }: { onClose: () => void }) {
-  const t = useT(), say = usePick(), w = useWorld(), act = useAct(), [q, setQ] = useState('')
+  const t = useT(), say = usePick(), w = useWorld(), act = useSend(), [q, setQ] = useState('')
   const uses = useMemo(() => {
     const n = new Map<string, number>()
     for (const p of w.products) for (const k of p.base.crust ? [p.base.crust, ...baseKeys(p)] : []) n.set(k, (n.get(k) ?? 0) + 1)
@@ -162,8 +170,8 @@ function Stock({ onClose }: { onClose: () => void }) {
       <Segmented label={t('Kind', 'النوع')} value={tab} onChange={setTab} options={[{ value: 'things', label: t('Ingredients', 'المكونات'), count: w.soldOut.length }, { value: 'dishes', label: t('Whole dishes', 'أطباق كاملة'), count: w.soldOutProducts.length }]} />
       <Search value={q} onChange={setQ} label={t('Find by name', 'ابحث بالاسم')} />
       <div className="stock">
-        {tab === 'things' && keys.map((i) => { const off = w.soldOut.includes(i.key), n = uses.get(i.key) ?? 0; return <Switch key={i.key} on={!off} onChange={(v) => act({ type: 'stock.set', key: i.key, off: !v }, v ? [`${i.name} is back`, `عاد ${i.nameAr}`] : [`${i.name} is sold out everywhere`, `نفد ${i.nameAr} في كل مكان`], () => act({ type: 'stock.set', key: i.key, off: v }))} label={say([i.name, i.nameAr])} hint={off ? <span className="danger">{t('Finished', 'نفد')}</span> : n ? t(n === 1 ? 'in 1 dish' : `in ${n} dishes`, `في ${counted(n, ['طبق واحد', 'طبقين', 'أطباق', 'طبقًا'])}`) : t('extra only', 'إضافة فقط')} /> })}
-        {tab === 'dishes' && dishes.map((p) => { const off = w.soldOutProducts.includes(p.id); return <Switch key={p.id} on={!off} onChange={(v) => act({ type: 'product.stock', productId: p.id, off: !v }, v ? [`${p.name[0]} is back`, `عاد ${p.name[1]}`] : [`${p.name[0]} is sold out everywhere`, `نفد ${p.name[1]} في كل مكان`], () => act({ type: 'product.stock', productId: p.id, off: v }))} label={say(p.name)} hint={off && <span className="danger">{t('Finished', 'نفد')}</span>} /> })}
+        {tab === 'things' && keys.map((i) => { const off = w.soldOut.includes(i.key), n = uses.get(i.key) ?? 0; return <Switch key={i.key} on={!off} onChange={(v) => void act({ type: 'stock.set', key: i.key, off: !v }, v ? [`${i.name} is back`, `عاد ${i.nameAr}`] : [`${i.name} is sold out everywhere`, `نفد ${i.nameAr} في كل مكان`], () => void act({ type: 'stock.set', key: i.key, off: v }))} label={say([i.name, i.nameAr])} hint={off ? <span className="danger">{t('Finished', 'نفد')}</span> : n ? t(n === 1 ? 'in 1 dish' : `in ${n} dishes`, `في ${counted(n, ['طبق واحد', 'طبقين', 'أطباق', 'طبقًا'])}`) : t('extra only', 'إضافة فقط')} /> })}
+        {tab === 'dishes' && dishes.map((p) => { const off = w.soldOutProducts.includes(p.id); return <Switch key={p.id} on={!off} onChange={(v) => void act({ type: 'product.stock', productId: p.id, off: !v }, v ? [`${p.name[0]} is back`, `عاد ${p.name[1]}`] : [`${p.name[0]} is sold out everywhere`, `نفد ${p.name[1]} في كل مكان`], () => void act({ type: 'product.stock', productId: p.id, off: v }))} label={say(p.name)} hint={off && <span className="danger">{t('Finished', 'نفد')}</span>} /> })}
       </div>
       {(tab === 'things' ? keys : dishes).length === 0 && <Empty icon="search" title={t('Nothing with that name.', 'لا شيء بهذا الاسم.')} />}
     </Dialog>
