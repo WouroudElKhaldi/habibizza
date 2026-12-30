@@ -17,7 +17,7 @@ A complete plan for a pizza ordering system: customer app, QR ordering at the ta
 | [03 Design system](03-design-system/design-tokens.md) | Colours, type, components, motion, [every screen](03-design-system/screen-guidelines.md) |
 | [04 Architecture](04-architecture/system-architecture.md) | Structure, [decisions](04-architecture/architecture-decisions.md), payments, permissions |
 | [05 Security](05-security/threat-model.md) | Threats, requirements, tests |
-| [06 API](06-api-specification/endpoint-inventory.md) | 189 endpoints and the OpenAPI file |
+| [06 API](06-api-specification/endpoint-inventory.md) | 190 endpoints and the OpenAPI file |
 | [07 Database](07-database/entity-relationships.md) | 66 tables, SQL, seed |
 | [08 Infrastructure](08-infrastructure/deployment-guide.md) | Docker, CI, deployment, backup, monitoring |
 | [09 Claude Code](09-claude-code/implementation-roadmap.md) | Rules and 20 prompts, design first |

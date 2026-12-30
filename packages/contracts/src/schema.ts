@@ -2753,6 +2753,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reviews, the ones that wait first */
+        get: operations["getStaffReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4875,6 +4892,46 @@ export interface components {
                 /** @description Deliveries that are not finished */
                 running: number;
             }[];
+        };
+        StaffReview: {
+            /** Format: uuid */
+            id: string;
+            rating: number;
+            comment: string | null;
+            authorName: string;
+            /** @enum {string} */
+            status: "PENDING" | "PUBLISHED" | "HIDDEN";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            productId: string;
+            productName: string;
+            productNameAr: string | null;
+            orderNumber: string | null;
+        };
+        StaffReviewPage: {
+            items: components["schemas"]["StaffReview"][];
+            nextCursor: string | null;
+        };
+        StaffTicket: {
+            /** Format: uuid */
+            id: string;
+            subject: string;
+            message: string;
+            /** @enum {string} */
+            status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Email or phone, as the guest typed it */
+            contact: string;
+            customerName: string | null;
+            orderNumber: string | null;
+            reply?: string | null;
+            repliedAt?: string | null;
+        };
+        StaffTicketPage: {
+            items: components["schemas"]["StaffTicket"][];
+            nextCursor: string | null;
         };
     };
     responses: never;
@@ -8977,6 +9034,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewPage"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description RATE_LIMITED */
@@ -16313,6 +16379,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description VALIDATION_FAILED */
             422: {
                 headers: {
@@ -16442,6 +16517,15 @@ export interface operations {
             };
             /** @description FORBIDDEN */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17958,6 +18042,66 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": string;
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffReviews: {
+        parameters: {
+            query?: {
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+                status?: "PENDING" | "PUBLISHED" | "HIDDEN";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffReviewPage"];
                 };
             };
             /** @description UNAUTHENTICATED */

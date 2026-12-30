@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**189 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**190 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -292,6 +292,7 @@
 | `POST /staff/refunds/{id}/done` | The money was sent back by hand | Staff | `refunds.approve` | needs Idempotency-Key |
 | `GET /staff/reports/{report}` | Sales, products, hours, staff, payments | Staff | `reports.read` |  |
 | `GET /staff/audit-logs` | Who did what | Staff | `audit.read` |  |
+| `GET /staff/reviews` | Reviews, the ones that wait first | Staff | `support.manage` |  |
 | `PATCH /staff/reviews/{id}` | Publish or hide a review | Staff | `support.manage` |  |
 | `GET /staff/tickets` | Complaints | Staff | `support.manage` |  |
 | `PATCH /staff/tickets/{id}` | Answer or close | Staff | `support.manage` |  |

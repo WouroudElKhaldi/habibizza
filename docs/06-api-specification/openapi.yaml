@@ -3133,6 +3133,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/notifications:
     get:
       tags:
@@ -8797,6 +8803,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /staff/tickets:
     get:
       tags:
@@ -8903,6 +8915,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /health/live:
     get:
       tags:
@@ -10061,6 +10079,57 @@ paths:
                 $ref: "#/components/schemas/Error"
       parameters:
       - $ref: "#/components/parameters/StaffBranch"
+  /staff/reviews:
+    get:
+      tags:
+      - Money and oversight
+      summary: Reviews, the ones that wait first
+      operationId: getStaffReviews
+      security:
+      - staffCookie: []
+      x-permission: support.manage
+      parameters:
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - PUBLISHED
+          - HIDDEN
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffReviewPage"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     customerToken:
@@ -16065,3 +16134,122 @@ components:
             - running
       required:
       - items
+    StaffReview:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+        comment:
+          type:
+          - string
+          - "null"
+        authorName:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - PUBLISHED
+          - HIDDEN
+        createdAt:
+          type: string
+          format: date-time
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        productNameAr: &a7
+          type:
+          - string
+          - "null"
+        orderNumber: *a7
+      required:
+      - id
+      - rating
+      - comment
+      - authorName
+      - status
+      - createdAt
+      - productId
+      - productName
+      - productNameAr
+      - orderNumber
+    StaffReviewPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffReview"
+        nextCursor:
+          type:
+          - string
+          - "null"
+      required:
+      - items
+      - nextCursor
+    StaffTicket:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        subject:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+          enum:
+          - OPEN
+          - IN_PROGRESS
+          - RESOLVED
+          - CLOSED
+        createdAt:
+          type: string
+          format: date-time
+        contact:
+          type: string
+          description: Email or phone, as the guest typed it
+        customerName: &a8
+          type:
+          - string
+          - "null"
+        orderNumber: *a8
+        reply: *a8
+        repliedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: "null"
+      required:
+      - id
+      - subject
+      - message
+      - status
+      - createdAt
+      - contact
+      - customerName
+      - orderNumber
+    StaffTicketPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffTicket"
+        nextCursor:
+          type:
+          - string
+          - "null"
+      required:
+      - items
+      - nextCursor
