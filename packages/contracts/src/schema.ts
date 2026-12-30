@@ -16911,6 +16911,8 @@ export interface operations {
     getStaffTickets: {
         parameters: {
             query?: {
+                /** @description True: only those that still wait, OPEN or IN_PROGRESS. False: only the others */
+                open?: boolean;
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
             };

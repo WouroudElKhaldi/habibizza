@@ -107,6 +107,11 @@ describe('questions and complaints', () => {
     expect(await at(a)).not.toBeNull()
     expect(await r.prisma.supportTicket.findUniqueOrThrow({ where: { id: a } })).toMatchObject({ reply: 'We are sorry.', repliedAt: expect.any(Date) as Date })
     expect([fields(await set(b, { status: 'RESOLVED', reply: 'Hello' })), await at(b), (await set(a, { status: 'OPEN' })).status, await at(a), (await set(a, { status: 'CLOSED' }, manager)).status]).toEqual([[422, 'noEmail'], null, 200, null, 404])
+    // Those that still wait and those that are over are two lists.
+    const both = async () => Promise.all([true, false].map(async (open) => (await r.ask<Page<Ticket>>('GET', `/staff/tickets?limit=100&open=${open}`, undefined, boss)).json.items.map((t) => t.id).filter((id) => id === a || id === b)))
+    expect(await both()).toEqual([[b, a], []])
+    await set(a, { status: 'RESOLVED' }); await set(b, { status: 'IN_PROGRESS' })
+    expect(await both()).toEqual([[b], [a]])
     // The log says that somebody answered, not what.
     expect(JSON.stringify(await r.prisma.auditLog.findMany({ where: { action: 'ticket.changed' } }))).not.toContain('sorry')
   })

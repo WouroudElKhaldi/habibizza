@@ -9065,6 +9065,11 @@ paths:
       - staffCookie: []
       x-permission: support.manage
       parameters:
+      - name: open
+        in: query
+        description: "True: only those that still wait, OPEN or IN_PROGRESS. False: only the others"
+        schema:
+          type: boolean
       - $ref: '#/components/parameters/Cursor'
       - $ref: '#/components/parameters/Limit'
       responses:

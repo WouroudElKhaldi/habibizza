@@ -42,8 +42,8 @@ export class Tickets {
   private mine() { const branches = branchFilter('support.manage'); return branches ? { order: { branchId: { in: branches } } } : {} }
   /** The newest first. */
   async list({ query }: Input) {
-    const limit = Number(query['limit'] ?? 20), after = pageAfter(query['cursor'])
-    const rows = await this.db.q.supportTicket.findMany({ where: { ...this.mine(), ...(after ? { id: { lt: after } } : {}) }, include: about, orderBy: { id: 'desc' }, take: limit + 1 })
+    const limit = Number(query['limit'] ?? 20), after = pageAfter(query['cursor']), { open } = query as { open?: boolean }, waiting: TicketStatus[] = ['OPEN', 'IN_PROGRESS']
+    const rows = await this.db.q.supportTicket.findMany({ where: { ...this.mine(), ...(open === undefined ? {} : { status: open ? { in: waiting } : { notIn: waiting } }), ...(after ? { id: { lt: after } } : {}) }, include: about, orderBy: { id: 'desc' }, take: limit + 1 })
     return { items: rows.slice(0, limit).map(forStaff), nextCursor: rows.length > limit ? rows[limit - 1]?.id ?? null : null }
   }
   /** The answer goes by email. Whoever left a phone number is called. */
