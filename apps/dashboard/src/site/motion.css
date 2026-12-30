@@ -1,7 +1,7 @@
 /* Movement on the website. Three rules: it moves by scrolling, by the mouse or once; only position, turn, size and opacity change;
    and whoever asked their device for less motion sees the finished picture (no data-motion, and base.css ends every animation at once). */
 .home { --dir: 1; --p: 1; --mx: 0; --my: 0; } [dir=rtl] .home { --dir: -1; } .home-hero { --p: 0; }
-.only-read { position: absolute; width: thin; height: thin; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.only-read { position: absolute; width: var(--x1); height: var(--x1); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---- from page to page ---- */
 /* The green pill slides under the words of the menu. */
