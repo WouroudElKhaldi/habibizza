@@ -2,11 +2,12 @@ import '../motion/webColors'
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { Blur, Canvas, Group, Paint, Path, Picture, rect, rrect, type SkPicture } from '@shopify/react-native-skia'
-import { useAnimatedReaction, useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated'
+import Animated, { useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { layersOf, VIEW, type PieceLayer, type PizzaScene } from '@hbz/pizza'
 import { tokens } from '@hbz/tokens'
 import { FADE_MS, ms, timing, useReducedMotion } from '../motion/anim'
+import { canDraw } from '../motion/graphics'
 import { PizzaPicture } from './PizzaPicture'
 import { hasArt, loadArt } from './art'
 import { BATCHES, recordClipped, recordLayer, recordPrims, type Batch } from './record'
@@ -163,8 +164,17 @@ function Cut({ index, cuts }: { index: number; cuts: SV }) {
   )
 }
 
+/** Without a graphics card: the still picture, which fades in, bakes and turns. */
+const Still = memo(function Still({ scene, size, build, bake, rotation }: PizzaCanvasProps) {
+  const isBaked = () => { 'worklet'; return (bake ? bake.value : build ? part(build.value, buildSteps.bake[0], buildSteps.bake[1]) : 1) >= 0.5 }
+  const [baked, setBaked] = useState(isBaked)
+  useAnimatedReaction(isBaked, (now, was) => { if (now !== was) scheduleOnRN(setBaked, now) })
+  const look = useAnimatedStyle(() => ({ opacity: build ? part(build.value, 0, buildSteps.sauce[1]) : 1, transform: [{ rotate: `${rotation ? rotation.value : 0}deg` }] }))
+  return <Animated.View pointerEvents="none" style={[{ width: size, height: size }, look]}><PizzaPicture scene={scene} size={size} baked={baked} /></Animated.View>
+})
+
 /** Waits for the pictures. Until they are there the pizza before stays, so nothing flashes. */
-export const PizzaCanvas = memo(function PizzaCanvas(props: PizzaCanvasProps) {
+const Moving = memo(function Moving(props: PizzaCanvasProps) {
   const [shown, show] = useState(() => (hasArt(props.scene) ? props.scene : null))
   const key = sceneKey(props.scene)
   useEffect(() => {
@@ -177,6 +187,8 @@ export const PizzaCanvas = memo(function PizzaCanvas(props: PizzaCanvasProps) {
   const now = hasArt(props.scene) ? props.scene : shown
   return now ? <Drawn {...props} scene={now} /> : /* The still picture is often there already: no empty moment. */ props.plate ? <PizzaPicture scene={props.scene} size={props.size} /> : <View style={{ width: props.size, height: props.size }} />
 })
+
+export const PizzaCanvas = canDraw ? Moving : Still
 
 const Drawn = memo(function Drawn({ scene, size, build, bake, cuts, rotation, shadow = true, under, over, room }: PizzaCanvasProps) {
   const reduced = useReducedMotion()

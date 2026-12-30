@@ -5,6 +5,7 @@ import { cancelAnimation, useDerivedValue, useSharedValue } from 'react-native-r
 import { rng } from '@hbz/pizza'
 import { tokens } from '@hbz/tokens'
 import { ms, timing, useReducedMotion } from './anim'
+import { canDraw } from './graphics'
 
 const BITS = 50
 const C = tokens.color
@@ -43,6 +44,6 @@ export function Confetti({ run, width, height, x = width / 2, y = height / 2, sp
       canvas.restore()
     }
   }, Skia.XYWHRect(0, 0, width, height)))
-  if (!run || reduced || ended === run) return null
+  if (!run || reduced || !canDraw || ended === run) return null
   return <Canvas colorSpace="srgb" pointerEvents="none" style={{ position: 'absolute', top: 0, /* lint-ok: a drawing over the whole screen */ left: 0, width, height }}><Picture picture={picture} /></Canvas>
 }

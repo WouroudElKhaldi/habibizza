@@ -7,6 +7,8 @@ import type { PizzaScene } from '@hbz/pizza'
 import { tokens } from '@hbz/tokens'
 import { PizzaCanvas } from '../pizza/PizzaCanvas'
 import { never, timing, useReducedMotion } from '../motion'
+import { canDraw } from '../motion/graphics'
+import { Icon } from '../ui/Icon'
 import { C } from './ui'
 
 type SV = SharedValue<number>
@@ -26,12 +28,13 @@ export function Stage({ v, scene, size, fulfilment, rtl, ending }: { v: StageVal
   return (
     <Animated.View style={[{ width: size }, height]}>
       <Animated.View style={[{ width: size, height: size }, s.middle, group]}>
+        {!canDraw && <StillBox box={v.box} size={plate ? boxSize * 1.04 : boxSize} plate={plate} />}
         <PizzaCanvas scene={scene} size={pizza} build={v.build} bake={v.bake} cuts={v.cuts} rotation={rotation} room={1.95}
           under={<><Oven heat={v.heat} bake={v.bake} size={size} />{plate ? <Plate box={v.box} size={boxSize * 1.04} /> : <Box box={v.box} size={boxSize} />}</>}
           over={<Cutter cuts={v.cuts} pizza={pizza} />} />
         {!plate && <Lid box={v.box} lid={v.lid} size={boxSize} />}
       </Animated.View>
-      {ending && <Seal seal={v.seal} tick={v.tick} size={size} rtl={rtl} />}
+      {ending && (canDraw ? <Seal seal={v.seal} tick={v.tick} size={size} rtl={rtl} /> : <StillSeal seal={v.seal} size={size} />)}
     </Animated.View>
   )
 }
@@ -150,6 +153,15 @@ function Seal({ seal, tick, size, rtl }: { seal: SV; tick: SV; size: number; rtl
       </Group>
     </Canvas>
   )
+}
+/* ---------- without a graphics card (motion/graphics.ts): the same box, plate and seal, as plain boxes ---------- */
+function StillBox({ box, size, plate }: { box: SV; size: number; plate: boolean }) {
+  const look = useAnimatedStyle(() => ({ opacity: box.value }))
+  return <Animated.View style={[s.over, s.box, { width: size, height: size }, plate && { borderRadius: size / 2, borderWidth: 2, backgroundColor: C.paper, borderColor: C.border }, look]} />
+}
+function StillSeal({ seal, size }: { seal: SV; size: number }) {
+  const look = useAnimatedStyle(() => ({ opacity: Math.min(1, seal.value * 2) })), d = size * 0.38
+  return <Animated.View pointerEvents="none" style={[s.fill, s.middle, look]}><View style={[s.middle, { width: d, height: d, borderRadius: d / 2, backgroundColor: C.sealDark }]}><Icon name="check" size={d * 0.6} stroke={2.6} color={C.onSuccess} /></View></Animated.View>
 }
 const s = StyleSheet.create({
   middle: { alignItems: 'center', justifyContent: 'center' }, over: { position: 'absolute' }, fill: { position: 'absolute', top: 0, /* lint-ok: covers the whole drawing */ left: 0, right: 0, bottom: 0 },
