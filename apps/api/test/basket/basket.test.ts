@@ -149,7 +149,7 @@ describe('the prices of now', () => {
       const dearer = await now()
       expect([dearer.items[1]?.lineTotalMinor, dearer.version, adds(dearer)]).toEqual([2 * (p.price + 100), c.version, true])
       await q.branchIngredientAvailability.create({ data: { branchId: beirut, ingredientId: o.ingredientId, isAvailable: false } })
-      expect((await now()).items.map((l) => l.isAvailable)).toEqual([false, true])
+      expect((await now()).items).toMatchObject([{ isAvailable: false, missing: [{ name: 'Black olives' }] }, { isAvailable: true, missing: [] }])
       const refused = await ask('POST', '/carts/current/items', { variantId: m.variantId, quantity: 1, choices: [{ optionId: o.id }], cartVersion: c.version }, by)
       expect([refused.status, refused.code, refused.details['missing']]).toMatchObject([409, 'ITEM_UNAVAILABLE', [{ name: 'Black olives' }]])
       await expect(order(c.id, c.version)).rejects.toMatchObject({ code: 'ITEM_UNAVAILABLE', details: { items: [{ id: need(c.items[0]).id, guestId: null, missing: [{ name: 'Black olives' }] }] } })

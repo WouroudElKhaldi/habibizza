@@ -103,7 +103,7 @@ export class Baskets {
       quote: { ...(Object.fromEntries(Object.entries(q).map(([k, v]) => [k, Number(v)])) as Record<keyof typeof q, number>), currency: branch.restaurant.currency },
       items: lines.map((l) => ({
         id: l.id, productId: l.productId, variantId: l.variantId, name: l.productName, nameAr: l.productNameAr, variantName: l.variantName, variantNameAr: l.variantNameAr, otherHalfProductId: l.otherHalfProductId, otherHalfName: l.otherHalfProductName, otherHalfNameAr: l.otherHalfProductNameAr, quantity: l.quantity,
-        unitPriceMinor: Number(l.unitPriceMinor), lineTotalMinor: Number(l.lineTotalMinor), isAvailable: l.isAvailable, note: l.note, guestId: l.tableGuestId, guestName: l.guestName, isHalal: l.isHalal, containsHaram: l.containsHaram,
+        unitPriceMinor: Number(l.unitPriceMinor), lineTotalMinor: Number(l.lineTotalMinor), isAvailable: l.isAvailable, missing: l.missing, note: l.note, guestId: l.tableGuestId, guestName: l.guestName, isHalal: l.isHalal, containsHaram: l.containsHaram,
         removedIngredientIds: l.removedIngredientIds, removed: l.removedNames, removedAr: l.removedNamesAr,
         choices: l.choices.map((c) => ({ optionId: c.optionId, name: c.optionName, nameAr: c.optionNameAr, portion: c.portion, intensity: c.intensity, quantity: c.quantity, priceDeltaMinor: Number(c.priceDeltaMinor) })),
       })),

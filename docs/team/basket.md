@@ -19,7 +19,7 @@ Its lines are named like the columns of `order_items`, and their `choices` like 
 ## For the screens
 - **Guest without an account:** `guestToken` comes once, with the first `POST /carts`. Send it as `X-Guest-Token`. After sign-in send it to `POST /carts/merge`.
 - **Versions:** every change of lines sends `cartVersion`. With an old one the answer is 409, and `details.cart` is the basket as it is now.
-- **Ran out:** the line stays with `isAvailable: false`. It can be lowered or removed. `ITEM_UNAVAILABLE` names what is missing: `details.missing` when adding, and `details.items` (`id`, `guestId`, `missing`) when ordering.
+- **Ran out:** the line stays with `isAvailable: false`. It can be lowered or removed. `missing` on the line names what ran out. So does `ITEM_UNAVAILABLE`: `details.missing` when adding, and `details.items` (`id`, `guestId`, `missing`) when ordering.
 - **Codes:** `COUPON_INVALID` has `details.reason`: `unknown`, `notStarted`, `ended`, `usedUp`, `alreadyUsed`, or `minimum` with `needMinor`. A code that stops fitting stays in the basket without a discount.
 - **Delivery fee in the basket:** to the customer's default address when the branch goes there. Otherwise the highest fee of the branch, so that nobody pays more at the end than was shown.
 - **Areas:** a branch without drawn areas delivers in a circle. With areas only they count, and the highest `priority` wins.
