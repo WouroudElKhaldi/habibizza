@@ -13,7 +13,7 @@ const noLook = { theme: { tokens: {} }, home: { sections: [] } } as unknown as P
 
 type Part = Pick<World, 'branch' | 'branches' | 'products' | 'soldOut' | 'soldOutProducts' | 'settings'> & Pick<Partial<World>, 'hours'>
 /** The branch and its menu, for the pages where the work is done. They change rarely, so they are kept for a minute. */
-function service() {
+export function service() {
   let kept: { until: number; asked: string; part: Part } | undefined
   return {
     forget: () => { kept = undefined },

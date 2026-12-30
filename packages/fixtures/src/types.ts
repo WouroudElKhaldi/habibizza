@@ -42,7 +42,7 @@ export type Guest = { id: string; name: string; color: number; byStaff?: boolean
 export type ShareMode = 'FULL' | 'BY_ITEM' | 'EQUAL' | 'AMOUNT'
 export type Share = { id: string; guestId: string; label: string; mode: ShareMode; status: 'LOCKED' | 'PAID'; method: Method; amountMinor: number; tipMinor: number; items: { lineId: string; minor: number }[]; at: number }
 export type Session = { id: string; tableId: string; status: 'OPEN' | 'CLOSED'; code: string; approved: boolean; guests: Guest[]; basket: Line[]; basketVersion: number; rounds: number; shares: Share[]; openedAt: number; closedAt?: number }
-export type Table = { id: string; number: string; seats: number; token: string; sessionId?: string }
+export type Table = { id: string; number: string; seats: number; token: string; sessionId?: string; /** From the server: the address in the code, and how it goes there. */ url?: string; state?: TableState }
 export type TableState = 'FREE' | 'ORDERING' | 'WAITING' | 'EATING' | 'BILL' | 'NEEDS_HELP'
 export type Call = { id: string; sessionId: string; tableNumber: string; guestName: string; kind: 'WAITER' | 'WATER' | 'BILL' | 'CASH'; shareId?: string; at: number; done?: boolean }
 
@@ -59,7 +59,7 @@ export type Refund = { id: string; paymentId: string; amountMinor: number; reaso
 export type Audit = { id: string; at: number; by: string; what: string; detail: string; branch?: string; /** The same in Arabic, when it comes from the server. */ ar?: { by: string; what: string; detail: string } }
 export type Promo = { id: string; name: string; type: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_DELIVERY'; value: number; code?: string; minSubtotalMinor: number; active: boolean; /** Not known for an automatic offer on the server. */ used?: number; /** Other codes of the same offer that work too. */ moreCodes?: number; limit?: number; endsAt?: number }
 export type LookTokens = { brand: string; tomato: string; ember: string; bg: string; surface: string }
-export type HomeSection = { type: 'hero' | 'reorder' | 'categories' | 'best' | 'banner' | 'collection' | 'builder'; on: boolean; title: Text }
+export type HomeSection = { type: 'hero' | 'reorder' | 'categories' | 'best' | 'banner' | 'collection' | 'builder'; on: boolean; title: Text; /** From the server: which one it is, and the dishes it leads to. */ id?: string; config?: Record<string, unknown> }
 export type Look = { tokens: LookTokens; corners: 'round' | 'soft'; sections: HomeSection[] }
 
 /** Minutes from midnight; a closing time after 1440 is in the next night. 0 is Sunday. */

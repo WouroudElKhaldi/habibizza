@@ -153,6 +153,7 @@ export function billOf(w: World, sessionId: string): Bill {
   }
 }
 export function tableState(w: World, t: Table): TableState {
+  if (t.state) return t.state
   const s = t.sessionId ? w.sessions[t.sessionId] : undefined
   if (!s || s.status === 'CLOSED') return 'FREE'
   const calls = w.calls.filter((c) => c.sessionId === s.id && !c.done)

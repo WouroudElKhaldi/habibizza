@@ -36,7 +36,7 @@ export function Phone({ look, theme, tab }: { look: Look; theme: Theme; tab: Tab
           <img src={theme === 'dark' ? '/brand/logo-light.png' : '/brand/logo.png'} alt="" />
           <div><b className="ph-hello">{t('Good evening', 'مساء الخير')}</b><small className="ph-where"><Icon name="scooter" size="sm" />{t(`${w.settings.prepMin + 5}–${w.settings.prepMin + 10} min`, `${w.settings.prepMin + 5}–${w.settings.prepMin + 10} دقيقة`)}</small></div>
           <span className="ph-search"><Icon name="search" size="sm" />{t('Search a pizza or a topping', 'ابحث عن بيتزا أو مكوّن')}</span>
-          {look.sections.filter((s) => s.on).map((s) => <div key={s.type}>{section(s)}</div>)}
+          {look.sections.filter((s) => s.on).map((s) => <div key={s.id ?? s.type}>{section(s)}</div>)}
         </> : <>
           <b className="ph-hello">{t('Menu', 'القائمة')}</b><small className="muted">{t('What are you in the mood for?', 'ماذا تشتهي اليوم؟')}</small>
           {categories.map((k) => { const of = products.filter((p) => p.category === k.slug); return of[0] && <div key={k.slug} className="ph-kind"><span><b>{say(k.name)}</b><small>{t('from', 'من')} <Money minor={Math.min(...of.map((p) => priceOf(w, plainPick(p))))} /></small></span><Pizza product={of[0]} /></div> })}
