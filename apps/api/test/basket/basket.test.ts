@@ -124,6 +124,7 @@ describe('changing a line', () => {
     await edit({ variantId: large.variantId, quantity: 2 })
     expect(c.items[0]).toMatchObject({ id, quantity: 2, unitPriceMinor: large.price + o.price, note: 'crisp', choices: [{ optionId: o.id, portion: 'WHOLE', priceDeltaMinor: o.price }] })
     await edit({ otherHalfProductId: p.id })
+    expect(c.items[0]).toMatchObject({ otherHalfName: 'Pepperoni', otherHalfNameAr: expect.any(String) as string })
     expect(c.items[0]?.unitPriceMinor).toBe(Math.max(large.price, (await dish('pepperoni', 'L')).price) + o.price)
     await edit({ otherHalfProductId: null, variantId: m.variantId, choices: [], note: '' })
     expect(c.items.map((l) => [l.id, l.quantity, l.note])).toEqual([[id, 5, null]])
