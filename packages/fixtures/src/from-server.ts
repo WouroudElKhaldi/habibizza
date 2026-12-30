@@ -1,6 +1,6 @@
 import type { Schemas } from '@hbz/contracts'
 import type { Text } from '@hbz/shared'
-import { ingredients, ownSauce, type Group, type GroupKey, type Product, type Variant } from './menu'
+import { categories, categoryIcons, ingredients, ownSauce, type Group, type GroupKey, type Product, type Variant } from './menu'
 import { builtInLook, emptyWorld } from './seed'
 import type { HomeSection, Line, World } from './types'
 
@@ -60,6 +60,10 @@ const phone = (n: string) => n.replace(/^\+961(\d{1,2})(\d{3})(\d{3})$/, '+961 $
 export function learnIngredients(list: { key: string; name: string; nameAr: string | null; kind: string; dietaryTags: string[]; allergens: string[] }[]) {
   for (const i of list) { const old = ingredients.get(i.key); ingredients.set(i.key, { key: i.key, name: old?.name ?? i.name, nameAr: old?.nameAr ?? i.nameAr ?? i.name, kind: i.kind || old?.kind || 'topping', tags: i.dietaryTags, allergens: i.allergens }) }
 }
+/** The groups of the menu as the restaurant set them, in its order. */
+export function learnCategories(list: Pick<Schemas['Category'], 'slug' | 'name' | 'nameAr' | 'iconKey'>[]) {
+  categories.splice(0, categories.length, ...list.map((c) => ({ slug: c.slug, name: both(c.name, c.nameAr), icon: categoryIcons.find((x) => x === c.iconKey) ?? 'slice' })))
+}
 /** 0 is Sunday, by the clock of the restaurant and not of the visitor. */
 const dayIn = (now: number) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Beirut' }).format(now))
 
@@ -69,6 +73,7 @@ export function worldFromServer({ restaurant: r, branches, menu, theme, home }: 
   if (!b) throw new Error(`No branch ${branchId}`)
   const seen = [...menu.products.flatMap((p) => p.ingredients), ...menu.groups.flatMap((g) => g.options.flatMap((o) => (o.ingredientKey ? [{ key: o.ingredientKey, name: o.name, nameAr: o.nameAr, kind: '', isAvailable: o.isAvailable, dietaryTags: o.dietaryTags, allergens: o.allergens }] : [])))]
   learnIngredients(seen)
+  learnCategories(menu.categories)
 
   const blank = emptyWorld(), day = (n: number) => (b.hours ?? []).filter((h) => h.dayOfWeek === n).map((h): [number, number] => [h.opensMin, h.closesMin]), today = day(dayIn(now))
   const sections = home.sections.map((s): HomeSection => { const usual = builtInLook.sections.find((x) => x.type === s.type)?.title ?? ['', '']; return { type: s.type, on: s.isActive, title: s.title ? both(s.title, s.titleAr) : usual } })

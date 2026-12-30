@@ -144,6 +144,8 @@ export const seedProducts: Product[] = [
   simple('mint-lemonade', 'DRINK', ['Mint lemonade', 'ليموناضة بالنعنع'], ['Batroun style, not too sweet.', 'على طريقة البترون، حلاوتها خفيفة.'], 350, ['vegetarian', 'vegan'], [], 95),
   simple('ayran', 'DRINK', ['Ayran', 'عيران'], ['Cold salted yoghurt.', 'لبن بارد مملح.'], 250, ['vegetarian'], ['dairy'], 70),
 ]
+export const categoryIcons = ['cedar', 'slice', 'flame', 'leaf', 'heart', 'cup'] as const
+/** Those of the example. With a server they are replaced by its own: read them while drawing, never keep them. */
 export const categories: { slug: string; name: Text; icon: string }[] = [
   { slug: 'lebanese', name: ['Lebanese', 'لبناني'], icon: 'cedar' }, { slug: 'classic', name: ['Classic', 'كلاسيك'], icon: 'slice' }, { slug: 'meat', name: ['Meat', 'لحوم'], icon: 'flame' },
   { slug: 'veggie', name: ['Veggie', 'نباتي'], icon: 'leaf' }, { slug: 'sweet', name: ['Sweet', 'حلو'], icon: 'heart' }, { slug: 'sides', name: ['Sides & drinks', 'مقبلات ومشروبات'], icon: 'cup' },
