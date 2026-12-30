@@ -19,7 +19,7 @@ An order that pays in cash also has a payment from the start, `PENDING`. Taking 
 - **While the guest pays on the phone** cash is refused with `SHARE_LOCKED`.
 - **Whish:** open `redirectUrl` in the browser. When it closes, ask `GET /payments/{id}`. Never show "paid" because the browser came back.
 - **Refunds:** `SAME_PERSON` when who asked also approves. `NO_OPEN_SHIFT` when neither of the two has an open drawer in that branch; the request then stays open. `PROCESSING` means that Whish is working on it or that somebody gives it back by hand.
-- **Live events of a branch:** `payment.captured`, `payment.failed`, `payment.alarm`, `refund.requested`, `refund.done`, `cash.difference`, `order.status`.
+- **Live events of a branch:** `payment.captured`, `payment.failed`, `payment.alarm`, `refund.requested`, `refund.done`, `cash.difference`. Orders: `docs/team/orders.md`.
 
 ## On a developer's computer
 Whish is pretended: a page with four buttons (pay, refuse, pay one cent less, Whish is away). Its payments are files in `infra/local/whish`. Production refuses to start with it.
@@ -27,5 +27,4 @@ Whish is pretended: a page with four buttons (pay, refuse, pay one cent less, Wh
 ## Not there yet
 - The real Whish and a card company.
 - The daily comparison at 4 in the morning.
-- Cancelling an order 15 minutes after a failed payment: comes with the orders.
 - Guests without an account cannot read their payment yet, because their token comes with the basket.

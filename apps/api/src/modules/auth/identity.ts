@@ -28,8 +28,10 @@ export const identity = (db: Database, keys: Keys): SignIn => async (req, op) =>
     if (given) return customer(db, keys, given)
   }
   if (op.by.includes('guestToken')) {
-    const given = header(req, 'x-guest-token'), cart = given && await db.apart.cart.findUnique({ where: { guestTokenHash: sha256(given) }, select: { id: true } })
-    if (cart) return { who: `guest:${cart.id}`, guestCartId: cart.id }
+    const given = header(req, 'x-guest-token'), tokenHash = given && sha256(given), cart = tokenHash && await db.apart.cart.findUnique({ where: { guestTokenHash: tokenHash }, select: { id: true } })
+    // The token that came with an order still finds it when the phone has started a new basket.
+    const cartId = cart ? cart.id : tokenHash && (await db.apart.order.findUnique({ where: { trackingTokenHash: tokenHash }, select: { cartId: true } }))?.cartId
+    if (cartId) return { who: `guest:${cartId}`, guestCartId: cartId }
     // Somebody new has no token yet: they get it with their first basket.
     if (op.name === 'POST /carts') return { who: `new guest:${req.ip ?? 'unknown'}` }
   }
