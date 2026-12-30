@@ -163,6 +163,8 @@ html[lang=ar] :is(p,h1,h2,h3,small,b){line-height:1.55}
 .tabs em{position:absolute;inset-block-start:calc(var(--x2)*-1);inset-inline-start:var(--x4);min-inline-size:var(--x5);padding-inline:var(--x1);border-radius:var(--r-full);background:var(--tomato);color:var(--on-tomato);font:var(--t-overline);line-height:var(--x5);text-align:center}
 .sending,.snacks{position:absolute;inset-inline:var(--x3);inset-block-end:calc(100% + var(--x2))}
 .snacks{position:fixed;z-index:4;max-inline-size:calc(var(--page) - var(--x10));margin-inline:auto;inset-block-end:calc(var(--size-tab-bar) + var(--x3) + env(safe-area-inset-bottom))}
+/* Undo while the round is being sent must stay free: other messages stand above it. */
+.app:has(.sending) .snacks{inset-block-end:calc(var(--size-tab-bar)*2 + var(--x8) + env(safe-area-inset-bottom))}
 .extras{display:flex;flex-wrap:wrap;gap:var(--x1) var(--x4)}
 .waiting{margin-block-end:var(--x4)}
 .ui-sheet-body>.block:last-of-type{margin-block-end:var(--x5)}
