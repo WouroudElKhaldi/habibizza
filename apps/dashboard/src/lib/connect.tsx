@@ -31,19 +31,24 @@ export function Connected({ make, children }: { make: () => Source; children: Re
 }
 function Live({ make, children }: { make: () => Source; children: ReactNode }) {
   const t = useT(), base = useWorld(), asked = useAskedBranch(), { me } = useStaff(), [source] = useState(make), [part, setPart] = useState<Partial<World>>(), [failed, setFailed] = useState<Text>()
-  const now = useRef(base), turn = useRef(0)
+  const now = useRef(base), turn = useRef(0), newest = useRef<Promise<void>>(undefined)
   useEffect(() => { now.current = base }, [base])
-  const read = useCallback(async (signal?: AbortSignal) => {
-    const mine = ++turn.current
-    try { const got = await source.load(now.current, signal ?? new AbortController().signal); if (mine === turn.current) { setPart(got); setFailed(undefined) } }
-    catch (e) { if (signal?.aborted || mine !== turn.current) return; if (e instanceof ApiError && e.status === 401) void askWho(); setFailed(refusal(e)) }
+  /** Done when an answer from now on or later is on the screen: a live update may overtake this question. */
+  const read = useCallback((signal?: AbortSignal): Promise<void> => {
+    const mine = ++turn.current, ask = async () => {
+      try { const got = await source.load(now.current, signal ?? new AbortController().signal); if (mine === turn.current) { setPart(got); setFailed(undefined); return } }
+      catch (e) { if (signal?.aborted) return; if (mine === turn.current) { if (e instanceof ApiError && e.status === 401) void askWho(); setFailed(refusal(e)); return } }
+      await newest.current
+    }
+    return (newest.current = ask())
   }, [source])
   // The person or the branch changed: another answer. And once a minute, for what others changed.
   useEffect(() => {
     const off = new AbortController(), timer = setInterval(() => { if (document.visibilityState === 'visible') void read(off.signal) }, 60_000)
     let stop: (() => void) | undefined, soon: ReturnType<typeof setTimeout> | undefined
-    // Several events at once are one question.
-    const again = () => { clearTimeout(soon); soon = setTimeout(() => void read(off.signal), 120) }
+    // Several events at once are one question, and on a busy evening there is a second between two.
+    let last = 0
+    const again = () => { clearTimeout(soon); soon = setTimeout(() => { last = Date.now(); void read(off.signal) }, Math.max(120, last + 1_000 - Date.now())) }
     void read(off.signal).then(() => { if (!off.signal.aborted) stop = source.listen?.(again) })
     return () => { off.abort(); clearInterval(timer); clearTimeout(soon); stop?.() }
   }, [read, source, me?.id, base.branch, asked])
