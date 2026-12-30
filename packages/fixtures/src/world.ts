@@ -135,6 +135,7 @@ function keepTaken(due: number[], taken: number[]): number[] {
 /** Bill of a table: every dish carries its fair part of tax, service and discount, so the parts always add up (BR-43, BR-44). */
 export function billOf(w: World, sessionId: string): Bill {
   const s = w.sessions[sessionId]
+  if (s?.bill) return s.bill
   const orders = sessionOrders(w, sessionId)
   const items = orders.flatMap((o) => {
     const lines = live(o)
@@ -148,7 +149,7 @@ export function billOf(w: World, sessionId: string): Bill {
   const sum = (k: keyof Order['quote']) => orders.reduce((a, o) => a + (o.quote[k] as number), 0)
   const due = items.reduce((a, i) => a + i.dueMinor, 0), paid = items.reduce((a, i) => a + i.paidMinor, 0), covered = items.reduce((a, i) => a + i.coveredMinor, 0)
   return {
-    items, dueMinor: due, paidMinor: paid, reservedMinor: covered - paid, remainingMinor: due - paid,
+    items, dueMinor: due, paidMinor: paid, reservedMinor: covered - paid, remainingMinor: due - paid, adjustedMinor: orders.reduce((a, o) => a + (o.adjustedMinor ?? 0), 0),
     totals: { subtotalMinor: sum('subtotalMinor'), discountMinor: sum('discountMinor'), deliveryFeeMinor: 0, serviceChargeMinor: sum('serviceChargeMinor'), taxMinor: sum('taxMinor'), taxIncludedMinor: sum('taxIncludedMinor'), tipMinor: (s?.shares ?? []).reduce((a, x) => a + x.tipMinor, 0), totalMinor: due, currency: w.settings.currency },
   }
 }
@@ -175,7 +176,7 @@ const need = <X>(v: X | undefined | null, code: ErrorCode = 'NOT_FOUND'): X => (
 
 /** Two rights: one of them is enough. */
 const permissionFor: Partial<Record<Action['type'], string | readonly string[]>> = {
-  'staff.order': 'orders.create', 'order.accept': 'orders.accept', 'order.reject': 'orders.accept', 'order.stop': 'orders.cancel', 'order.handover': 'orders.progress', 'line.void': 'orders.adjust',
+  'staff.order': 'orders.create', 'order.accept': 'orders.accept', 'order.reject': 'orders.accept', 'order.stop': 'orders.cancel', 'order.handover': 'orders.progress', 'line.void': 'orders.adjust', 'order.discount': 'orders.adjust',
   'stock.set': 'menu.availability', 'product.stock': 'menu.availability', 'party.open': 'tables.serve', 'party.approve': 'tables.serve', 'party.move': 'tables.serve', 'party.close': ['tables.serve', 'payments.take'], 'guest.add': 'tables.serve', 'call.done': 'tables.serve',
   'cash.take': 'payments.take', 'qr.confirm': 'payments.take', 'drawer.move': 'payments.take', 'drawer.close': 'payments.take', 'drawer.open': 'payments.take', 'delivery.assign': 'deliveries.assign', 'delivery.step': 'deliveries.progress',
   'product.save': 'menu.manage', 'product.show': 'menu.manage', 'catalogue.import': 'menu.manage', 'promo.save': 'promotions.manage', 'settings.save': ['settings.manage', 'branches.manage'], 'look.draft': 'looks.manage', 'look.publish': 'looks.publish', 'look.back': 'looks.publish',
@@ -260,6 +261,8 @@ const openDrawer = (w: World, staffId: string) => w.drawers.find((d) => d.staffI
 const cashOut = (d: Drawer, p: Payment, minor: number, now: number) => d.moves.push({ at: now, kind: 'OUT', cash: { USD: minor, LBP: 0 }, note: `Refund · ${p.label}` })
 /** Dishes still on the kitchen screen leave it with the guests. Going through every status keeps the order rules true. */
 const dineIn: OrderStatus[] = ['CONFIRMED', 'PREPARING', 'READY', 'DELIVERED']
+/** What the staff take off by hand comes off the total, and the bill shows it on its own line. */
+const less = (q: Order['quote'], minor: number): Order['quote'] => ({ ...q, totalMinor: Math.max(0, q.totalMinor - minor) })
 function closeSession(w: World, s: Session, now: number, by: string) {
   s.status = 'CLOSED'; s.closedAt = now
   const t = w.tables.find((x) => x.id === s.tableId)
@@ -399,12 +402,21 @@ function apply(w: World, a: Action, now: number): void {
     case 'order.reject': { const o = order(a.id); go(o, 'REJECTED', a.reason); audit('Order rejected', `Order ${o.number}: ${a.reason}`); finishRefund(w, o, now); return }
     case 'order.stop': { const o = order(a.id); go(o, 'CANCELLED', a.reason); audit('Order cancelled', `Order ${o.number}: ${a.reason}`); finishRefund(w, o, now); return }
     case 'order.handover': { const o = order(a.id); if (o.fulfilment === 'PICKUP' && o.payment.status !== 'CAPTURED') stop('BILL_NOT_SETTLED'); go(o, 'DELIVERED'); return }
+    case 'order.discount': {
+      const o = order(a.orderId), taken = o.sessionId ? w.sessions[o.sessionId]?.shares.flatMap((s) => s.items.filter((i) => o.lines.some((l) => l.id === i.lineId))).reduce((n, i) => n + i.minor, 0) ?? 0 : 0
+      if (!(a.amountMinor > 0) || a.amountMinor > o.quote.totalMinor - taken) stop('REFUND_TOO_LARGE')
+      o.adjustedMinor = (o.adjustedMinor ?? 0) + a.amountMinor; o.quote = less(o.quote, a.amountMinor)
+      audit('Discount given', `${a.amountMinor} minor units, order ${o.number}: ${a.reason}`)
+      const party = o.sessionId ? w.sessions[o.sessionId] : undefined
+      if (party?.shares.some((x) => x.status === 'PAID')) settleOrders(w, party)
+      return
+    }
     case 'line.void': {
       const o = order(a.orderId), l = need(o.lines.find((x) => x.id === a.lineId))
       if (o.sessionId && w.sessions[o.sessionId]?.shares.some((s) => s.items.some((i) => i.lineId === l.id))) stop('SHARE_LOCKED')
-      l.voided = true; const tip = o.quote.tipMinor
-      o.quote = quoteLines(w, live(o), { fulfilment: o.fulfilment, tipMinor: tip })
-      audit('Dish voided', `${l.name[0]}, order ${o.number}: ${a.reason}`)
+      if (a.gift) { l.gift = true; l.totalMinor = 0 } else l.voided = true
+      o.quote = less(quoteLines(w, live(o).filter((x) => !x.gift), { fulfilment: o.fulfilment, tipMinor: o.quote.tipMinor }), o.adjustedMinor ?? 0)
+      audit(a.gift ? 'Dish given' : 'Dish voided', `${l.name[0]}, order ${o.number}: ${a.reason}`)
       if (!live(o).length) go(o, 'CANCELLED', a.reason)
       else rollUp(w, o, now, by, 'SERVED')
       const party = o.sessionId ? w.sessions[o.sessionId] : undefined

@@ -36,6 +36,8 @@ export type Product = {
   variants: Variant[]; groups: Group[]; popularExtras: string[]
   /** Only from the server: which copy the staff are looking at, so that nobody overwrites a newer one unseen. */
   version?: string
+  /** Only from the server: what may be taken off, and what it is called there. */
+  offIds?: Record<string, string>
 }
 
 const option = (key: string, priceMinor: number, isDefault = false): Option => { const i = ingredient(key); return { id: uid('opt:' + key), key, name: [i.name, i.nameAr], priceMinor, isDefault } }
@@ -159,7 +161,7 @@ export function baseKeys(p: Product) {
 /** Two halves keep their own sauces, so another one can only be chosen for a pizza that is the same all over. */
 export const ownSauce = (p: Product, pick?: Pick) => !pick?.other && !p.base.split
 /** Things a guest may take off. */
-export const removable = (p: Product) => baseKeys(p).filter((k) => k !== p.base.sauce || p.base.split)
+export const removable = (p: Product) => baseKeys(p).filter((k) => (k !== p.base.sauce || p.base.split) && (!p.offIds || k in p.offIds))
 
 export function sceneOf(p: Product, pick?: Pick, other?: Product): PizzaScene {
   const off = new Set(pick?.removed ?? [])

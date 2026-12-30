@@ -1,8 +1,8 @@
 import type { Schemas } from '@hbz/contracts'
 import type { Text } from '@hbz/shared'
-import { ingredients, type Group, type GroupKey, type Product, type Variant } from './menu'
+import { ingredients, ownSauce, type Group, type GroupKey, type Product, type Variant } from './menu'
 import { builtInLook, emptyWorld } from './seed'
-import type { HomeSection, World } from './types'
+import type { HomeSection, Line, World } from './types'
 
 /** Everything a guest may read, as the server said it. The first branch is the one the World is made for. */
 export type ServerFacts = { restaurant: Schemas['Restaurant']; branches: Schemas['Branch'][]; menu: Schemas['Menu']; theme: Schemas['Theme']; home: Schemas['Home'] }
@@ -34,7 +34,23 @@ export function productFromServer(p: Omit<Schemas['MenuProduct'], 'groups'> & { 
     base: isSplit ? { crust, sauce, cheese: [], toppings: [], split: { left: half('LEFT'), right: half('RIGHT') } } : { crust, sauce, cheese: kinds('cheese'), toppings: parts.filter((i) => !['crust', 'sauce', 'cheese'].includes(i.kind)).map((i) => i.key) },
     tags: card.dietaryTags, allergens: p.allergens, spice: card.spiceLevel, kcal: p.caloriesKcal ?? 0, rating: card.ratingAverage, ratings: card.ratingCount, badge: card.badge ? both(card.badge, card.badgeAr) : null,
     variants: p.variants.map((v): Variant => ({ id: v.id, code: v.code as Variant['code'], name: both(v.name, v.nameAr), sizeLabel: v.sizeLabel ?? null, priceMinor: v.priceMinor, visualScale: v.visualScale, isDefault: v.isDefault })),
+    offIds: Object.fromEntries(p.ingredients.filter((i) => i.isRemovable).map((i) => [i.key, i.id])),
     groups, popularExtras: p.popularOptionIds.flatMap((id) => options.get(id) ?? []),
+  }
+}
+
+/** A dish as it was put together on the screen, in the words of the server. Nothing when the menu no longer has it. */
+export function wishOf(products: Product[], l: Line): Omit<Schemas['CartItemInput'], 'cartVersion'> | undefined {
+  const p = products.find((x) => x.id === l.pick.productId), v = p?.variants.find((x) => x.code === l.pick.size) ?? p?.variants[0], other = products.find((x) => x.id === l.pick.other)
+  if (!p || !v || (l.pick.other && !other)) return undefined
+  const option = (key: string) => p.groups.flatMap((g) => g.options).find((o) => o.key === key)?.id, ids = { ...other?.offIds, ...p.offIds }
+  const whole = (key: string | undefined, usual: string) => (key && key !== usual ? [{ key, portion: 'WHOLE' as const, intensity: 'NORMAL' as const }] : [])
+  // Two halves keep their own sauces.
+  const picked = [...whole(l.pick.crust, p.base.crust), ...(ownSauce(p, l.pick) ? whole(l.pick.sauce, p.base.sauce) : []), ...l.pick.choices].map((c) => ({ ...c, optionId: option(c.key) })), removed = l.pick.removed.map((k) => ids[k])
+  if (picked.some((c) => !c.optionId) || removed.includes(undefined)) return undefined
+  return {
+    variantId: v.id, quantity: l.qty, choices: picked.map((c) => ({ optionId: c.optionId ?? '', quantity: 1, portion: c.portion, intensity: c.intensity })), removedIngredientIds: removed.filter((x) => x !== undefined),
+    ...(l.note ? { note: l.note } : {}), ...(other ? { otherHalfProductId: other.id } : {}),
   }
 }
 

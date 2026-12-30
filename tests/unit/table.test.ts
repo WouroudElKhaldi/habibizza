@@ -114,6 +114,20 @@ describe('paying the table', () => {
     expect(billOf(run(world, drop), id).dueMinor).toBe(billOf(world, id).dueMinor - i.dueMinor)
     expect(refusal(run(world, share(id, 'g2', 's', { mode: 'BY_ITEM', items: [{ lineId: i.lineId, splitWith: 1 }] })), drop)).toBe('SHARE_LOCKED')
   })
+  it('a gift stays on the bill for nothing, and a discount comes off what is owed', () => {
+    const { world, id } = dinner(), by = staffWith(world, 'owner').id, order = must(world.orders[0]), i = item(world, id, 'Fattoush'), before = billOf(world, id).dueMinor
+    const given = run(world, { type: 'line.void', by, orderId: order.id, lineId: i.lineId, reason: 'Birthday', gift: true })
+    expect([billOf(given, id).dueMinor, item(given, id, 'Fattoush').dueMinor, must(given.orders[0]).lines.some((l) => l.voided)]).toEqual([before - i.dueMinor, 0, false])
+    const less = (w: World, amountMinor: number) => ({ type: 'order.discount', by, orderId: must(w.orders[0]).id, amountMinor, reason: 'Waited' }) as const
+    const twice = run(given, less(given, 300), less(given, 200))
+    expect([billOf(twice, id).dueMinor, billOf(twice, id).adjustedMinor]).toEqual([before - i.dueMinor - 500, 500])
+    // What was given stays given when another dish goes.
+    const m = item(twice, id, 'Margherita')
+    expect(must(run(twice, { type: 'line.void', by, orderId: order.id, lineId: m.lineId, reason: 'Wrong' }).orders[0]).adjustedMinor).toBe(500)
+    expect([refusal(world, less(world, before + 1)), refusal(world, { ...less(world, 100), by: staffWith(world, 'waiter').id })]).toEqual(['REFUND_TOO_LARGE', 'FORBIDDEN'])
+    const taken = run(world, share(id, 'g0', 's', { mode: 'AMOUNT', amountMinor: before - 100 }))
+    expect([refusal(taken, less(taken, 101)), refusal(taken, less(taken, 100))]).toEqual(['REFUND_TOO_LARGE', 'ACCEPTED'])
+  })
   it('a cashier closes a table that is paid, but cannot write a bill off', () => {
     const { world, id } = dinner(), by = staffWith(world, 'cashier').id, chef = staffWith(world, 'chef').id, close = { type: 'party.close', by, sessionId: id } as const
     expect(refusal(world, { ...close, reason: 'They left' })).toBe('BILL_NOT_SETTLED')

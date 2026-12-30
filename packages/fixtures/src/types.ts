@@ -16,7 +16,7 @@ export type Quote = { subtotalMinor: number; discountMinor: number; deliveryFeeM
 export type OrderLine = Line & {
   name: Text; variantName: Text; labels: Text[]; removed: Text[]
   unitMinor: number; totalMinor: number; stage: Stage; stageAt: number
-  guestName?: string; allergens: string[]; halal: boolean; haram: ('pork' | 'alcohol')[]; voided?: boolean
+  guestName?: string; allergens: string[]; halal: boolean; haram: ('pork' | 'alcohol')[]; voided?: boolean; /** On the house: it is made, and costs nothing. */ gift?: boolean
   /** From the server: where one tap moves it. Null: nowhere. */
   next?: Stage | null
 }
@@ -25,7 +25,7 @@ export type Order = {
   id: string; number: number; status: OrderStatus; fulfilment: Fulfilment; source: Source
   tableNumber?: string; sessionId?: string; round?: number
   contact: { name: string; phone: string }; address?: Address; note?: string
-  lines: OrderLine[]; quote: Quote
+  lines: OrderLine[]; quote: Quote; /** Taken off afterwards, already out of the total. */ adjustedMinor?: number
   payment: { method: Method; status: PayStatus }
   createdAt: number; dueAt: number; etaMin: number; scheduledFor?: number
   /** Current picture for the customer: when it started and how long it should take (already divided by the demo speed). */
@@ -41,13 +41,13 @@ export type Order = {
 export type Guest = { id: string; name: string; color: number; byStaff?: boolean }
 export type ShareMode = 'FULL' | 'BY_ITEM' | 'EQUAL' | 'AMOUNT'
 export type Share = { id: string; guestId: string; label: string; mode: ShareMode; status: 'LOCKED' | 'PAID'; method: Method; amountMinor: number; tipMinor: number; items: { lineId: string; minor: number }[]; at: number }
-export type Session = { id: string; tableId: string; status: 'OPEN' | 'CLOSED'; code: string; approved: boolean; guests: Guest[]; basket: Line[]; basketVersion: number; rounds: number; shares: Share[]; openedAt: number; closedAt?: number }
+export type Session = { id: string; tableId: string; status: 'OPEN' | 'CLOSED'; code: string; approved: boolean; guests: Guest[]; basket: Line[]; basketVersion: number; rounds: number; shares: Share[]; openedAt: number; closedAt?: number; /** From the server: it has done the sums already. */ bill?: Bill }
 export type Table = { id: string; number: string; seats: number; token: string; sessionId?: string; /** From the server: the address in the code, and how it goes there. */ url?: string; state?: TableState }
 export type TableState = 'FREE' | 'ORDERING' | 'WAITING' | 'EATING' | 'BILL' | 'NEEDS_HELP'
-export type Call = { id: string; sessionId: string; tableNumber: string; guestName: string; kind: 'WAITER' | 'WATER' | 'BILL' | 'CASH'; shareId?: string; at: number; done?: boolean }
+export type Call = { id: string; sessionId: string; tableNumber: string; guestName: string; kind: 'WAITER' | 'WATER' | 'BILL' | 'CASH' | 'CLEAN' | 'OTHER'; /** What the guest typed. */ note?: string; shareId?: string; at: number; done?: boolean }
 
 export type BillItem = { lineId: string; name: Text; variantName: Text; guestId?: string; guestName?: string; dueMinor: number; coveredMinor: number; paidMinor: number }
-export type Bill = { items: BillItem[]; totals: Quote; dueMinor: number; paidMinor: number; reservedMinor: number; remainingMinor: number }
+export type Bill = { items: BillItem[]; totals: Quote; dueMinor: number; paidMinor: number; reservedMinor: number; remainingMinor: number; /** Dishes taken off, gifts and discounts. Already out of `dueMinor`. */ adjustedMinor?: number }
 
 export type ScreenKey = 'ADMIN' | 'CASHIER' | 'WAITER' | 'KITCHEN' | 'RIDER' | 'ORDER_BOARD'
 export type Role = { id: string; key: string; name: string; home: ScreenKey; permissions: string[]; system: boolean; /** How many people have it, when that is known without the list of people. */ members?: number }
@@ -114,7 +114,7 @@ export type Action =
   // staff
   | { type: 'staff.order'; by: string; id: string; lines: Line[]; fulfilment: Fulfilment; contact: Order['contact']; sessionId?: string; address?: Address }
   | { type: 'order.accept'; by: string; id: string; minutes: number } | { type: 'order.reject'; by: string; id: string; reason: string } | { type: 'order.stop'; by: string; id: string; reason: string }
-  | { type: 'order.handover'; by: string; id: string } | { type: 'line.void'; by: string; orderId: string; lineId: string; reason: string }
+  | { type: 'order.handover'; by: string; id: string } | { type: 'line.void'; by: string; orderId: string; lineId: string; reason: string; gift?: boolean } | { type: 'order.discount'; by: string; orderId: string; amountMinor: number; reason: string }
   | { type: 'line.stage'; by: string; orderId: string; lineId: string; stage: Stage }
   | { type: 'stock.set'; by: string; key: string; off: boolean } | { type: 'product.stock'; by: string; productId: string; off: boolean }
   | { type: 'party.open'; by: string; tableId: string; name: string } | { type: 'party.approve'; by: string; sessionId: string } | { type: 'party.move'; by: string; sessionId: string; tableId: string } | { type: 'party.close'; by: string; sessionId: string; reason?: string }
