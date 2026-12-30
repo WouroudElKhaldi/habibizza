@@ -141,7 +141,7 @@ export async function seedDemo(db: Db, now = new Date()) {
     const sessionId = id('session'), friends = ['Karim', 'Yara', 'Omar', 'Sara'], opened = at(-70 * MIN)
     const shiftId = id('cash-shift')
     const tableOf = (number: string) => { const t = world.tables.find((x) => x.number === number); if (!t) throw new Error(`No table ${number}`); return t.id }
-    await tx.cashShift.create({ data: { id: shiftId, branchId, cashierUserId: staff.cashier, openedAt: at(-6 * HOUR), openingFloat: { USD: 10_000, LBP: 200_000_000 } } })
+    await tx.cashShift.create({ data: { id: shiftId, branchId, cashierUserId: staff.cashier, openedAt: at(-6 * HOUR), openingFloat: { USD: '10000', LBP: '200000000' } } })
     await tx.tableSession.create({ data: { id: sessionId, tableId: tableOf('7'), status: 'BILLING', waiterUserId: staff.waiter, joinCode: '2048', approvedAt: opened, openedAt: opened, splitMode: 'BY_ITEM',
       guests: { create: friends.map((name, i) => ({ id: id(`guest:${name}`), displayName: name, colorIndex: i, tokenHash: secretHash(id(`guest-token:${name}`)), joinedAt: opened })) } } })
     const round = lines('table', [['margherita', 'M', 1, { guest: 'Karim' }], ['pepperoni', 'M', 1, { guest: 'Yara' }], ['shish-taouk-toum', 'M', 1, { guest: 'Omar' }], ['funghi', 'M', 1, { guest: 'Sara' }], ['fattoush', 'ONE', 1]]), total = sum(round)
@@ -159,7 +159,7 @@ export async function seedDemo(db: Db, now = new Date()) {
       await tx.billShare.create({ data: {
         id: id(`share:${name}`), sessionId, guestId: id(`guest:${name}`), label: name, mode: 'BY_ITEM', status: paid ? 'PAID' : 'DRAFT', amountMinor: amount, currency: 'USD', paidAt: paid ? at(-5 * MIN) : null,
         items: { create: [{ orderItemId: own.id, allocatedMinor: own.lineTotalMinor }, { orderItemId: salad.id, allocatedMinor: part }] },
-        ...(paid ? { payments: { create: { id: id(`payment:${name}`), method: i ? 'WHISH' as const : 'CASH_AT_TABLE' as const, provider: i ? 'whish-simulation' : 'cash', providerReference: i ? 'demo-table' : null, status: 'CAPTURED' as const, amountMinor: amount, currency: 'USD', capturedAt: at(-5 * MIN), ...(i ? {} : { cashShiftId: shiftId, collectedByUserId: staff.waiter, tendered: { USD: amount } }) } } } : {}),
+        ...(paid ? { payments: { create: { id: id(`payment:${name}`), method: i ? 'WHISH' as const : 'CASH_AT_TABLE' as const, provider: i ? 'whish-simulation' : 'cash', providerReference: i ? 'demo-table' : null, status: 'CAPTURED' as const, amountMinor: amount, currency: 'USD', capturedAt: at(-5 * MIN), ...(i ? {} : { cashShiftId: shiftId, collectedByUserId: staff.waiter, tendered: { USD: String(amount) } }) } } } : {}),
       } })
     }
   }, { timeout: 60_000 })

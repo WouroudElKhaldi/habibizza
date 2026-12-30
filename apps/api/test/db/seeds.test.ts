@@ -56,6 +56,8 @@ describe.concurrent('seeds', () => {
     expect(await read(url, 'SELECT name FROM customization_options WHERE ingredient_id IS NULL')).toEqual([])
     expect((await read(url, "SELECT product_name AS half, other_half_product_name AS other, is_halal AS halal, contains_haram AS because FROM order_items WHERE other_half_product_id IS NOT NULL"))[0]).toEqual({ half: 'Funghi', other: 'Diavola', halal: false, because: ['pork'] })
     expect((await read(url, "SELECT removed_names AS without, 'nuts' = ANY(allergens) AS nuts, is_halal AS halal FROM order_items WHERE cardinality(removed_names) > 0"))[0]).toEqual({ without: ['Almonds'], nuts: false, halal: true })
+    // Cash is kept as text, so that no large sum in pounds loses a digit on the way. The server refuses to show a number.
+    expect(await read(url, "SELECT DISTINCT jsonb_typeof(c.value) AS kind FROM (SELECT tendered AS cash FROM payments WHERE tendered IS NOT NULL UNION ALL SELECT opening_float FROM cash_shifts) x, jsonb_each(x.cash) c")).toEqual([{ kind: 'string' }])
     const before = await everything(url)
     expect(await seed('demo', url)).toMatchObject({ code: 0, out: expect.not.stringContaining('Error') })
     expect(await everything(url)).toEqual(before)
