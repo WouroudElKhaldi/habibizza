@@ -17,7 +17,7 @@ export const staffApi = createClient({ base, cookies: true, headers: (): Record<
 /** Only for signing in with a PIN: here the tablet says which one it is. */
 export const tabletApi = createClient({ base, cookies: true, headers: (): Record<string, string> => ({ 'X-Device-Token': tabletToken() ?? '' }) })
 export async function askWho() {
-  try { const me = await staffApi.get('/staff/me'); csrf = me.csrfToken; set({ me, asking: false, failed: false }) }
+  try { const { me } = await staffApi.get('/staff/auth/session'); csrf = me?.csrfToken; set({ me, asking: false, failed: false }) }
   catch (e) { const out = e instanceof ApiError && e.status === 401; set({ me: out ? null : state.me, asking: false, failed: !out }) }
 }
 export async function signOut() {

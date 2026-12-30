@@ -102,6 +102,8 @@ export class StaffAuth {
     const branchIds = m.branches === 'everywhere' ? (await this.db.q.branch.findMany({ select: { id: true }, orderBy: { createdAt: 'asc' } })).map((b) => b.id) : [...m.branches]
     return { id: m.userId, fullName: u.fullName ?? '', homeScreen: m.homeScreen, branchIds, permissions: [...m.access.keys()], csrfToken: csrfOf(this.ring.keys, m.sessionId), onShift: u.staffShifts.length > 0 }
   }
+  /** The first question of the dashboard. "Nobody" is a good answer: an error would stand in the console of every browser. */
+  async session() { return { me: context()?.staff ? await this.who() : null } }
   async logout() {
     await this.db.q.session.update({ where: { id: me().sessionId }, data: { revokedAt: new Date(), revokedReason: 'SIGNED_OUT' } })
     context()?.cookie?.(cookie('', 0))
@@ -184,6 +186,7 @@ route(StaffAuth, 'mfa', 'POST /staff/auth/mfa', Strict())
 route(StaffAuth, 'pin', 'POST /staff/auth/pin', Strict(30))
 route(StaffAuth, 'people', 'GET /staff/auth/people')
 route(StaffAuth, 'logout', 'POST /staff/auth/logout')
+route(StaffAuth, 'session', 'GET /staff/auth/session')
 route(StaffAuth, 'who', 'GET /staff/me')
 route(StaffAuth, 'setPin', 'PUT /staff/me/pin')
 route(StaffAuth, 'pair', 'POST /staff/devices')

@@ -3270,6 +3270,41 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /staff/auth/session:
+    get:
+      tags:
+      - Staff access
+      summary: Who is signed in here, or nobody
+      operationId: getStaffAuthSession
+      security:
+      - {}
+      - staffCookie: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [me]
+                properties:
+                  me:
+                    oneOf:
+                    - $ref: '#/components/schemas/StaffMe'
+                    - type: 'null'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /staff/auth/login:
     post:
       tags:
@@ -5293,7 +5328,7 @@ paths:
     get:
       tags:
       - Cashier
-      summary: My open drawer
+      summary: My open drawer, or none
       operationId: getStaffCashShiftsCurrent
       security:
       - staffCookie: []
@@ -5304,7 +5339,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CashShift'
+                type: object
+                additionalProperties: false
+                required: [drawer]
+                properties:
+                  drawer:
+                    oneOf:
+                    - $ref: '#/components/schemas/CashShift'
+                    - type: 'null'
         '401':
           description: UNAUTHENTICATED
           content:
@@ -5313,12 +5355,6 @@ paths:
                 $ref: '#/components/schemas/Error'
         '403':
           description: FORBIDDEN
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: NOT_FOUND
           content:
             application/json:
               schema:

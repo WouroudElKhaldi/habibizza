@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**194 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**195 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -137,6 +137,7 @@
 | `GET /staff/auth/people` | Names to choose from before the PIN | Paired device |  |  |
 | `POST /staff/auth/logout` | End this staff session | Staff |  |  |
 | `PUT /staff/me/pin` | Set my own PIN, after a full sign-in | Staff |  |  |
+| `GET /staff/auth/session` | Who is signed in here, or nobody | Public |  |  |
 | `GET /staff/me` | Who I am, my permissions and my screen | Staff |  |  |
 | `POST /staff/devices` | Pair a till, waiter phone or kitchen screen | Staff | `devices.manage` |  |
 | `GET /staff/devices` | Paired devices | Staff | `devices.manage` |  |
@@ -194,7 +195,7 @@
 |---|---|---|---|---|
 | `POST /staff/cash-shifts` | Open the drawer | Staff | `cash.shift` | needs Idempotency-Key |
 | `GET /staff/cash-shifts` | Drawers with their differences | Staff | `audit.read` |  |
-| `GET /staff/cash-shifts/current` | My open drawer | Staff | `cash.shift` |  |
+| `GET /staff/cash-shifts/current` | My open drawer, or none | Staff | `cash.shift` |  |
 | `POST /staff/cash-shifts/current/movements` | Cash in or out | Staff | `cash.shift` | needs Idempotency-Key |
 | `POST /staff/cash-shifts/current/close` | Count and close | Staff | `cash.shift` | needs Idempotency-Key |
 | `POST /staff/cash-shifts/{id}/close` | Count and close the drawer that somebody else forgot | Staff | `refunds.approve` | needs Idempotency-Key |

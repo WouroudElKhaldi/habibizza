@@ -40,6 +40,7 @@ describe('a new member of the staff', () => {
     expect((await mfa(one.json.challengeId, totp(secret, step(1)))).code).toBe('CODE_INVALID')
 
     const me = cookieOf(two)
+    expect((await r.ask('GET', '/staff/auth/session', undefined, me)).json).toMatchObject({ me: { fullName: 'Test Person', csrfToken: two.json.csrfToken } })
     expect((await r.ask('GET', '/staff/me', undefined, me)).json).toMatchObject({ fullName: 'Test Person', branchIds: [r.A], permissions: [], csrfToken: two.json.csrfToken })
     // Without a role nothing opens; with one it does, without signing in again.
     expect((await r.ask('GET', '/staff/people', undefined, me)).code).toBe('FORBIDDEN')
@@ -53,6 +54,7 @@ describe('a new member of the staff', () => {
     expect(both.map((x) => x.status).sort()).toEqual([200, 422])
     expect((await r.ask('POST', '/staff/auth/logout', undefined, me)).status).toBe(204)
     expect((await r.ask('GET', '/staff/me', undefined, me)).code).toBe('SESSION_EXPIRED')
+    expect((await r.ask('GET', '/staff/auth/session', undefined, me)).json).toEqual({ me: null })
   })
   it('a code of the app works once, and guessing is locked', async () => {
     const p = await r.staff('waiter', r.A), { challengeId } = (await login(p.email)).json, code = totp(SECRET, step())

@@ -22,7 +22,7 @@ export function moneySource(): Source {
       const [me, where] = await Promise.all([api.get('/staff/me', { signal }), branchesNow(w, signal)]), may = (p: string) => me.permissions.includes(p), branchId = where.branch
       const query = (cursor: string | undefined) => ({ branchId, limit: PAGE, ...(cursor ? { cursor } : {}) })
       more = false
-      const own = () => api.get('/staff/cash-shifts/current', { query: { branchId }, signal }).then((s) => [drawerFromServer(s, me.id)], (e: unknown) => { if (e instanceof ApiError && e.status === 404) return []; throw e })
+      const own = () => api.get('/staff/cash-shifts/current', { query: { branchId }, signal }).then(({ drawer }) => (drawer ? [drawerFromServer(drawer, me.id)] : []))
       const [payments, refunds, watched, mine] = await Promise.all([
         may('payments.read') ? read((c) => api.get('/staff/payments', { query: query(c), signal })) : [],
         may('refunds.request') || may('refunds.approve') ? read((c) => api.get('/staff/refunds', { query: query(c), signal })) : [],

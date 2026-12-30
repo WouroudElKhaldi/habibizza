@@ -67,8 +67,7 @@ export class CashDesk {
   }
   async current({ query }: Input) {
     const s = await this.db.q.cashShift.findFirst({ where: { cashierUserId: me().userId, closedAt: null } })
-    if (!s || (query['branchId'] && query['branchId'] !== s.branchId)) throw new DomainError('NOT_FOUND')
-    return this.shown(s)
+    return { drawer: s && (!query['branchId'] || query['branchId'] === s.branchId) ? await this.shown(s) : null }
   }
   /** For whoever watches over the money: every drawer with its difference, newest first. */
   async list({ query }: Input) {

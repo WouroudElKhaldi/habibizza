@@ -205,6 +205,7 @@ describe('cash', () => {
   it('needs the rate of today as soon as pounds move', async () => {
     await rate(48)
     const c = await staff('cashier', '0'), orderId = await order(r, r.A)
+    expect((await r.ask('GET', '/staff/cash-shifts/current', undefined, await r.cookie((await r.staff('cashier', r.A)).id))).json).toEqual({ drawer: null })
     expect((await c.post('/payments/cash', { orderId, tendered: usd(2_000) })).details).toEqual({ fields: [{ field: 'tendered', rule: 'rateOfToday' }] })
     await rate(0)
     const t = await c.post<Taken>('/payments/cash', { orderId, tendered: usd(2_000) })

@@ -19,7 +19,8 @@ import { restaurant } from './people.ts'
 const built = new Set(['GET /health/live', 'GET /health/ready', 'POST /staff/media'])
 const find = (c: { prototype: object }) => Object.getOwnPropertyNames(c.prototype).flatMap((m) => { const f: unknown = Object.getOwnPropertyDescriptor(c.prototype, m)?.value, op = typeof f === 'function' ? Reflect.getMetadata('hbz:operation', f) as { name: string } | undefined : undefined; return op ? [{ name: op.name, strict: strictOf({ getHandler: () => f } as never) }] : [] })
 let r: Awaited<ReturnType<typeof restaurant>>
-const staffRoutes = operations().filter((n) => operation(n).by.includes('staffCookie'))
+/** One question is open to everybody on purpose: whether somebody is signed in. It is tested with the sign-in. */
+const staffRoutes = operations().filter((n) => operation(n).by.includes('staffCookie') && n !== 'GET /staff/auth/session')
 beforeAll(async () => {
   const mine = [Auth, StaffAuth, People, Users].flatMap(find)
   for (const { name } of mine) built.add(name)

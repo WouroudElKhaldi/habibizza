@@ -67,7 +67,11 @@ async function staff(db: Database, keys: Keys, req: Request, op: Operation): Pro
   const given = (header(req, 'cookie') ?? '').split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1)
   if (!given) return undefined
   const now = new Date(), s = await db.apart.session.findUnique({ where: { refreshTokenHash: sha256(given) }, include: { posDevice: true, user: { select: { kind: true, status: true } } } })
-  if (!s || s.revokedAt || s.expiresAt <= now || s.posDevice?.revokedAt || s.user.status !== 'ACTIVE' || s.user.kind !== 'STAFF') throw new DomainError('SESSION_EXPIRED')
+  if (!s || s.revokedAt || s.expiresAt <= now || s.posDevice?.revokedAt || s.user.status !== 'ACTIVE' || s.user.kind !== 'STAFF') {
+    // Where nobody has to sign in, an old cookie is simply nobody.
+    if (op.isPublic) return undefined
+    throw new DomainError('SESSION_EXPIRED')
+  }
   const changes = op.method !== 'GET'
   // Another website could make the browser send the cookie, but it cannot know this value.
   if (changes && !same(Buffer.from(header(req, 'x-csrf-token') ?? ''), Buffer.from(csrfOf(keys, s.id)))) throw new DomainError('FORBIDDEN')

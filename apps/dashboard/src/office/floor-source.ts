@@ -10,7 +10,6 @@ import { callFromServer, partyFromServer, phoneOut } from './tables-from-server'
 import { follow, kept, openOrders, service } from './work-source'
 
 const today = () => dayStarts(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Beirut' }).format(new Date()))
-const nothing = <T,>(e: unknown): T[] => { if (e instanceof ApiError && e.status === 404) return []; throw e }
 const paidBy = (r: Schemas['StaffOrder'], id: string): Payment[] => r.payments.filter((p) => p.status === 'CAPTURED').map((p) => ({ id: p.id, orderId: id, at: Date.now(), label: `Order ${r.order.orderNumber}`, method: p.method as Payment['method'], status: 'CAPTURED', by: '', refundedMinor: 0, amountMinor: p.amountMinor, tipMinor: 0 }))
 
 /** The tables with everything on them. `till`: also the orders to collect and to deliver, and the tables that paid today. */
@@ -39,7 +38,7 @@ function floor(till: boolean): Source {
         may('tables.serve') || may('payments.take') ? api.get('/staff/table-sessions', { query: { branchId, ...(till ? { closedSince: today() } : {}) }, signal }) : { items: [] },
         may('tables.serve') ? api.get('/staff/service-requests', { query: { branchId }, signal }) : { items: [] },
         till && may('orders.read') ? openOrders(branchId, signal) : [],
-        may('cash.shift') ? api.get('/staff/cash-shifts/current', { query: { branchId }, signal }).then((s) => [drawerFromServer(s, me)], nothing<Drawer>) : [],
+        may('cash.shift') ? api.get('/staff/cash-shifts/current', { query: { branchId }, signal }).then(({ drawer }) => (drawer ? [drawerFromServer(drawer, me)] : [])) : [],
       ])
       const list = parties.items.map((p) => partyFromServer(p))
       // The receipt of a table that was closed here a moment ago.

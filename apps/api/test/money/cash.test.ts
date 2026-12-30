@@ -13,7 +13,7 @@ afterAll(() => r.app.close())
 async function at(key: string, branchId: string | null) {
   const { id } = await r.staff(key, branchId), headers = await r.cookie(id)
   const tap = <T = Shift>(method: string, path: string, body?: unknown, tapNumber = randomUUID()) => r.ask<T>(method, `/staff/cash-shifts${path}`, body, { ...headers, 'idempotency-key': tapNumber })
-  return { id, tap, open: (USD: string, LBP: string, where = r.A) => tap('POST', '', { branchId: where, openingFloat: { USD, LBP } }), now: () => tap('GET', '/current'), move: (type: string, amountMinor: number, currency = 'USD') => tap('POST', '/current/movements', { type, amountMinor, currency, reason: 'Napkins' }), close: (USD: string, LBP: string) => tap('POST', '/current/close', { countedCash: { USD, LBP } }) }
+  return { id, tap, open: (USD: string, LBP: string, where = r.A) => tap('POST', '', { branchId: where, openingFloat: { USD, LBP } }), now: async () => { const x = await tap('GET', '/current'); return { ...x, json: x.json['drawer'] as typeof x.json } }, move: (type: string, amountMinor: number, currency = 'USD') => tap('POST', '/current/movements', { type, amountMinor, currency, reason: 'Napkins' }), close: (USD: string, LBP: string) => tap('POST', '/current/close', { countedCash: { USD, LBP } }) }
 }
 const paid = async (shiftId: string, userId: string, tendered: object, changeGiven: object) => r.prisma.payment.create({ data: { id: newId(), orderId: await order(r, r.A), method: 'CASH_ON_PICKUP', status: 'CAPTURED', provider: 'cash', amountMinor: 1_650n, currency: 'USD', tendered, changeGiven, exchangeRate: '89500', cashShiftId: shiftId, collectedByUserId: userId, capturedAt: new Date() } })
 
@@ -27,7 +27,7 @@ describe('a drawer', () => {
     const done = await c.close('3600', '2045000')
     expect(done.json).toMatchObject({ expectedCash: { USD: '3700', LBP: '2045000' }, countedCash: { USD: '3600', LBP: '2045000' } })
     expect(done.json.closedAt).not.toBeNull()
-    expect((await c.now()).code).toBe('NOT_FOUND')
+    expect((await c.now()).json).toBeNull()
     // The manager is told that something is wrong, not what: everybody in the branch hears this line.
     expect((await r.prisma.outboxEvent.findMany({ where: { type: 'cash.difference' } })).map((e) => [e.aggregateId, e.payload])).toEqual([[s.id, { data: {}, live: [`branch:${r.A}`] }]])
     expect((await r.prisma.auditLog.findFirstOrThrow({ where: { action: 'cash.closed', entityId: s.id } })).changes).toMatchObject({ difference: { USD: '-100' } })
@@ -81,7 +81,7 @@ describe('a drawer', () => {
     expect((await c.move('PAY_IN', 5, 'EUR')).code).toBe('VALIDATION_FAILED')
     const forgot = await c.tap('POST', '/current/close', { countedCash: { USD: '0' } })
     expect([forgot.code, forgot.details]).toEqual(['VALIDATION_FAILED', { fields: [{ field: 'countedCash.LBP', rule: 'required' }] }])
-    expect((await c.tap('GET', `/current?branchId=${r.B}`)).code).toBe('NOT_FOUND')
+    expect((await c.tap('GET', `/current?branchId=${r.B}`)).json).toEqual({ drawer: null })
     await c.close('0', '0')
   })
   it('that somebody forgot is counted by a manager, with a reason, and never by the owner of the drawer', async () => {
