@@ -103,15 +103,16 @@ export async function openOrders(branchId: string, signal: AbortSignal) {
 /** What runs now, and the refunds that wait. The figures come from the reports. */
 export function overviewSource(): Source {
   const place = service()
-  let branchId = ''
+  let branchId = '', watches = false
   return {
     async load(w, signal) {
       const part = await place.read(w, signal), me = await api.get('/staff/me', { signal }), may = (p: string) => me.permissions.includes(p)
-      branchId = part.branch
+      branchId = part.branch; watches = may('orders.read')
       const [found, refunds] = await Promise.all([may('orders.read') ? openOrders(branchId, signal) : [], may('refunds.approve') ? api.get('/staff/refunds', { query: { branchId, status: 'REQUESTED', limit: 100 }, signal }) : { items: [] }])
       return { ...part, orders: found.map((r): Order => orderFromServer(r, part.settings.prepMin)), refunds: refunds.items.map(refundFromServer), payments: [] }
     },
-    listen: (again) => follow(() => branchId, again, place.forget),
+    // Marketing sees figures and no orders.
+    listen: (again) => (watches ? follow(() => branchId, again, place.forget) : () => undefined),
     change: (a) => Promise.reject(strange(a.type)),
   }
 }
