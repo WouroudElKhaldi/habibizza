@@ -16,8 +16,8 @@ const TOP = 60, CARD = 124
 /** First the kind of pizza, then the pizzas of that kind. Never everything at once. */
 export default function Menu() {
   const { t, lang, world, me, setMe, dispatch } = useApp(), c = useColors(), router = useRouter(), inset = useSafeAreaInsets(), i = lang === 'ar' ? 1 : 0, screen = world.demo.screen
-  // Large words on a small phone: one pizza instead of two, so no name breaks in the middle.
-  const k0 = useScale(), { width } = useWindowDimensions(), tight = k0 > 1 && width < 400
+  // A very narrow phone, or large words on a small one: one pizza instead of two, so no name breaks in the middle.
+  const k0 = useScale(), { width } = useWindowDimensions(), tight = width < (k0 > 1 ? 400 : 345)
   const products = useProducts({ halal: me.halalOnly })
   const groups = categories.map((k) => ({ ...k, list: products.filter((p) => p.category === k.slug).sort((a, b) => b.ratings - a.ratings) })).filter((k) => k.list.length > 0)
   const normal = () => dispatch({ type: 'demo.set', patch: { screen: 'normal' } })

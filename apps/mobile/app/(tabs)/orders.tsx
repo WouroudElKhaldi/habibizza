@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router'
-import { View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import { lineAvailable, orderTitle, type Order } from '@hbz/fixtures'
 import { findProduct } from '../../src/menu/data'
 import { ProductPicture } from '../../src/menu/pictures'
@@ -12,7 +12,9 @@ import { s, sp, sz, Txt, useColors } from '../../src/ui/theme'
 
 const over = ['DELIVERED', 'CANCELLED', 'REJECTED', 'REFUNDED']
 export default function Orders() {
-  const { t, lang, world, me, myOrders, placeOf, reorder, say } = useApp(), { openOrder } = useUi(), c = useColors(), router = useRouter(), i = lang === 'ar' ? 1 : 0, big = me.bigText
+  const { t, lang, world, me, myOrders, placeOf, reorder, say } = useApp(), { openOrder } = useUi(), c = useColors(), router = useRouter(), i = lang === 'ar' ? 1 : 0, big = me.bigText, { width } = useWindowDimensions()
+  // Large words on a small phone: the price goes under the names, so no name breaks in the middle.
+  const tight = big && width < 400
   const list = world.demo.screen === 'empty' ? [] : [...myOrders].sort((a, b) => b.createdAt - a.createdAt), live = list.filter((o) => !over.includes(o.status)), past = list.filter((o) => over.includes(o.status))
   const day = (ms: number) => new Date(ms).toLocaleDateString(lang === 'ar' ? 'ar-LB-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long' })
   const at = (o: Order) => { const p = placeOf(o.id); return p && ` · ${p}` }
@@ -25,7 +27,7 @@ export default function Orders() {
       {past.length > 0 && <Txt v="title" style={{ marginTop: sp.x2 }}>{t('Before', 'السابقة')}</Txt>}
       {past.map((o) => { const first = o.lines[0], p = findProduct(world, first?.pick.productId); return (
         <Card key={o.id}>
-          <Press label={t(`Order ${o.number}`, `طلب ${o.number}`)} onPress={() => router.push(`/order/${o.id}`)} style={[s.row, { gap: sp.x3 }]}>{p && first && <ProductPicture product={p} pick={first.pick} size={64} />}<View style={[s.fill, { gap: 2 }]}><Txt v="label" numberOfLines={2}>{names(o)}</Txt><Txt v="caption" c="textMuted">{day(o.createdAt)} · {orderTitle(o)[i]}{at(o)}</Txt></View><Price minor={o.quote.totalMinor} v="label" /></Press>
+          <Press label={t(`Order ${o.number}`, `طلب ${o.number}`)} onPress={() => router.push(`/order/${o.id}`)} style={[s.row, { gap: sp.x3 }]}>{p && first && <ProductPicture product={p} pick={first.pick} size={64} />}<View style={[s.fill, { gap: 2 }]}><Txt v="label" numberOfLines={2}>{names(o)}</Txt><Txt v="caption" c="textMuted">{day(o.createdAt)} · {orderTitle(o)[i]}{at(o)}</Txt>{tight && <Price minor={o.quote.totalMinor} v="label" />}</View>{!tight && <Price minor={o.quote.totalMinor} v="label" />}</Press>
           <View style={[s.wrap, { gap: sp.x2 }]}><View style={{ flexGrow: 1 }}><Button kind="dark" title={t('Order again', 'اطلب مرة أخرى')} style={{ minHeight: sz.touch }} onPress={() => again(o)} /></View><View style={{ flexGrow: big ? 1 : 0 }}><Button kind="quiet" title={t('Help', 'مساعدة')} style={{ minHeight: sz.touch }} onPress={() => router.push({ pathname: '/help', params: { order: o.id } })} /></View></View>
         </Card>) })}
     </Page>

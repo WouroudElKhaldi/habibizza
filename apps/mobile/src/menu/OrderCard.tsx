@@ -50,8 +50,8 @@ export function OrderCard({ product, pick, setPick, onAdd, onCustomise, onDetail
         </View>
         <View style={stack ? { gap: sp.x2 } : [s.row, { gap: sp.x2 }]}>
           <SizeSwitch product={product} pick={pick} setPick={setPick} width={stack && w ? inner : undefined} />
-          <View style={stack ? undefined : s.fill}><Press onPress={onCrust} label={t('Change the crust', 'غيّر العجينة')} style={[s.row, { height: sz.input, borderRadius: rad.full, backgroundColor: c.brandTrack, paddingHorizontal: sp.x2, gap: sp.x1 }]}>
-            <IngredientPicture id={pick.crust ?? product.base.crust} size={30} />
+          <View style={stack ? undefined : s.fill}><Press onPress={onCrust} label={t('Change the crust', 'غيّر العجينة')} style={[s.row, { height: sz.input, borderRadius: rad.full, backgroundColor: c.brandTrack, paddingHorizontal: stack || inner > 302 ? sp.x2 : sp.x4, gap: sp.x1 }]}>
+            {(stack || inner > 302) && <IngredientPicture id={pick.crust ?? product.base.crust} size={30} />}
             <View style={s.fill}><Txt v="caption" c="onBrandMuted" style={{ lineHeight: 15 * k }}>{t('Crust', 'العجينة')}</Txt><Txt v="caption" c="onBrand" w={700} numberOfLines={1} style={{ lineHeight: 17 * k }}>{crustName(product, pick)[i]}</Txt></View>
           </Press></View>
         </View>
