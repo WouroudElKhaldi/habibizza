@@ -2736,6 +2736,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/deliveries/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live updates of deliveries */
+        get: operations["getStaffDeliveriesEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3205,6 +3222,11 @@ export interface components {
              */
             totalMinor: number;
             currency: string;
+            /**
+             * Format: int64
+             * @description Taken off after ordering. totalMinor is what is owed after that
+             */
+            adjustmentsMinor?: number;
         };
         CartLine: {
             /** Format: uuid */
@@ -3903,8 +3925,11 @@ export interface components {
             type: "VOID" | "COMP" | "DISCOUNT";
             /** Format: uuid */
             orderItemId?: string;
-            /** Format: int64 */
-            amountMinor: number;
+            /**
+             * Format: int64
+             * @description Only for DISCOUNT, and needed there. For VOID and COMP the server works it out
+             */
+            amountMinor?: number;
             reason: string;
         };
         KitchenItem: {
@@ -4102,6 +4127,15 @@ export interface components {
         };
         DeliveryList: {
             items: components["schemas"]["Delivery"][];
+            /** @description Of the person who asks: a rider at the end of the day */
+            today?: {
+                delivered: number;
+                /**
+                 * Format: int64
+                 * @description Cash that was taken today and has to be handed in
+                 */
+                cashMinor: number;
+            };
         };
         AssignInput: {
             /** Format: uuid */
@@ -10415,7 +10449,16 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description IDEMPOTENCY_IN_PROGRESS */
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description ORDER_STATE_INVALID, SHARE_LOCKED, IDEMPOTENCY_IN_PROGRESS */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -12317,7 +12360,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description IDEMPOTENCY_IN_PROGRESS */
+            /** @description ORDER_STATE_INVALID, IDEMPOTENCY_IN_PROGRESS */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17856,6 +17899,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiderList"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffDeliveriesEvents: {
+        parameters: {
+            query?: {
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Event stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
                 };
             };
             /** @description UNAUTHENTICATED */

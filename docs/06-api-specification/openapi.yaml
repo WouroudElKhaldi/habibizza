@@ -4274,7 +4274,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: IDEMPOTENCY_IN_PROGRESS
+          description: ORDER_STATE_INVALID, SHARE_LOCKED, IDEMPOTENCY_IN_PROGRESS
           content:
             application/json:
               schema:
@@ -4297,6 +4297,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /staff/kitchen/queue:
     get:
       tags:
@@ -5729,7 +5735,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: IDEMPOTENCY_IN_PROGRESS
+          description: ORDER_STATE_INVALID, IDEMPOTENCY_IN_PROGRESS
           content:
             application/json:
               schema:
@@ -10013,6 +10019,48 @@ paths:
                 $ref: "#/components/schemas/Error"
       parameters:
       - $ref: "#/components/parameters/StaffBranch"
+  /staff/deliveries/events:
+    get:
+      tags:
+      - Order desk
+      summary: Live updates of deliveries
+      operationId: getStaffDeliveriesEvents
+      security:
+      - staffCookie: []
+      x-permission: deliveries.read
+      responses:
+        "200":
+          description: Event stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+      - $ref: "#/components/parameters/StaffBranch"
 components:
   securitySchemes:
     customerToken:
@@ -11404,6 +11452,11 @@ components:
           description: Minor units, for example cents
         currency:
           type: string
+        adjustmentsMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Taken off after ordering. totalMinor is what is owed after that
       required:
       - subtotalMinor
       - discountMinor
@@ -13399,14 +13452,14 @@ components:
         amountMinor:
           type: integer
           format: int64
-          minimum: 1
+          minimum: 0
+          description: Only for DISCOUNT, and needed there. For VOID and COMP the server works it out
         reason:
           type: string
           minLength: 1
           maxLength: 200
       required:
       - type
-      - amountMinor
       - reason
     KitchenItem:
       type: object
@@ -13959,6 +14012,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Delivery'
+        today:
+          type: object
+          additionalProperties: false
+          description: "Of the person who asks: a rider at the end of the day"
+          properties:
+            delivered:
+              type: integer
+            cashMinor:
+              type: integer
+              format: int64
+              minimum: 0
+              description: Cash that was taken today and has to be handed in
+          required:
+          - delivered
+          - cashMinor
       required:
       - items
     AssignInput:
