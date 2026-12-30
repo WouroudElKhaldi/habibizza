@@ -41,7 +41,7 @@ B builds
 | Pure rules of 10 to 13 | C, done | `*.rules.ts`, `apps/api/test/rules`; task in `backend-rules.md` |
 | 9 Sign-in and permissions | D, done | modules auth, users, access. Codes by email (free), no SMS. The open staff list goes away only in phase 14 (ADR-026) |
 | 10 Menu, 11 Basket | C, done; `basket.md` says how to use it | modules catalog, customization, inventory, looks, branches, pricing, cart, promotions, addresses |
-| 12 Payments, 13 Orders and tables | D, 12 done, `till-and-payments.md`; 13 now | Whish only simulated, own QR code confirmed by hand |
+| 12 Payments, 13 Orders and tables | D, both done: `till-and-payments.md`, `orders.md`, `tables.md`, `riders.md` | Whish only simulated, own QR code confirmed by hand |
 | 14 Connect the screens | A dashboard and website, B phone and table page | one screen at a time. The website is first: `NEXT_PUBLIC_API_URL` switches it to the server, without it everything stays pretend |
 
 - Contract gaps in `docs/design-review/contract-changes.md`: not in the first round. C and D build the base first: what does not depend on branches, the floor plan or ordering at a table. When A and B are done with those, A writes here what the schema and the contract need.
@@ -66,3 +66,5 @@ B builds
 | 30 Dec | D | Phase 12: drawer, cash, refunds with two people, pretended Whish. The bottom bar of the phone with the cart in the middle |
 | 30 Dec | C | Phase 11: basket, offers, codes, addresses, delivery areas. 629 of 629 server tests in a clean copy |
 | 30 Dec | A | Staff sign-in and the menu page on the server, tried in a browser. The other staff pages still show the pretend restaurant |
+| 30 Dec | C, D | Phase 13 and what the screens asked for: orders, kitchen, tables, riders, corrections, refunds by hand, reports, reviews, complaints. Each with its tests on real PostgreSQL |
+| 30 Dec | A | Every page of the office on the server: overview, branches, menu, looks, promotions, floor plan, tables, money, staff, roles, settings, history; also kitchen and online orders. Each tried in a browser |
