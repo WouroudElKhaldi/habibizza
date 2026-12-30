@@ -72,8 +72,8 @@ export function distanceKm(a: Place, b: Place): number {
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 /** The nearest branch that reaches this place, or none. Whether it is open now is asked after that, so that the guest hears which one is closed. */
-export function branchFor<T extends Pick<BranchFacts, 'id' | 'isActive' | 'acceptsDelivery' | 'deliveryKm' | 'latitude' | 'longitude'>>(branches: readonly T[], to: Place): T | undefined {
-  return branches.filter((b) => b.isActive && b.acceptsDelivery).map((b) => ({ b, km: distanceKm(b, to) })).filter((x) => x.km <= x.b.deliveryKm).toSorted((x, y) => x.km - y.km || (x.b.id < y.b.id ? -1 : 1))[0]?.b
+export function branchFor<T extends Pick<BranchFacts, 'id' | 'isActive' | 'acceptsDelivery' | 'deliveryKm' | 'latitude' | 'longitude'>>(branches: readonly T[], to: Place, reaches = (b: T) => distanceKm(b, to) <= b.deliveryKm): T | undefined {
+  return branches.filter((b) => b.isActive && b.acceptsDelivery && reaches(b)).map((b) => ({ b, km: distanceKm(b, to) })).toSorted((x, y) => x.km - y.km || (x.b.id < y.b.id ? -1 : 1))[0]?.b
 }
 
 const DAY_MIN = 1440, WEEK = 7 * DAY_MIN

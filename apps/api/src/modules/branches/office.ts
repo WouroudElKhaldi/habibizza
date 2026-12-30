@@ -13,12 +13,14 @@ import { me, mustBeIn, oneBranch } from '../access/access.ts'
 import { forAllBranches } from '../access/access.rules.ts'
 import { shownBranch, withHours, type Row } from './branches.ts'
 import { hoursProblem, planProblem, type Hours } from './branches.rules.ts'
+import { polygonProblem } from './zones.rules.ts'
 
 /** Where the QR codes on the tables lead. */
 export class TablePage { readonly origin: string; constructor(origin: string) { this.origin = origin } }
 
 type BranchInput = Partial<{ name: string; nameAr: string; phone: string; email: string; addressLine: string; addressLineAr: string; latitude: number; longitude: number; isPaused: boolean; isActive: boolean; prepMinutes: number; acceptsDelivery: boolean; acceptsPickup: boolean; acceptsDineIn: boolean; approveFirstRound: boolean; deliveryKm: number; deliveryFeeMinor: number; minOrderMinor: number; codLimitMinor: number; acceptTimeoutMin: number }>
 type HoursInput = { weekly: Hours[]; exceptions?: { date: string; isClosed: boolean; opensMin?: number; closesMin?: number; reason?: string }[] }
+type ZoneInput = { id?: string; name: string; polygon: object; feeMinor: number; minOrderMinor?: number; freeOverMinor?: number; etaMinMinutes: number; etaMaxMinutes: number; priority?: number }
 type TableInput = { branchId: string; number: string; seats: number }
 type Floor = { id: string; name: string[]; w: number; h: number; spots: { id: string; kind: string; x: number; y: number; w: number; h: number; turn: number; tableId?: string; name?: string[] }[] }
 type PlanInput = { version: number; floors: Floor[]; tables: { id: string; number: string; seats: number }[] }
@@ -138,6 +140,26 @@ export class BranchOffice {
       return (await this.one(id)).branch
     })
   }
+  /** All areas at once: one that is left out is gone. Without any, the branch delivers in a circle. */
+  async zones({ params, body }: Input<{ items: ZoneInput[] }>) {
+    const id = params['id'] ?? '', items = clean(body.items, 'items')
+    mustBeIn('branches.manage', id)
+    for (const [i, z] of items.entries()) {
+      const problem = polygonProblem(z.polygon)
+      if (!z.name) throw wrong(`items.${i}.name`, 'required')
+      if (problem) throw wrong(`items.${i}.polygon`, problem)
+      if (z.etaMinMinutes < 1 || z.etaMaxMinutes < z.etaMinMinutes || z.etaMaxMinutes > 600) throw wrong(`items.${i}.etaMaxMinutes`, 'range')
+      if (Math.abs(z.priority ?? 0) > 1_000) throw wrong(`items.${i}.priority`, 'range')
+    }
+    return this.change(id, async (tx) => {
+      const old = new Set((await tx.deliveryZone.findMany({ where: { branchId: id }, select: { id: true } })).map((z) => z.id)), given = items.flatMap((z) => z.id ?? [])
+      if (new Set(given).size < given.length || given.some((x) => !old.has(x))) throw wrong('items', 'unknownId')
+      await tx.deliveryZone.deleteMany({ where: { branchId: id } })
+      await tx.deliveryZone.createMany({ data: items.map((z) => ({ ...z, id: z.id ?? newId(), branchId: id, polygon: z.polygon as Prisma.InputJsonObject })) })
+      await this.tell('branch.zones', id, { zones: items.map((z) => z.name) })
+      return (await this.one(id)).branch
+    })
+  }
 
   private async tablesOf(where: Prisma.DiningTableWhereInput) {
     const rows = await this.db.q.diningTable.findMany({ where: { ...where, isActive: true }, include: { ...party, branch: { select: { floorPlan: { select: { floors: true } } } } } })
@@ -240,6 +262,7 @@ route(BranchOffice, 'list', 'GET /staff/branches')
 route(BranchOffice, 'add', 'POST /staff/branches')
 route(BranchOffice, 'edit', 'PUT /staff/branches/{id}')
 route(BranchOffice, 'hours', 'PUT /staff/branches/{id}/hours')
+route(BranchOffice, 'zones', 'PUT /staff/branches/{id}/zones')
 route(BranchOffice, 'plan', 'GET /staff/branches/{id}/plan')
 route(BranchOffice, 'savePlan', 'PUT /staff/branches/{id}/plan')
 route(BranchOffice, 'tables', 'GET /staff/tables')

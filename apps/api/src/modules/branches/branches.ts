@@ -4,7 +4,8 @@ import { Database } from '../../database.ts'
 import { DomainError } from '../../errors.ts'
 import type { Prisma } from '../../generated/prisma/client.ts'
 import { route, type Input } from '../../http.ts'
-import { isOpen, nextOpening, slots, type BranchFacts } from './branches.rules.ts'
+import { isOpen, nextOpening, slots, type BranchFacts, type Place } from './branches.rules.ts'
+import { whoDelivers, type Reach } from './zones.rules.ts'
 
 /** With its hours, and the special days that can still matter. */
 export const withHours = (now: Date) => ({ hours: { orderBy: [{ dayOfWeek: 'asc' }, { opensMin: 'asc' }] }, hourExceptions: { where: { date: { gte: new Date(now.getTime() - 3 * 86_400_000) } } } }) satisfies Prisma.BranchInclude
@@ -13,6 +14,9 @@ export const factsOf = (b: Row): BranchFacts => ({
   id: b.id, isActive: b.isActive, isPaused: b.isPaused, acceptsDelivery: b.acceptsDelivery, deliveryKm: Number(b.deliveryKm), latitude: Number(b.latitude), longitude: Number(b.longitude), timezone: b.timezone,
   hours: b.hours, specialDays: b.hourExceptions.map((x) => ({ ...x, date: x.date.toISOString().slice(0, 10) })),
 })
+/** What decides where it delivers. */
+export const withZones = { zones: { where: { isActive: true } } } satisfies Prisma.BranchInclude
+export const reachOf = (b: Prisma.BranchGetPayload<{ include: typeof withZones }>): Reach => ({ ...b, deliveryKm: Number(b.deliveryKm), latitude: Number(b.latitude), longitude: Number(b.longitude) })
 /** A branch in the words of openapi.yaml. An own QR code without a text leads nowhere, so that way to pay is off. */
 export function shownBranch(b: Row, ownQr: boolean, now: Date) {
   const facts = factsOf(b)
@@ -49,6 +53,13 @@ export class Branches {
     if (!b) throw new DomainError('NOT_FOUND')
     return { items: slots(factsOf(b), b.prepMinutes, now).map((s) => ({ ...s, available: true })) }
   }
+  /** The nearest branch that goes there. Whether it is open now is on the branch itself. */
+  async delivery({ body }: Input<Place>) {
+    const found = whoDelivers((await this.db.q.branch.findMany({ where: { isActive: true, acceptsDelivery: true }, include: withZones })).map(reachOf), body)
+    if (!found) throw new DomainError('OUT_OF_ZONE')
+    const { branch, delivery: d } = found
+    return { branchId: branch.id, feeMinor: Number(d.feeMinor), minOrderMinor: Number(d.minOrderMinor), etaMinMinutes: d.etaMinMinutes, etaMaxMinutes: d.etaMaxMinutes }
+  }
   async plan({ params }: Input) {
     const b = await this.db.q.branch.findFirst({ where: { id: params['id'] ?? '', isActive: true }, select: { floorPlan: true, tables: { where: { isActive: true }, select: { id: true, number: true, seats: true, _count: { select: { sessions: { where: { status: { not: 'CLOSED' } } } } } } } } })
     if (!b) throw new DomainError('NOT_FOUND')
@@ -64,3 +75,4 @@ route(Branches, 'restaurant', 'GET /restaurant')
 route(Branches, 'list', 'GET /branches')
 route(Branches, 'slots', 'GET /branches/{id}/slots')
 route(Branches, 'plan', 'GET /branches/{id}/plan')
+route(Branches, 'delivery', 'POST /delivery/quote')
