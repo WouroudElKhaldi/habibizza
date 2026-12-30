@@ -100,6 +100,7 @@ html[data-big] .categories button{padding-inline:var(--x1)}
 .toppings li>button,.bill-items li>button,.methods button{display:flex;align-items:center;gap:var(--x3);inline-size:100%;min-block-size:var(--size-touch);padding:var(--x2) var(--x4);text-align:start;font:var(--t-label)}
 .toppings li>button>span{display:grid;justify-items:start;gap:var(--x1)}
 .toppings li>button>span,.bill-items li>button>span:nth-child(2){flex:1}
+@media(max-width:399px){html[data-big] .toppings li>button{display:grid;grid-template-columns:auto auto minmax(0,1fr);row-gap:var(--x1)}html[data-big] .toppings li>button>:is(i,.ui-ingredient){grid-row:span 2}html[data-big] .toppings li>button>small{grid-column:3}} /* lint-ok: large words on a small phone: the price goes under the name */
 .toppings li>button:disabled,.bill-items li>button:disabled{color:var(--text-muted);cursor:not-allowed}
 :is(.toppings,.bill-items) :disabled :is(i,.ui-ingredient){opacity:.45}
 .toppings i,.bill-items i,.methods i{display:grid;place-items:center;flex:none;inline-size:var(--x6);block-size:var(--x6);border-radius:var(--r-sm);box-shadow:inset 0 0 0 2px var(--text-muted)}

@@ -38,3 +38,15 @@ test('no category name breaks in the middle on the narrowest phones', async ({ p
     expect(await name.evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size }), `at ${width}`).toBe(1)
   }
 })
+
+test('with large text on the narrowest phone, "Take off" and the price of a topping keep their place', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/app/me'); await page.getByRole('switch', { name: 'Large text' }).click()
+  await page.goto('/app/build/diavola'); await button(page, 'Take off').click()
+  for (const row of await page.getByRole('checkbox', { name: /^No / }).all()) expect(await row.evaluate((x) => [...x.querySelectorAll('*')].every((e) => e.getBoundingClientRect().right <= innerWidth))).toBe(true)
+  await page.goto('/t/habibi-1'); await button(page, 'Large text').click()
+  await page.getByLabel('Your name').fill('Omar'); await button(page, 'Open the table').click()
+  await page.getByLabel('Search the menu').fill('Diavola'); await button(page, 'Add Diavola').click()
+  const rows = page.locator('.toppings li > button'); await expect(rows.first()).toBeVisible()
+  expect(await rows.evaluateAll((all) => all.filter((x) => (x.querySelector('small')?.getBoundingClientRect().right ?? 0) > x.getBoundingClientRect().right - parseFloat(getComputedStyle(x).paddingRight) + 1).map((x) => x.textContent))).toEqual([])
+})
