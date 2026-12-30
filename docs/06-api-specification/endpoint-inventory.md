@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**190 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**192 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -178,6 +178,7 @@
 | `PATCH /staff/tables/{id}` | Edit a table | Staff | `tables.manage` |  |
 | `POST /staff/tables/{id}/qr` | Replace the QR code | Staff | `tables.manage` |  |
 | `POST /staff/tables/{id}/session` | Open a table for guests | Staff | `tables.serve` | needs Idempotency-Key |
+| `GET /staff/table-sessions` | All open parties of a branch, the longest there first | Staff | `tables.serve` or `payments.take` | with `closedSince` also those closed since then |
 | `GET /staff/table-sessions/{id}` | The party at a table: guests, basket, rounds, bill | Staff | `tables.serve` or `payments.take` |  |
 | `POST /staff/table-sessions/{id}/guests` | Add a guest without a phone | Staff | `tables.serve` or `payments.take` | needs Idempotency-Key |
 | `POST /staff/table-sessions/{id}/approve` | Approve the party | Staff | `tables.serve` | needs Idempotency-Key |
@@ -198,6 +199,7 @@
 | `POST /staff/cash-shifts/current/close` | Count and close | Staff | `cash.shift` | needs Idempotency-Key |
 | `GET /staff/table-sessions/{id}/bill` | Table bill | Staff | `payments.take` |  |
 | `POST /staff/table-sessions/{id}/shares` | Split a bill for guests | Staff | `payments.take` | needs Idempotency-Key |
+| `DELETE /staff/table-sessions/{id}/shares/{shareId}` | Give up an unpaid share, so that its dishes are free again | Staff | `payments.take` |  |
 | `POST /staff/payments/cash` | Take cash for an order or a share | Staff | `payments.take` | needs Idempotency-Key |
 | `POST /staff/payments/{id}/confirm` | Money for our own Whish QR code arrived | Staff | `payments.take` | needs Idempotency-Key |
 

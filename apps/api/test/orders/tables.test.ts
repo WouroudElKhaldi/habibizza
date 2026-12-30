@@ -13,9 +13,9 @@ type Headers = Record<string, string>
 type Cart = { version: number; items: { id: string; guestId: string | null; guestName: string | null; quantity: number }[] }
 type Share = { id: string; label: string; status: string; amountMinor: number; tipMinor: number; method: string | null; guestId: string | null; items: { orderItemId: string; allocatedMinor: number }[] }
 type Bill = { items: { orderItemId: string; guestId: string | null; guestName: string | null; lineTotalMinor: number; coveredMinor: number; paidMinor: number }[]; totals: { totalMinor: number; tipMinor: number }; paidMinor: number; reservedMinor: number; remainingMinor: number; shares: Share[] }
-type Round = { id: string; status: string; roundNumber: number; tableNumber: string; items: { id: string; guestName: string | null }[]; totals: { totalMinor: number } }
-type Party = { id: string; tableId: string; tableNumber: string; status: string; joinCode: string; approved: boolean; guests: { id: string; displayName: string; colorIndex: number; isMe: boolean }[]; cart: Cart | null; rounds: Round[]; bill: Bill }
-type Call = { id: string; note: string | null; type: string; status: string; shareId: string | null; tableNumber: string }
+type Round = { id: string; status: string; roundNumber: number; tableNumber: string; items: { id: string; guestId: string | null; guestName: string | null }[]; totals: { totalMinor: number } }
+type Party = { id: string; tableId: string; tableNumber: string; status: string; joinCode: string; approved: boolean; openedAt: string; closedAt: string | null; guests: { id: string; displayName: string; colorIndex: number; isMe: boolean; byStaff: boolean }[]; cart: Cart | null; rounds: Round[]; bill: Bill }
+type Call = { id: string; sessionId: string; guestName: string | null; note: string | null; type: string; status: string; shareId: string | null; tableNumber: string }
 
 let s: Awaited<ReturnType<typeof start>>, beirut = '', pizza = ''
 const people: Record<string, Headers> = {}
@@ -79,7 +79,7 @@ describe('joining', () => {
     const t = await table(), before = await ask<{ isTaken: boolean; guestCount: number; tableNumber: string; isOpenNow: boolean }>('GET', `/tables/${t.qrToken}`)
     expect(before.json).toMatchObject({ tableNumber: t.number, isTaken: false, guestCount: 0, isOpenNow: true })
     const { phone, party } = await join(t.qrToken, ' Nour ')
-    expect([party.guests, party.approved, party.status, party.joinCode.length, party.cart?.items]).toEqual([[{ id: phone.id, displayName: 'Nour', colorIndex: 0, isMe: true }], false, 'OPEN', 4, []])
+    expect([party.guests, party.approved, party.status, party.joinCode.length, party.cart?.items]).toEqual([[{ id: phone.id, displayName: 'Nour', colorIndex: 0, isMe: true, byStaff: false }], false, 'OPEN', 4, []])
     const next = (body: object, by?: Headers) => ask<{ guestToken: string; session: Party }>('POST', `/tables/${t.qrToken}/join`, body, by)
     expect((await next({ displayName: 'Rita' })).code).toBe('JOIN_CODE_REQUIRED')
     expect((await next({ displayName: 'Rita', joinCode: party.joinCode === '0000' ? '1111' : '0000' })).code).toBe('JOIN_CODE_INVALID')
@@ -321,6 +321,37 @@ describe('waiters', () => {
     expect([(await go('cashier', 'POST', '/approve')).code, (await go('cashier', 'POST', '/move', { tableId: newId() })).code, (await go('chef', 'GET', '')).code]).toEqual(Array(3).fill('FORBIDDEN'))
     expect([(await go('cashier', 'GET', '')).status, (await go('cashier', 'POST', '/guests', { displayName: 'Grandma' })).status, (await go('cashier', 'POST', '/close')).json.status]).toEqual([200, 201, 'CLOSED'])
   })
+  it('see all open parties at once, exactly as one by one, and those closed since then', async () => {
+    const since = new Date().toISOString(), one = await eating('Nour', 'Karim'), two = await seated('Hala'), gone = await seated('Rami'), here = [one.id, two.id, gone.id]
+    await staff('waiter', 'POST', `/staff/table-sessions/${one.id}/guests`, { displayName: 'Grandma' })
+    await staff('waiter', 'POST', `/staff/table-sessions/${gone.id}/close`)
+    const list = async (query = '', who = 'waiter') => { const a = await staff<{ items: Party[] }>(who, 'GET', `/staff/table-sessions${query}`); expect(a.status, JSON.stringify(a.json)).toBe(200); return a.json.items.filter((p) => here.includes(p.id)) }
+    const open = await list(), all = await list(`?closedSince=${since}`, 'cashier')
+    expect([open.map((p) => p.id), all.map((p) => p.id), all.map((p) => p.closedAt === null)]).toEqual([[one.id, two.id], here, [true, true, false]])
+    for (const p of all) expect(p).toEqual((await staff('waiter', 'GET', `/staff/table-sessions/${p.id}`)).json)
+    const [first] = open
+    expect(first?.guests.map((g) => [g.displayName, g.byStaff])).toEqual([['Nour', false], ['Karim', false], ['Grandma', true]])
+    expect(first?.rounds.flatMap((x) => x.items.map((i) => i.guestId === first.guests.find((g) => g.displayName === i.guestName)?.id))).not.toContain(false)
+    expect(first?.bill.totals.totalMinor).toBeGreaterThan(0)
+    expect(Date.parse(first?.openedAt ?? '')).toBeGreaterThanOrEqual(Date.parse(since))
+    expect((await staff('waiter', 'GET', '/staff/table-sessions?closedSince=2020-01-01T00:00:00Z')).details).toEqual({ fields: [{ field: 'closedSince', rule: 'range' }] })
+    expect((await staff('chef', 'GET', '/staff/table-sessions')).code).toBe('FORBIDDEN')
+  })
+  it('the guest changed their mind: the till frees the dishes at once, but not what is paid or being paid', async () => {
+    const { id, phones: [a] } = await eating('Nour'), free = (share: string, who = 'cashier', party = id) => staff(who, 'DELETE', `/staff/table-sessions/${party}/shares/${share}`), left = async () => (await look(a)).bill.remainingMinor - (await look(a)).bill.reservedMinor
+    const before = await left(), share = (await a.go<Share>('POST', '/shares', { mode: 'FULL' })).json
+    expect((await a.go('POST', `/shares/${share.id}/pay`, { method: 'CASH_AT_TABLE', tipMinor: 0 })).status).toBeLessThan(300)
+    const calls = async () => (await staff<{ items: Call[] }>('waiter', 'GET', '/staff/service-requests')).json.items.filter((c) => c.sessionId === id)
+    expect((await calls()).map((c) => [c.type, c.guestName, c.shareId])).toEqual([['CASH', 'Nour', share.id]])
+    const other = await seated('Karim')
+    expect([(await free(share.id, 'chef')).code, (await free(share.id, 'cashier', other.id)).code, (await free(newId())).code]).toEqual(['FORBIDDEN', 'NOT_FOUND', 'NOT_FOUND'])
+    expect([(await free(share.id)).status, (await free(share.id)).status, await calls(), await left()]).toEqual([204, 204, [], before])
+    const paid = (await a.go<Share>('POST', '/shares', { mode: 'AMOUNT', amountMinor: 100 })).json
+    expect([(await cash(paid.id, 100)).status, (await free(paid.id)).code]).toEqual([200, 'SHARE_LOCKED'])
+    const whish = (await a.go<Share>('POST', '/shares', { mode: 'AMOUNT', amountMinor: 100 })).json
+    expect((await a.go('POST', `/shares/${whish.id}/pay`, { method: 'WHISH', tipMinor: 0 })).status).toBeLessThan(300)
+    expect((await free(whish.id)).code).toBe('SHARE_LOCKED')
+  })
   it('move a party with everything, not onto others', async () => {
     const { id, phones: [a], t } = await eating('Nour'), busy = await seated('Karim'), free = await table(), move = (tableId: string) => staff('waiter', 'POST', `/staff/table-sessions/${id}/move`, { tableId })
     expect((await move(busy.t.id)).code).toBe('TABLE_OCCUPIED')
@@ -330,7 +361,7 @@ describe('waiters', () => {
   })
   it('hear a call once, and say when it is done; the floor shows it', async () => {
     const { t, phones: [a] } = await seated('Nour'), call = (body: object) => a.go<Call>('POST', '/requests', body), one = await call({ type: 'WATER', note: 'cold' })
-    expect([(await call({ type: 'WATER' })).json.id, one.json.tableNumber, one.json.status, one.json.note]).toEqual([one.json.id, t.number, 'OPEN', 'cold'])
+    expect([(await call({ type: 'WATER' })).json.id, one.json.tableNumber, one.json.status, one.json.note, one.json.guestName]).toEqual([one.json.id, t.number, 'OPEN', 'cold', 'Nour'])
     const state = async () => (await staff<{ items: { id: string; state: string }[] }>('waiter', 'GET', '/staff/tables')).json.items.find((x) => x.id === t.id)?.state
     expect(await state()).toBe('NEEDS_HELP')
     expect((await call({ type: 'CASH', shareId: newId() })).details).toEqual({ fields: [{ field: 'shareId', rule: 'unknown' }] })

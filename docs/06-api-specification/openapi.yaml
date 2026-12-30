@@ -5584,6 +5584,68 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /staff/table-sessions/{id}/shares/{shareId}:
+    delete:
+      tags:
+      - Cashier
+      summary: Give up an unpaid share, so that its dishes are free again
+      operationId: deleteStaffTableSessionsIdSharesShareId
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: payments.take
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: shareId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: SHARE_LOCKED, SESSION_CLOSED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /staff/payments/cash:
     post:
       tags:
@@ -9948,6 +10010,66 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /staff/table-sessions:
+    get:
+      tags:
+      - Waiter and tables
+      summary: All open parties of a branch, the longest there first
+      operationId: getStaffTableSessions
+      security:
+      - staffCookie: []
+      x-permission: tables.serve
+      parameters:
+      - $ref: "#/components/parameters/StaffBranch"
+      - name: closedSince
+        in: query
+        description: Also the parties that were closed since then, at most two days back
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TableSessionList'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /staff/table-sessions/{id}:
     get:
       tags:
@@ -12108,6 +12230,11 @@ components:
           format: int64
           minimum: 0
           description: Minor units, for example cents
+        guestId:
+          description: Who at the table ordered it. Null everywhere else, and for the whole table
+          type:
+          - string
+          - 'null'
         guestName:
           type:
           - string
@@ -12164,6 +12291,7 @@ components:
       - quantity
       - unitPriceMinor
       - lineTotalMinor
+      - guestId
       - guestName
       - kitchenStage
       - productNameAr
@@ -12468,11 +12596,15 @@ components:
           type: integer
         isMe:
           type: boolean
+        byStaff:
+          type: boolean
+          description: Somebody without a phone, added by the staff
       required:
       - id
       - displayName
       - colorIndex
       - isMe
+      - byStaff
     TableJoined:
       type: object
       additionalProperties: false
@@ -12529,6 +12661,15 @@ components:
           type:
           - string
           - "null"
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          description: Null while the party is still there
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
       required:
       - id
       - tableNumber
@@ -12543,6 +12684,18 @@ components:
       - branchId
       - branchName
       - branchNameAr
+      - openedAt
+      - closedAt
+    TableSessionList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TableSession'
+      required:
+      - items
     RoundCreate:
       type: object
       additionalProperties: false
@@ -12580,6 +12733,14 @@ components:
         id:
           type: string
           format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        guestName:
+          description: Who asked, null when unknown
+          type:
+          - string
+          - 'null'
         tableNumber:
           type: string
         type:
@@ -12611,6 +12772,8 @@ components:
           description: What the guest typed
       required:
       - id
+      - sessionId
+      - guestName
       - tableNumber
       - type
       - status
@@ -13162,6 +13325,9 @@ components:
         csrfToken:
           type: string
           description: For X-CSRF-Token, also after the page was loaded again
+        onShift:
+          type: boolean
+          description: Clocked in now
       required:
       - id
       - fullName
@@ -13169,6 +13335,7 @@ components:
       - branchIds
       - permissions
       - csrfToken
+      - onShift
     DeviceInput:
       type: object
       additionalProperties: false

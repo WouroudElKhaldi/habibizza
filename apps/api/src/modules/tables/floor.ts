@@ -11,9 +11,11 @@ import { newToken, sha256 } from '../auth/secrets.ts'
 import { Baskets } from '../cart/baskets.ts'
 import { followDishes } from '../orders/orders.rules.ts'
 import { lockOrder, moveOrder } from '../orders/move.ts'
-import { addShare, changed, dropShares, lockParty, lockShares, money, mustBeOpen, requestShown, shownBill, shownParty, withTable, type ShareInput } from './party.ts'
+import { addShare, changed, dropShares, giveUpShare, lockParty, lockShares, money, mustBeOpen, openShare, requestShown, shownBill, shownParties, shownParty, withTable, type ShareInput } from './party.ts'
 import { addGuest, lockTable, openParty } from './tables.ts'
 import { bill, mayClose } from './tables.rules.ts'
+
+const MOST_HOURS_BACK = 48
 
 /** What waiters and the till do with the party at a table. */
 export class Floor {
@@ -82,6 +84,12 @@ export class Floor {
       return shownParty(this.db, this.baskets, id)
     })
   }
+  /** For the waiter page and the till, which also shows what was closed today. */
+  async all({ query }: Input) {
+    const { branchId: asked, closedSince } = query as { branchId?: string; closedSince?: string }, branchId = oneBranch(this.here, asked), since = closedSince === undefined ? undefined : new Date(closedSince)
+    if (since && Date.now() - since.getTime() > MOST_HOURS_BACK * 3_600_000) throw wrong('closedSince', 'range')
+    return { items: await shownParties(this.db, this.baskets, { table: { branchId }, ...(since ? { OR: [{ closedAt: null }, { closedAt: { gte: since } }] } : { closedAt: null }) }) }
+  }
   async one({ params }: Input) {
     const id = params['id'] ?? '', s = await this.db.q.tableSession.findUnique({ where: { id }, select: { table: { select: { branchId: true } } } })
     if (!s) throw new DomainError('NOT_FOUND')
@@ -93,7 +101,7 @@ export class Floor {
     const id = params['id'] ?? ''
     return this.db.transaction(async (tx) => {
       mustBeOpen(await this.party(tx, id, this.here))
-      await addGuest(tx, id, { id: newId(), displayName: clean(body.displayName, 'displayName'), tokenHash: sha256(newToken()) })
+      await addGuest(tx, id, { id: newId(), displayName: clean(body.displayName, 'displayName'), tokenHash: sha256(newToken()), byStaff: true })
       await changed(this.db, id)
       return shownParty(this.db, this.baskets, id)
     })
@@ -158,10 +166,19 @@ export class Floor {
       return addShare(this.db, id, body, guest)
     })
   }
+  /** The guest changed their mind: the dishes are free again at once. */
+  unshare({ params }: Input) {
+    const id = params['id'] ?? ''
+    return this.db.transaction(async (tx) => {
+      mustBeOpen(await this.party(tx, id, 'payments.take'))
+      await giveUpShare(this.db, await openShare(tx, id, params['shareId'] ?? ''))
+    })
+  }
 }
 for (const [i, part] of [Database, Baskets].entries()) Inject(part)(Floor, undefined, i)
 Controller()(Floor)
 route(Floor, 'open', 'POST /staff/tables/{id}/session')
+route(Floor, 'all', 'GET /staff/table-sessions')
 route(Floor, 'one', 'GET /staff/table-sessions/{id}')
 route(Floor, 'guest', 'POST /staff/table-sessions/{id}/guests')
 route(Floor, 'approve', 'POST /staff/table-sessions/{id}/approve')
@@ -171,3 +188,4 @@ route(Floor, 'calls', 'GET /staff/service-requests')
 route(Floor, 'done', 'POST /staff/service-requests/{id}/done')
 route(Floor, 'bill', 'GET /staff/table-sessions/{id}/bill')
 route(Floor, 'share', 'POST /staff/table-sessions/{id}/shares')
+route(Floor, 'unshare', 'DELETE /staff/table-sessions/{id}/shares/{shareId}')

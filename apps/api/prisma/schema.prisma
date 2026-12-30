@@ -1558,6 +1558,7 @@ model TableSession {
 
   @@index([tableId, status])
   @@index([waiterUserId])
+  @@index([closedAt])
   @@map("table_sessions")
 }
 
@@ -1571,6 +1572,8 @@ model TableGuest {
   colorIndex  Int          @map("color_index") @db.SmallInt
   /// SHA-256 of the guest token.
   tokenHash   String       @unique @map("token_hash") @db.Char(64)
+  /// Somebody without a phone, added by the staff.
+  byStaff     Boolean      @default(false) @map("by_staff")
   joinedAt    DateTime     @default(now()) @map("joined_at") @db.Timestamptz(3)
   leftAt      DateTime?    @map("left_at") @db.Timestamptz(3)
   session     TableSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -1578,6 +1581,7 @@ model TableGuest {
   cartItems   CartItem[]
   orderItems  OrderItem[]
   shares      BillShare[]
+  requests    ServiceRequest[]
 
   @@unique([sessionId, displayName])
   @@index([userId])
@@ -1648,6 +1652,8 @@ model OrderAdjustment {
 model ServiceRequest {
   id              String               @id @db.Uuid
   sessionId       String               @map("session_id") @db.Uuid
+  /// Who asked.
+  guestId         String?              @map("guest_id") @db.Uuid
   type            ServiceRequestType
   /// Only for CASH, and only a share of the same party.
   shareId         String?              @map("share_id") @db.Uuid
@@ -1658,9 +1664,11 @@ model ServiceRequest {
   handledAt       DateTime?            @map("handled_at") @db.Timestamptz(3)
   session         TableSession         @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   share           BillShare?           @relation(fields: [shareId], references: [id], onDelete: SetNull)
+  guest           TableGuest?          @relation(fields: [guestId], references: [id], onDelete: SetNull)
 
   @@index([sessionId, status])
   @@index([shareId])
+  @@index([guestId])
   @@map("service_requests")
 }
 

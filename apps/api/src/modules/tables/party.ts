@@ -40,19 +40,26 @@ export const shownShare = (s: ShareRow) => ({
   items: s.items.map((i) => ({ orderItemId: i.orderItemId, allocatedMinor: Number(i.allocatedMinor) })),
 })
 
+const sharesOnBill = { where: { status: { not: 'CANCELLED' } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: shareParts } satisfies Prisma.TableSession$sharesArgs
+type Billed = Prisma.OrderGetPayload<{ include: { items: true; adjustments: { select: { type: true; orderItemId: true; amountMinor: true } } } }>
 /** The rounds and the parts of the bill as the rules see them. */
 export async function money(db: Database, sessionId: string) {
   const orders = await db.q.order.findMany({ where: { tableSessionId: sessionId, status: { in: onBill } }, orderBy: { roundNumber: 'asc' }, include: { items: { orderBy: { position: 'asc' } }, adjustments: true } })
-  const rows = await db.q.billShare.findMany({ where: { sessionId, status: { not: 'CANCELLED' } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: shareParts })
+  const rows = await db.q.billShare.findMany({ ...sharesOnBill, where: { sessionId, ...sharesOnBill.where } })
+  return counted(orders, rows, await currencyOf(db))
+}
+const currencyOf = async (db: Database) => (await db.q.restaurant.findFirstOrThrow({ select: { currency: true } })).currency
+function counted(orders: Billed[], rows: ShareRow[], currency: string) {
   const rounds = orders.map((o): Round => ({
     totalMinor: o.totalMinor, adjustedMinor: o.adjustments.reduce((a, x) => a + x.amountMinor, 0n),
     // Nobody pays for a gift either.
     dishes: o.items.map((i) => ({ id: i.id, lineTotalMinor: i.lineTotalMinor, voided: o.adjustments.some((a) => a.type !== 'DISCOUNT' && a.orderItemId === i.id) })),
   }))
-  return { orders, rounds, rows, shares: rows.map(shareFacts), currency: (await db.q.restaurant.findFirstOrThrow({ select: { currency: true } })).currency }
+  return { orders, rounds, rows, shares: rows.map(shareFacts), currency }
 }
-export async function shownBill(db: Database, sessionId: string) {
-  const { orders, rounds, rows, shares, currency } = await money(db, sessionId), b = bill(rounds, shares, new Date()), dishes = new Map(b.dishes.map((d) => [d.id, d]))
+export const shownBill = async (db: Database, sessionId: string) => billOf(await money(db, sessionId))
+function billOf({ orders, rounds, rows, shares, currency }: ReturnType<typeof counted>) {
+  const b = bill(rounds, shares, new Date()), dishes = new Map(b.dishes.map((d) => [d.id, d]))
   const sum = (k: 'subtotalMinor' | 'discountMinor' | 'deliveryFeeMinor' | 'serviceChargeMinor' | 'taxMinor' | 'taxIncludedMinor') => Number(orders.reduce((a, o) => a + o[k], 0n))
   return {
     currency, paidMinor: Number(b.paidMinor), reservedMinor: Number(b.reservedMinor), remainingMinor: Number(b.remainingMinor), adjustmentsMinor: Number(rounds.reduce((a, r) => a + r.adjustedMinor, 0n)),
@@ -69,14 +76,35 @@ export async function shownBill(db: Database, sessionId: string) {
 
 /** `guestId`: who looks. The staff are nobody at the table. */
 export async function shownParty(db: Database, baskets: Baskets, id: string, guestId?: string) {
-  const s = await db.q.tableSession.findUniqueOrThrow({ where: { id }, include: { table: { include: { branch: { select: { name: true, nameAr: true } } } }, guests: { where: { leftAt: null }, orderBy: { colorIndex: 'asc' } }, carts: { where: { status: 'ACTIVE' }, take: 1, select: { id: true } }, orders: { orderBy: { roundNumber: 'asc' }, include: parts } } })
-  return {
-    id, tableId: s.tableId, tableNumber: s.table.number, branchId: s.table.branchId, branchName: s.table.branch.name, branchNameAr: s.table.branch.nameAr, status: s.status, joinCode: s.joinCode, approved: s.approvedAt !== null,
-    guests: s.guests.map((g) => ({ id: g.id, displayName: g.displayName, colorIndex: g.colorIndex, isMe: g.id === guestId })),
-    cart: s.carts[0] ? await baskets.shown(s.carts[0].id) : null, rounds: s.orders.map((o) => shown(o)), bill: await shownBill(db, id),
-  }
+  const [party] = await shownParties(db, baskets, { id }, guestId)
+  if (!party) throw new DomainError('NOT_FOUND')
+  return party
+}
+/** Read together, so that a full restaurant takes no more questions to the database than one table. Only baskets are priced one by one. */
+export async function shownParties(db: Database, baskets: Baskets, where: Prisma.TableSessionWhereInput, guestId?: string) {
+  const all = await db.q.tableSession.findMany({ where, orderBy: [{ openedAt: 'asc' }, { id: 'asc' }], include: { table: { include: { branch: { select: { name: true, nameAr: true } } } }, guests: { where: { leftAt: null }, orderBy: { colorIndex: 'asc' } }, carts: { where: { status: 'ACTIVE' }, take: 1, select: { id: true } }, orders: { orderBy: { roundNumber: 'asc' }, include: parts }, shares: sharesOnBill } }), currency = await currencyOf(db)
+  return Promise.all(all.map(async (s) => ({
+    id: s.id, tableId: s.tableId, tableNumber: s.table.number, branchId: s.table.branchId, branchName: s.table.branch.name, branchNameAr: s.table.branch.nameAr, status: s.status, joinCode: s.joinCode, approved: s.approvedAt !== null,
+    openedAt: s.openedAt.toISOString(), closedAt: s.closedAt?.toISOString() ?? null,
+    guests: s.guests.map((g) => ({ id: g.id, displayName: g.displayName, colorIndex: g.colorIndex, isMe: g.id === guestId, byStaff: g.byStaff })),
+    cart: s.carts[0] ? await baskets.shown(s.carts[0].id) : null, rounds: s.orders.map((o) => shown(o)), bill: billOf(counted(s.orders.filter((o) => onBill.includes(o.status)), s.shares, currency)),
+  })))
 }
 
+/** A part of the bill that can still be changed: not paid, and not being paid on the phone at this moment. Call it with the party locked. With `guestId` only their own. */
+export async function openShare(tx: Tx, sessionId: string, id: string, guestId?: string) {
+  await lockShares(tx, sessionId)
+  const s = await tx.billShare.findFirst({ where: { id, sessionId, ...(guestId === undefined ? {} : { guestId }) }, include: { payments: true } })
+  if (!s) throw new DomainError('NOT_FOUND')
+  if (s.status === 'PAID' || s.payments.some((p) => isOpen(p.status) && p.nextCheckAt)) throw new DomainError('SHARE_LOCKED')
+  return s
+}
+/** Giving it up twice is no mistake. */
+export async function giveUpShare(db: Database, s: { id: string; sessionId: string; status: string }) {
+  if (s.status === 'CANCELLED') return
+  await dropShares(db.q, [s.id])
+  await changed(db, s.sessionId)
+}
 /** Gives the dishes free again. A payment that nobody has taken yet goes with it. Only for shares that no payment company is working on. */
 export async function dropShares(tx: Tx, ids: string[]) {
   if (!ids.length) return
@@ -106,5 +134,5 @@ export async function stillFree(db: Database, sessionId: string, shareId: string
   const { dishes } = bill(rounds, shares, now)
   return s.items.every((i) => { const d = dishes.find((x) => x.id === i.orderItemId); return d !== undefined && i.allocatedMinor <= d.dueMinor - d.coveredMinor })
 }
-export const requestShown = (r: Prisma.ServiceRequestGetPayload<{ include: { session: { select: { table: { select: { number: true } } } } } }>) => ({ id: r.id, tableNumber: r.session.table.number, type: r.type, status: r.status, note: r.note, createdAt: r.createdAt.toISOString(), shareId: r.shareId })
-export const withTable = { session: { select: { table: { select: { number: true, branchId: true } } } } } satisfies Prisma.ServiceRequestInclude
+export const requestShown = (r: Prisma.ServiceRequestGetPayload<{ include: { session: { select: { table: { select: { number: true } } } }; guest: { select: { displayName: true } } } }>) => ({ id: r.id, sessionId: r.sessionId, guestName: r.guest?.displayName ?? null, tableNumber: r.session.table.number, type: r.type, status: r.status, note: r.note, createdAt: r.createdAt.toISOString(), shareId: r.shareId })
+export const withTable = { session: { select: { table: { select: { number: true, branchId: true } } } }, guest: { select: { displayName: true } } } satisfies Prisma.ServiceRequestInclude

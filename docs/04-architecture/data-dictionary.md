@@ -1135,7 +1135,7 @@ One party at one table, from first scan to paid.
 | `opened_at` | timestamptz(3) | no | `CURRENT_TIMESTAMP` |  |  |
 | `closed_at` | timestamptz(3) | yes |  |  |  |
 
-Indexes: (table_id, status); (waiter_user_id).  
+Indexes: (table_id, status); (waiter_user_id); (closed_at).  
 Partial unique `uq_session_open_table`: (table_id) where status <> 'CLOSED'.  
 
 ### table_guests
@@ -1150,6 +1150,7 @@ A person at the table. No account needed.
 | `display_name` | varchar(40) | no |  |  |  |
 | `color_index` | smallint | no |  |  | Index into the guest colour list. |
 | `token_hash` | char(64) | no |  | unique | SHA-256 of the guest token. |
+| `by_staff` | boolean | no | `false` |  | Somebody without a phone, added by the staff. |
 | `joined_at` | timestamptz(3) | no | `CURRENT_TIMESTAMP` |  |  |
 | `left_at` | timestamptz(3) | yes |  |  |  |
 
@@ -1214,6 +1215,7 @@ Call waiter, ask for the bill.
 |---|---|---|---|---|---|
 | `id` | uuid | no |  | PK |  |
 | `session_id` | uuid | no |  | FK → table_sessions (on delete cascade) |  |
+| `guest_id` | uuid | yes |  | FK → table_guests (on delete set null) | Who asked. |
 | `type` | ServiceRequestType | no |  |  |  |
 | `status` | ServiceRequestStatus | no | `'OPEN'` |  |  |
 | `note` | varchar(140) | yes |  |  |  |
@@ -1221,7 +1223,7 @@ Call waiter, ask for the bill.
 | `created_at` | timestamptz(3) | no | `CURRENT_TIMESTAMP` |  |  |
 | `handled_at` | timestamptz(3) | yes |  |  |  |
 
-Indexes: (session_id, status).  
+Indexes: (session_id, status); (guest_id).  
 
 ### deliveries
 

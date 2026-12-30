@@ -134,7 +134,9 @@ describe('a shared tablet', () => {
     expect(ins[0]?.json.id).toBe(ins[1]?.json.id)
     const people = async () => (await r.ask<{ items: { id: string; onShift: boolean; isOwner: boolean }[] }>('GET', '/staff/people?limit=100', undefined, boss)).json.items, seen = async () => (await people()).find((x) => x.id === p.id)?.onShift
     expect([await seen(), (await people()).filter((x) => x.isOwner).map((x) => x.id)]).toEqual([true, [owner.id]])
+    const mine = async () => (await r.ask<{ onShift: boolean }>('GET', '/staff/me', undefined, me)).json.onShift, before = await mine()
     const out = await tap('clock-out')
+    expect([before, await mine()]).toEqual([true, false])
     expect((await tap('clock-out')).json).toEqual(out.json)
     expect(await seen()).toBe(false)
   })

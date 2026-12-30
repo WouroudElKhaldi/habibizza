@@ -98,9 +98,9 @@ export class StaffAuth {
   }
 
   async who() {
-    const m = me(), u = await this.db.q.user.findUniqueOrThrow({ where: { id: m.userId }, select: { fullName: true } })
+    const m = me(), u = await this.db.q.user.findUniqueOrThrow({ where: { id: m.userId }, select: { fullName: true, staffShifts: { where: { endedAt: null }, take: 1, select: { id: true } } } })
     const branchIds = m.branches === 'everywhere' ? (await this.db.q.branch.findMany({ select: { id: true }, orderBy: { createdAt: 'asc' } })).map((b) => b.id) : [...m.branches]
-    return { id: m.userId, fullName: u.fullName ?? '', homeScreen: m.homeScreen, branchIds, permissions: [...m.access.keys()], csrfToken: csrfOf(this.ring.keys, m.sessionId) }
+    return { id: m.userId, fullName: u.fullName ?? '', homeScreen: m.homeScreen, branchIds, permissions: [...m.access.keys()], csrfToken: csrfOf(this.ring.keys, m.sessionId), onShift: u.staffShifts.length > 0 }
   }
   async logout() {
     await this.db.q.session.update({ where: { id: me().sessionId }, data: { revokedAt: new Date(), revokedReason: 'SIGNED_OUT' } })

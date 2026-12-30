@@ -1633,6 +1633,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/table-sessions/{id}/shares/{shareId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Give up an unpaid share, so that its dishes are free again */
+        delete: operations["deleteStaffTableSessionsIdSharesShareId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/payments/cash": {
         parameters: {
             query?: never;
@@ -2702,6 +2719,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/table-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All open parties of a branch, the longest there first */
+        get: operations["getStaffTableSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/table-sessions/{id}": {
         parameters: {
             query?: never;
@@ -3468,6 +3502,8 @@ export interface components {
              * @description Minor units, for example cents
              */
             lineTotalMinor: number;
+            /** @description Who at the table ordered it. Null everywhere else, and for the whole table */
+            guestId: string | null;
             guestName: string | null;
             /** @enum {string} */
             kitchenStage: "QUEUED" | "OVEN" | "SLICE" | "PACK" | "READY" | "SERVED";
@@ -3561,6 +3597,8 @@ export interface components {
             displayName: string;
             colorIndex: number;
             isMe: boolean;
+            /** @description Somebody without a phone, added by the staff */
+            byStaff: boolean;
         };
         TableJoined: {
             guestToken: string;
@@ -3584,6 +3622,13 @@ export interface components {
             branchId: string;
             branchName: string;
             branchNameAr: string | null;
+            /** Format: date-time */
+            openedAt: string;
+            /** @description Null while the party is still there */
+            closedAt: string | null;
+        };
+        TableSessionList: {
+            items: components["schemas"]["TableSession"][];
         };
         RoundCreate: {
             cartVersion: number;
@@ -3601,6 +3646,10 @@ export interface components {
         ServiceRequest: {
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            sessionId: string;
+            /** @description Who asked, null when unknown */
+            guestName: string | null;
             tableNumber: string;
             /** @enum {string} */
             type: "CALL_WAITER" | "BILL" | "CASH" | "WATER" | "CLEAN" | "OTHER";
@@ -3831,6 +3880,8 @@ export interface components {
             permissions: string[];
             /** @description For X-CSRF-Token, also after the page was loaded again */
             csrfToken: string;
+            /** @description Clocked in now */
+            onShift: boolean;
         };
         DeviceInput: {
             name: string;
@@ -12265,6 +12316,81 @@ export interface operations {
             };
         };
     };
+    deleteStaffTableSessionsIdSharesShareId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description SHARE_LOCKED, SESSION_CLOSED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     postStaffPaymentsCash: {
         parameters: {
             query?: never;
@@ -17921,6 +18047,85 @@ export interface operations {
                 };
             };
             /** @description VALIDATION_FAILED, IDEMPOTENCY_MISMATCH */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffTableSessions: {
+        parameters: {
+            query?: {
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
+                /** @description Also the parties that were closed since then, at most two days back */
+                closedSince?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableSessionList"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -30,7 +30,7 @@ const choice = (c: Item['customizations'][number], lang: 0 | 1) => `${c.quantity
 
 const line = (i: Item) => ({
   id: i.id, productName: nameOfDish(i), productNameAr: nameOfDishAr(i), variantName: i.variantName, variantNameAr: i.variantNameAr, choices: i.customizations.map((c) => choice(c, 0)), choicesAr: i.customizations.map((c) => choice(c, 1)),
-  quantity: i.quantity, unitPriceMinor: Number(i.unitPriceMinor), lineTotalMinor: Number(i.lineTotalMinor), guestName: i.guestName, kitchenStage: i.kitchenStage,
+  quantity: i.quantity, unitPriceMinor: Number(i.unitPriceMinor), lineTotalMinor: Number(i.lineTotalMinor), guestId: i.tableGuestId, guestName: i.guestName, kitchenStage: i.kitchenStage,
   allergens: i.allergens, containsHaram: i.containsHaram, isHalal: i.isHalal, removed: i.removedNames, removedAr: i.removedNamesAr,
 })
 const canCancel = (o: Row, now: Date) => { try { transition(factsOf(o), 'CANCELLED', { type: 'CUSTOMER' }, now); return true } catch (e) { if (e instanceof DomainError) return false; throw e } }

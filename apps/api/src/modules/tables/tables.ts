@@ -14,9 +14,8 @@ import { factsOf as branchFacts, withHours } from '../branches/branches.ts'
 import { isOpen, nextOpening } from '../branches/branches.rules.ts'
 import { Baskets, type ItemChange, type ItemInput } from '../cart/baskets.ts'
 import { Placing } from '../orders/place.ts'
-import { isOpen as isPending } from '../payments/payments.rules.ts'
 import { Payments } from '../payments/payments.ts'
-import { addShare, CASH_MINUTES, changed, dropShares, inMinutes, lockParty, lockShares, mustBeOpen, requestShown, SHARE_MINUTES, shownBill, shownParty, stillFree, withTable, type ShareInput } from './party.ts'
+import { addShare, CASH_MINUTES, changed, giveUpShare, inMinutes, lockParty, mustBeOpen, openShare, requestShown, SHARE_MINUTES, shownBill, shownParty, stillFree, withTable, type ShareInput } from './party.ts'
 
 const MOST_GUESTS = 50
 /** The guest at the table who asks. The door has checked that the party is still there. */
@@ -33,7 +32,7 @@ export async function openParty(tx: Tx, table: { id: string; branchId: string },
   return id
 }
 /** Call it with the table or the party locked. Two guests with one name could not tell their dishes apart. */
-export async function addGuest(tx: Tx, sessionId: string, g: { id: string; displayName: string; tokenHash: string }) {
+export async function addGuest(tx: Tx, sessionId: string, g: { id: string; displayName: string; tokenHash: string; byStaff?: boolean }) {
   if (!g.displayName) throw wrong('displayName', 'required')
   const all = await tx.tableGuest.findMany({ where: { sessionId }, select: { displayName: true } })
   if (all.some((x) => x.displayName.toLowerCase() === g.displayName.toLowerCase())) throw wrong('displayName', 'taken')
@@ -117,17 +116,17 @@ export class Tables {
 
   /** Asking twice for the same thing is one call. */
   ask({ body }: Input<{ type: ServiceRequestType; note?: string; shareId?: string }>) {
-    const { sessionId } = guest(), { type, shareId } = body, note = clean(body.note, 'note') || null
+    const { sessionId, guestId } = guest(), { type, shareId } = body, note = clean(body.note, 'note') || null
     return this.db.transaction(async (tx) => {
       mustBeOpen(await lockParty(tx, sessionId))
       if (shareId && (type !== 'CASH' || !(await tx.billShare.count({ where: { id: shareId, sessionId, status: { in: ['DRAFT', 'LOCKED'] } } })))) throw wrong('shareId', 'unknown')
-      return this.call(tx, sessionId, type, shareId ?? null, note)
+      return this.call(tx, guestId, sessionId, type, shareId ?? null, note)
     })
   }
-  private async call(tx: Tx, sessionId: string, type: ServiceRequestType, shareId: string | null, note: string | null) {
+  private async call(tx: Tx, guestId: string, sessionId: string, type: ServiceRequestType, shareId: string | null, note: string | null) {
     const old = await tx.serviceRequest.findFirst({ where: { sessionId, type, shareId, status: { not: 'DONE' } }, include: withTable })
     if (old) return requestShown(old)
-    const r = await tx.serviceRequest.create({ data: { id: newId(), sessionId, type, shareId, note }, include: withTable })
+    const r = await tx.serviceRequest.create({ data: { id: newId(), sessionId, guestId, type, shareId, note }, include: withTable })
     if (type === 'BILL') await tx.tableSession.update({ where: { id: sessionId }, data: { status: 'BILLING' } })
     await emit(this.db, { type: 'table.called', about: r.id, data: { requestId: r.id, sessionId, type }, live: [`table:${sessionId}`, `branch:${r.session.table.branchId}`] })
     await changed(this.db, sessionId)
@@ -147,20 +146,10 @@ export class Tables {
   private async mine(tx: Tx, id: string) {
     const { sessionId, guestId } = guest()
     mustBeOpen(await lockParty(tx, sessionId))
-    await lockShares(tx, sessionId)
-    const s = await tx.billShare.findFirst({ where: { id, sessionId, guestId }, include: { payments: true } })
-    if (!s) throw new DomainError('NOT_FOUND')
-    // Paid, or being paid on the phone at this moment.
-    if (s.status === 'PAID' || s.payments.some((p) => isPending(p.status) && p.nextCheckAt)) throw new DomainError('SHARE_LOCKED')
-    return s
+    return openShare(tx, sessionId, id, guestId)
   }
   giveUp({ params }: Input) {
-    return this.db.transaction(async (tx) => {
-      const s = await this.mine(tx, params['id'] ?? '')
-      if (s.status === 'CANCELLED') return
-      await dropShares(tx, [s.id])
-      await changed(this.db, s.sessionId)
-    })
+    return this.db.transaction(async (tx) => giveUpShare(this.db, await this.mine(tx, params['id'] ?? '')))
   }
   pay({ params, body }: Input<{ method: PaymentMethod; tipMinor: number }>) {
     return this.db.transaction(async (tx) => {
@@ -170,7 +159,7 @@ export class Tables {
       await tx.payment.updateMany({ where: { billShareId: s.id, status: 'PENDING' }, data: { status: 'CANCELLED' } })
       await tx.billShare.update({ where: { id: s.id }, data: { status: 'LOCKED', tipMinor, lockedUntil: inMinutes(body.method === 'WHISH' ? SHARE_MINUTES : CASH_MINUTES) } })
       const start = await this.payments.start({ billShareId: s.id }, body.method, s.amountMinor + tipMinor, s.currency)
-      if (cash) await this.call(tx, s.sessionId, 'CASH', s.id, null)
+      if (cash) await this.call(tx, guest().guestId, s.sessionId, 'CASH', s.id, null)
       else await tx.serviceRequest.updateMany({ where: { shareId: s.id, status: { not: 'DONE' } }, data: { status: 'DONE', handledAt: new Date() } })
       await changed(this.db, s.sessionId)
       return start
