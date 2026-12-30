@@ -21,9 +21,9 @@ const paid = ({ from, to, timezone, branches }: Span) => sql`
     FROM payments p LEFT JOIN orders o ON o.id = p.order_id LEFT JOIN bill_shares s ON s.id = p.bill_share_id LEFT JOIN table_sessions ts ON ts.id = s.session_id LEFT JOIN dining_tables t ON t.id = ts.table_id
     WHERE p.status IN ('CAPTURED', 'PARTIALLY_REFUNDED', 'REFUNDED') AND p.captured_at >= ${from} AND p.captured_at < ${to} ${inBranches(sql`COALESCE(o.branch_id, t.branch_id)`, branches)}
   ) money`
-/** Orders that did not come to nothing, at the time they were placed. */
+/** Orders that did not come to nothing, at the time they were placed, with what is really owed after corrections. */
 const placed = ({ from, to, timezone, branches }: Span) => sql`
-  SELECT o.id, o.total_minor AS total, o.created_at, o.scheduled_for, o.created_at AT TIME ZONE ${timezone} AS at FROM orders o
+  SELECT o.id, GREATEST(o.total_minor - COALESCE((SELECT sum(a.amount_minor) FROM order_adjustments a WHERE a.order_id = o.id), 0), 0) AS total, o.created_at, o.scheduled_for, o.created_at AT TIME ZONE ${timezone} AS at FROM orders o
   WHERE o.status NOT IN ('CANCELLED', 'REJECTED', 'PAYMENT_FAILED') AND o.created_at >= ${from} AND o.created_at < ${to} ${inBranches(sql`o.branch_id`, branches)}`
 
 /** The columns, and how the rows are read. All money in minor units; days and hours as on the clock of the branch. */
@@ -45,12 +45,13 @@ const reports: Record<string, { columns: string[]; rows: (s: Span) => Prisma.Sql
     columns: ['method', 'count', 'salesMinor', 'tipsMinor', 'refundedMinor'],
     rows: (s) => sql`SELECT method, count(*) AS count, sum(sales)::bigint AS "salesMinor", sum(tips)::bigint AS "tipsMinor", sum(refunded)::bigint AS "refundedMinor" FROM (${paid(s)}) p GROUP BY method ORDER BY 3 DESC, 1`,
   },
-  // Before discounts, without dishes that were taken off the bill. Half and half counts as a dish of its own, with the name it had last.
+  // Before discounts, without dishes that were taken off the bill. A gift was sold for nothing. Half and half counts as a dish of its own, with the name it had last.
   products: {
     columns: ['productId', 'name', 'nameAr', 'sold', 'minor'],
     rows: (s) => sql`
       SELECT "productId", (array_agg(name ORDER BY at DESC, id))[1] AS name, (array_agg(name_ar ORDER BY at DESC, id))[1] AS "nameAr", sum(quantity)::bigint AS sold, sum(line_total_minor)::bigint AS minor FROM (
-        SELECT i.id, p.at, i.product_id::text AS "productId", COALESCE(i.product_id::text, i.product_name) AS first, COALESCE(i.other_half_product_id::text, i.other_half_product_name) AS second, i.quantity, i.line_total_minor,
+        SELECT i.id, p.at, i.product_id::text AS "productId", COALESCE(i.product_id::text, i.product_name) AS first, COALESCE(i.other_half_product_id::text, i.other_half_product_name) AS second, i.quantity,
+          CASE WHEN EXISTS (SELECT 1 FROM order_adjustments a WHERE a.order_item_id = i.id AND a.type = 'COMP') THEN 0 ELSE i.line_total_minor END AS line_total_minor,
           i.product_name || COALESCE(' + ' || i.other_half_product_name, '') AS name,
           CASE WHEN i.other_half_product_name IS NULL THEN i.product_name_ar ELSE i.product_name_ar || ' + ' || i.other_half_product_name_ar END AS name_ar
         FROM (${placed(s)}) p JOIN order_items i ON i.order_id = p.id WHERE NOT EXISTS (SELECT 1 FROM order_adjustments a WHERE a.order_item_id = i.id AND a.type = 'VOID')

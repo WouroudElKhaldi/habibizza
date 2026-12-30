@@ -9,10 +9,10 @@ let r: Awaited<ReturnType<typeof restaurant>>, boss: Record<string, string>, man
 const read = (report: string, query = '?from=2026-01-04T22:00:00Z&to=2026-01-07T22:00:00Z', by = boss) => r.ask<Report>('GET', `/staff/reports/${report}${query}`, undefined, by)
 const rows = async (report: string, query?: string, by?: Record<string, string>) => (await read(report, query, by)).json.rows
 
-/** Placed and paid at the same moment. */
+/** Placed and paid at the same moment. It is over: the server itself rejects old orders that still wait for an answer. */
 async function sold(at: string, minor: number, more: { order?: Partial<Prisma.OrderUncheckedCreateInput>; paid?: Partial<Prisma.PaymentUncheckedCreateInput> | false; items?: { productName?: string; productNameAr?: string; otherHalfProductName?: string; quantity?: number; lineTotalMinor: bigint }[]; readyAfter?: number } = {}) {
   const id = newId(), createdAt = new Date(at), money = { currency: 'USD', createdAt }
-  await r.prisma.order.create({ data: { id, branchId: r.A, fulfilment: 'PICKUP', currencyExponent: 2, subtotalMinor: BigInt(minor) - BigInt(more.order?.tipMinor ?? 0), totalMinor: BigInt(minor), paymentMethod: 'WHISH', contactName: 'Lina Example', contactPhone: '+96100000001', ...money, ...more.order } })
+  await r.prisma.order.create({ data: { id, branchId: r.A, status: 'DELIVERED', fulfilment: 'PICKUP', currencyExponent: 2, subtotalMinor: BigInt(minor) - BigInt(more.order?.tipMinor ?? 0), totalMinor: BigInt(minor), paymentMethod: 'WHISH', contactName: 'Lina Example', contactPhone: '+96100000001', ...money, ...more.order } })
   for (const [position, i] of (more.items ?? []).entries()) await r.prisma.orderItem.create({ data: { id: newId(), orderId: id, position, productName: 'Margherita', variantName: 'Medium', isHalal: true, basePriceMinor: 0n, unitPriceMinor: i.lineTotalMinor / BigInt(i.quantity ?? 1), quantity: 1, ...i } })
   if (more.readyAfter !== undefined) await r.prisma.orderStatusHistory.create({ data: { id: newId(), orderId: id, toStatus: 'READY', actorType: 'STAFF', createdAt: new Date(createdAt.getTime() + more.readyAfter * 60_000) } })
   if (more.paid !== false) await r.prisma.payment.create({ data: { id: newId(), orderId: id, method: 'WHISH', status: 'CAPTURED', provider: 'pretend', amountMinor: BigInt(minor), capturedAt: createdAt, ...money, ...more.paid } })
@@ -52,11 +52,11 @@ it('sales: every day on the clock of the branch, also one with nothing', async (
   expect([a.status, a.json]).toEqual([200, { report: 'sales', currency: 'USD', columns: ['date', 'salesMinor', 'tipsMinor', 'refundedMinor', 'orders', 'averageMinor', 'minutesToReady'], rows: [
     ['2026-01-05', 1_000 + 1_700 + 500, 300, 0, 3, 1_167, 16],
     ['2026-01-06', 0, 0, 0, 0, 0, null],
-    ['2026-01-07', 400 + 1_000, 100 + 100, 1_200, 3, 1_067, null],
+    ['2026-01-07', 400 + 1_000, 100 + 100, 1_200, 3, 900, null],
   ] }])
 })
 it('somebody of one branch counts only that branch', async () => {
-  expect((await rows('sales', undefined, manager)).at(-1)).toEqual(['2026-01-07', 1_000, 200, 1_200, 2, 1_400, null])
+  expect((await rows('sales', undefined, manager)).at(-1)).toEqual(['2026-01-07', 1_000, 200, 1_200, 2, 1_150, null])
   const here = '?from=2026-01-06T22:00:00Z&to=2026-01-07T22:00:00Z'
   expect(await rows('sales', `${here}&branchId=${r.B}`)).toEqual([['2026-01-07', 400, 0, 0, 1, 400, null]])
   expect([(await read('sales', `${here}&branchId=${r.B}`, manager)).status, (await read('sales', here, await r.cookie((await r.staff('chef', r.A)).id))).status, (await read('sales', here, {})).status]).toEqual([404, 403, 401])
@@ -67,6 +67,12 @@ it('how people paid, and who took it', async () => {
 })
 it('dishes: by number, the dearest first when equal, without those taken off the bill or never made', async () => {
   expect(await rows('products')).toEqual([[null, 'Margherita', null, 3, 1_800], [null, 'Margherita + Funghi', null, 1, 1_700], [null, 'Tiramisu', null, 1, 900], [null, 'Cola', 'كولا', 1, 200]])
+})
+it('a gift was sold for nothing, and an order counts with what is really owed', async () => {
+  const id = await sold('2026-02-10T10:00:00Z', 1_000, { paid: false, items: [{ lineTotalMinor: 700n }, { productName: 'Cola', lineTotalMinor: 300n }] }), day = '?from=2026-02-09T22:00:00Z&to=2026-02-10T22:00:00Z'
+  const cola = await r.prisma.orderItem.findFirstOrThrow({ where: { orderId: id, productName: 'Cola' } })
+  await r.prisma.orderAdjustment.create({ data: { id: newId(), orderId: id, orderItemId: cola.id, type: 'COMP', amountMinor: 300n, reason: 'Long wait', createdByUserId: cashier.id } })
+  expect([await rows('products', day), await rows('sales', day)]).toEqual([[[null, 'Margherita', null, 1, 700], [null, 'Cola', null, 1, 0]], [['2026-02-10', 0, 0, 0, 1, 700, null]]])
 })
 it('hours: all 24', async () => {
   const all = await rows('hours')

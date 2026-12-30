@@ -72,6 +72,11 @@ describe('reviews', () => {
     expect((await Promise.all(ids.map((id) => set(id, 'PUBLISHED')))).map((x) => x.status)).toEqual([200, 200, 200])
     expect([(await read()).map((x) => [x.id, x.authorName]), await stars()]).toEqual([ids.toReversed().map((id) => [id, 'Omar']), [4.3, 3]])
     await set(need(ids[0]), 'HIDDEN')
+    const waits = await signedIn('Rami Example'), id = (await rate(await eaten(waits.id, [line(dish('cola'))]), dish('cola'), waits.head)).json.id
+    const staff = async (query = '', by = manager) => (await r.ask<Page<Review & { productName: string; orderNumber: string }>>('GET', `/staff/reviews${query}`, undefined, by)).json
+    const all = await staff(), first = await staff('?limit=2'), rest = await staff(`?limit=2&cursor=${first.nextCursor}`), order = [id, ids[2], ids[1], ids[0]]
+    expect([all.items.map((x) => x.id), all.items[0]?.productName, [...first.items, ...rest.items].map((x) => x.id), rest.nextCursor]).toEqual([order, 'cola', order, null])
+    expect([(await staff('?status=HIDDEN')).items.map((x) => x.id), (await staff('', elsewhere)).items, (await r.ask('GET', '/staff/reviews?cursor=x', undefined, manager)).status]).toEqual([[ids[0]], [], 422])
     expect([(await read()).length, await stars()]).toEqual([2, [4, 2]])
     expect([(await set(need(ids[0]), 'PUBLISHED', elsewhere)).status, (await set(newId(), 'HIDDEN')).status, (await r.ask('GET', '/products/nothing/reviews')).status]).toEqual([404, 404, 404])
   })
@@ -82,6 +87,10 @@ describe('questions and complaints', () => {
   it('about an order go to its branch, others to whoever works in all of them', async () => {
     const me = await signedIn(), id = await eaten(me.id, [line(dish('cola'))]), about = await send({ orderId: id }, me.head), open = await send({ contact: '+961 00 000 009' }, me.head)
     expect([about.status, about.json.status, open.status]).toEqual([201, 'OPEN', 201])
+    const seen = (await r.ask<Page<object>>('GET', '/staff/tickets', undefined, boss)).json.items, { orderNumber } = await r.prisma.order.findUniqueOrThrow({ where: { id } })
+    expect(seen).toMatchObject([{ contact: '+96100000009', orderNumber: null }, { contact: 'lina@example.com', customerName: 'Lina Example', orderNumber: String(orderNumber), reply: null, repliedAt: null }])
+    // Whoever wrote it gets their own words back, nothing else.
+    expect(Object.keys(about.json).sort()).toEqual(['createdAt', 'id', 'message', 'status', 'subject'])
     expect([await list(boss), await list(manager), await list(elsewhere)]).toEqual([[open.json.id, about.json.id], [about.json.id], []])
     const other = await signedIn()
     expect([fields(await send({ orderId: id }, other.head)), fields(await send({ contact: 'call me' }, me.head)), fields(await send({ message: ' ' }, me.head)), (await send({}, {})).status]).toEqual([[422, 'unknown'], [422, 'format'], [422, 'required'], 401])
@@ -92,10 +101,11 @@ describe('questions and complaints', () => {
   })
   it('the answer goes by email, and only there', async () => {
     const me = await signedIn(), a = (await send({ contact: 'Omar@Example.com' }, me.head)).json.id, b = (await send({ contact: '+96100000009' }, me.head)).json.id, set = (id: string, body: object, by = boss) => r.ask<Ticket>('PATCH', `/staff/tickets/${id}`, body, by)
-    expect((await set(a, { status: 'RESOLVED', reply: 'We are sorry.' })).json.status).toBe('RESOLVED')
+    expect((await set(a, { status: 'RESOLVED', reply: 'We are sorry.' })).json).toMatchObject({ status: 'RESOLVED', reply: 'We are sorry.', repliedAt: expect.any(String) as string })
     await vi.waitFor(() => expect(r.letters.find((l) => l.to === 'omar@example.com')?.en).toContain('We are sorry.'), 5_000)
     const at = async (id: string) => (await r.prisma.supportTicket.findUniqueOrThrow({ where: { id } })).resolvedAt
     expect(await at(a)).not.toBeNull()
+    expect(await r.prisma.supportTicket.findUniqueOrThrow({ where: { id: a } })).toMatchObject({ reply: 'We are sorry.', repliedAt: expect.any(Date) as Date })
     expect([fields(await set(b, { status: 'RESOLVED', reply: 'Hello' })), await at(b), (await set(a, { status: 'OPEN' })).status, await at(a), (await set(a, { status: 'CLOSED' }, manager)).status]).toEqual([[422, 'noEmail'], null, 200, null, 404])
     // The log says that somebody answered, not what.
     expect(JSON.stringify(await r.prisma.auditLog.findMany({ where: { action: 'ticket.changed' } }))).not.toContain('sorry')
