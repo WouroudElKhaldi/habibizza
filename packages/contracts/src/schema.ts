@@ -2773,7 +2773,7 @@ export interface components {
              * @description Guests at a table pay when they are finished, or when they order
              * @enum {string}
              */
-            payAtTable?: "END" | "BEFORE";
+            payAtTable: "END" | "BEFORE";
         };
         Branch: {
             /** Format: uuid */
@@ -3161,10 +3161,10 @@ export interface components {
             /** Format: uuid */
             guestId: string | null;
             variantNameAr: string | null;
-            otherHalfName?: string | null;
-            otherHalfNameAr?: string | null;
+            otherHalfName: string | null;
+            otherHalfNameAr: string | null;
             /** @description What ran out on this line */
-            missing?: {
+            missing: {
                 name: string;
                 nameAr: string | null;
             }[];

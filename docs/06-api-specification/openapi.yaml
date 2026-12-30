@@ -10138,6 +10138,7 @@ components:
       - exchangeRate
       - taxPercent
       - pricesIncludeTax
+      - payAtTable
     Branch:
       type: object
       additionalProperties: false
@@ -11224,6 +11225,9 @@ components:
       - isHalal
       - guestId
       - variantNameAr
+      - otherHalfName
+      - otherHalfNameAr
+      - missing
     Cart:
       type: object
       additionalProperties: false
