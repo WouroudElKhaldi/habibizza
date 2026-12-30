@@ -13,7 +13,7 @@ import { Avatar, Button, Card, Empty, Search } from '@/ui'
 const arabic: Record<string, string> = {
   'Dish voided': 'أُلغي طبق', 'Dish given': 'قُدّم طبق ضيافة', 'Discount given': 'أُعطي خصم',
   'Order rejected': 'رُفض الطلب', 'Order cancelled': 'أُلغي الطلب', 'Marked as finished': 'سُجّل كنافد', 'Back in stock': 'متوفر من جديد', 'Table moved': 'نُقلت الطاولة', 'Bill written off': 'شُطبت الفاتورة',
-  'Whish QR payment confirmed': 'تأكيد دفعة رمز ويش', 'Cash in': 'إدخال نقد', 'Cash out': 'إخراج نقد', 'Cash to give back by hand': 'نقد يجب إعادته يدويًا', 'Drawer closed': 'أُغلق الدرج', 'Menu edited': 'عُدّلت القائمة', 'Pizza added': 'أُضيفت بيتزا', 'Shown on the menu': 'أُظهر في القائمة', 'Hidden from the menu': 'أُخفي من القائمة',
+  'Whish QR payment confirmed': 'تأكيد دفعة رمز ويش', 'Cash in': 'إدخال نقد', 'Cash out': 'إخراج نقد', 'Cash to give back by hand': 'نقد يجب إعادته يدويًا', 'Drawer closed for somebody else': 'أُغلق درج شخص آخر', 'Drawer closed': 'أُغلق الدرج', 'Menu edited': 'عُدّلت القائمة', 'Pizza added': 'أُضيفت بيتزا', 'Shown on the menu': 'أُظهر في القائمة', 'Hidden from the menu': 'أُخفي من القائمة',
   'Catalogue import': 'استيراد من الكتالوج', 'Promotion saved': 'حُفظ العرض', 'Settings changed': 'تغيّرت الإعدادات', 'Look published': 'نُشر المظهر', 'Look taken back': 'أُعيد المظهر السابق', 'Branch added': 'أُضيف فرع', 'Branch changed': 'عُدّل الفرع', 'Role saved': 'حُفظ الدور', 'Role deleted': 'حُذف الدور', 'Person changed': 'عُدّل موظف', 'Person added': 'أُضيف موظف',
   'Table saved': 'حُفظت الطاولة', 'QR code replaced': 'استُبدل الرمز', 'Refund requested': 'طُلب استرداد', 'Refund approved': 'قُبل الاسترداد', 'Refund denied': 'رُفض الاسترداد',
 }

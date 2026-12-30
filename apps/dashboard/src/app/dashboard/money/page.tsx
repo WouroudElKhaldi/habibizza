@@ -9,7 +9,7 @@ import { DayBars, Page, Ranked, Stat } from '@/office/parts'
 import type { Range, Reported } from '@/office/report'
 import { useReport } from '@/office/use-report'
 import { methodName } from '@/orders/order'
-import { Cashes, Difference, useSeesExpected } from '@/orders/Pay'
+import { Cashes, CloseForDialog, Difference, useSeesExpected } from '@/orders/Pay'
 import { Button, Card, Chip, Dialog, Empty, Field, Icon, Money, ReasonDialog, Search, Segmented, Skeleton } from '@/ui'
 
 type Tab = 'payments' | 'refunds' | 'drawers' | 'reports'
@@ -76,13 +76,14 @@ function Refunds() {
   )
 }
 function Drawers() {
-  const t = useT(), w = useWorld(), [lang] = useLang(), [n, setN] = useState(30), sees = useSeesExpected()
+  const t = useT(), w = useWorld(), [lang] = useLang(), [n, setN] = useState(30), sees = useSeesExpected(), me = useMe(), can = useCan(), [shut, setShut] = useState(''), open = w.drawers.find((d) => d.id === shut), nameOf = (id: string) => w.staff.find((s) => s.id === id)?.name ?? ''
   if (!w.drawers.length) return <Empty icon="till" title={t('No drawer has been opened yet.', 'لم يُفتح أي درج بعد.')} />
-  return <><div className="cards">{w.drawers.slice(0, n).map((d) => <Card key={d.id} title={w.staff.find((s) => s.id === d.staffId)?.name} end={d.closedAt ? <Chip>{t('Closed', 'مغلق')}</Chip> : <Chip tone="good">{t('Open', 'مفتوح')}</Chip>}>
+  return <><div className="cards">{w.drawers.slice(0, n).map((d) => <Card key={d.id} title={nameOf(d.staffId)} end={d.closedAt ? <Chip>{t('Closed', 'مغلق')}</Chip> : <Chip tone="good">{t('Open', 'مفتوح')}</Chip>}>
     <p className="small muted">{dayClock(d.openedAt, lang)}{d.closedAt ? ` – ${dayClock(d.closedAt, lang)}` : ''}</p>
     <div className="row between"><span>{t('Started with', 'بدأ بـ')}</span><span><Cashes cash={d.float} /></span></div>{d.expected !== null && (sees || d.closedAt) && <div className="row between label"><span>{d.closedAt ? t('Expected', 'المتوقع') : t('Should be inside', 'يجب أن يحتوي')}</span><span><Cashes cash={drawerExpected(d)} /></span></div>}
     {d.counted && <><div className="row between"><span>{t('Counted', 'المعدود')}</span><span><Cashes cash={d.counted} /></span></div><Difference has={drawerExpected(d)} counted={d.counted} /></>}
-  </Card>)}</div><Older all={w.drawers.length} n={n} setN={setN} step={30} /></>
+    {!d.closedAt && d.staffId !== me?.id && can('refunds.approve') && <Button wide onClick={() => setShut(d.id)}>{t('Count and close it', 'عدّه وأغلقه')}</Button>}
+  </Card>)}</div>{open && <CloseForDialog drawer={open} name={nameOf(open.staffId)} onClose={() => setShut('')} />}<Older all={w.drawers.length} n={n} setN={setN} step={30} /></>
 }
 function Reports() {
   const t = useT(), say = usePick(), [days, setDays] = useState<Range>(7), { r, failed, again } = useReport(days)

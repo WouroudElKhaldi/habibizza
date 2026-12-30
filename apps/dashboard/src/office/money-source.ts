@@ -40,6 +40,7 @@ export function moneySource(): Source {
       if (a.type === 'refund.ask') { await onceKey(a, (key) => api.post('/staff/payments/{id}/refunds', { path: { id: a.paymentId }, body: { amountMinor: a.amountMinor, reason: a.reason }, key })); return }
       if (a.type === 'refund.decide') { const path = { id: a.id }; await onceKey(a, (key) => a.ok ? api.post('/staff/refunds/{id}/approve', { path, key }) : api.post('/staff/refunds/{id}/deny', { path, body: { reason: a.reason ?? '' }, key })); return }
       if (a.type === 'refund.done') { await onceKey(a, (key) => api.post('/staff/refunds/{id}/done', { path: { id: a.id }, body: { reference: a.reference }, key })); return }
+      if (a.type === 'drawer.closeFor') { await onceKey(a, (key) => api.post('/staff/cash-shifts/{id}/close', { path: { id: a.id }, body: { countedCash: { USD: String(a.counted.USD), LBP: String(a.counted.LBP) }, reason: a.reason }, key })); return }
       throw new ApiError('FORBIDDEN', 403, `The money page cannot send ${a.type}`)
     },
   }

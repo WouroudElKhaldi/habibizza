@@ -179,7 +179,7 @@ const permissionFor: Partial<Record<Action['type'], string | readonly string[]>>
   'staff.order': 'orders.create', 'order.accept': 'orders.accept', 'order.reject': 'orders.accept', 'order.stop': 'orders.cancel', 'order.handover': 'orders.progress', 'line.void': 'orders.adjust', 'order.discount': 'orders.adjust',
   'stock.set': 'menu.availability', 'product.stock': 'menu.availability', 'party.open': 'tables.serve', 'party.approve': 'tables.serve', 'party.move': 'tables.serve', 'party.close': ['tables.serve', 'payments.take'], 'guest.add': 'tables.serve', 'call.done': 'tables.serve',
   // Guests make their own parts too, without a name of the staff.
-  'share.make': 'payments.take', 'share.drop': 'payments.take', 'cash.take': 'payments.take', 'qr.confirm': 'payments.take', 'drawer.move': 'payments.take', 'drawer.close': 'payments.take', 'drawer.open': 'payments.take', 'delivery.assign': 'deliveries.assign', 'delivery.step': 'deliveries.progress',
+  'share.make': 'payments.take', 'share.drop': 'payments.take', 'cash.take': 'payments.take', 'qr.confirm': 'payments.take', 'drawer.move': 'payments.take', 'drawer.close': 'payments.take', 'drawer.closeFor': 'refunds.approve', 'drawer.open': 'payments.take', 'delivery.assign': 'deliveries.assign', 'delivery.step': 'deliveries.progress',
   'product.save': 'menu.manage', 'product.show': 'menu.manage', 'catalogue.import': 'menu.manage', 'promo.save': 'promotions.manage', 'settings.save': ['settings.manage', 'branches.manage'], 'look.draft': 'looks.manage', 'look.publish': 'looks.publish', 'look.back': 'looks.publish',
   'role.save': 'roles.manage', 'role.delete': 'roles.manage', 'staff.save': 'staff.manage', 'staff.shift': 'shifts.own', 'table.save': 'tables.manage', 'table.newQr': 'tables.manage', 'plan.save': 'tables.manage', 'branch.save': 'branches.manage', 'refund.ask': 'refunds.request', 'refund.decide': 'refunds.approve', 'refund.done': 'refunds.approve',
 }
@@ -467,6 +467,8 @@ function apply(w: World, a: Action, now: number): void {
     case 'drawer.move': need(openDrawer(w, a.by), 'NO_OPEN_SHIFT').moves.push({ at: now, kind: a.kind, cash: a.cash, note: a.note }); audit(a.kind === 'IN' ? 'Cash in' : 'Cash out', a.note); return
     case 'drawer.close': { const d = need(openDrawer(w, a.by), 'NO_OPEN_SHIFT'); d.closedAt = now; d.counted = a.counted; audit('Drawer closed', `Expected ${drawerExpected(d).USD / 100} USD, counted ${a.counted.USD / 100} USD`); return }
 
+    // Somebody went home without counting. Nobody does this with the own drawer.
+    case 'drawer.closeFor': { const d = need(w.drawers.find((x) => x.id === a.id)); if (d.staffId === a.by) stop('SAME_PERSON'); if (d.closedAt) stop('NO_OPEN_SHIFT'); if (!a.reason.trim()) stop('VALIDATION_FAILED'); d.closedAt = now; d.counted = a.counted; audit('Drawer closed for somebody else', a.reason); return }
     case 'delivery.assign': { const o = order(a.orderId); if (!o.delivery) return stop('NOT_FOUND'); o.delivery.riderId = a.riderId; o.delivery.status = 'ASSIGNED'; o.auto = false; return }
     case 'delivery.step': {
       const o = order(a.orderId), d = need(o.delivery)

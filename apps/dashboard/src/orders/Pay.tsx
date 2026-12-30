@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { billOf, branchName, drawerExpected, formatMoney, lbpToUsd, toLbp, type Cash, type Drawer, type Order, type Payment, type Session } from '@/lib/api'
 import { dayClock, toMinor } from '@/lib/format'
 import { useBusy, useCan, useLang, useMe, useMoney, useNow, usePick, useSend, useT, useWorld } from '@/lib/store'
-import { Button, cx, Dialog, Field, Icon, Money, Segmented } from '@/ui'
+import { Button, cx, Dialog, Field, Icon, Money, ReasonDialog, Segmented } from '@/ui'
 import { lineTitle, live, methodName } from './order'
 
 export type Due = { title: string; minor: number; orderId?: string; sessionId?: string; shareId?: string; /** The staff made this part for the payment, so it goes when nobody pays. */ mine?: boolean }
@@ -146,6 +146,16 @@ export function DrawerDialog({ drawer, onClose }: { drawer?: Drawer; onClose: ()
 }
 const Cashes = ({ cash }: { cash: Cash }) => <>{cash.USD !== 0 && <Money minor={cash.USD} />}{cash.USD !== 0 && cash.LBP !== 0 && ' · '}{cash.LBP !== 0 && <Money minor={cash.LBP} currency="LBP" />}</>
 export { Cashes }
+/** For the drawer of somebody who went home without counting. */
+export function CloseForDialog({ drawer, name, onClose }: { drawer: Drawer; name: string; onClose: () => void }) {
+  const t = useT(), send = useSend(), [v, setV] = useState({ usd: '', lbp: '' }), counted = v.usd !== '' && v.lbp !== '' ? cashOf(v) : null
+  return (
+    <ReasonDialog title={t(`Count and close the drawer of ${name}?`, `عدّ درج ${name} وإغلاقه؟`)} effect={t(`${name} cannot take cash from this drawer any more. Count everything inside first.`, `لن يتمكن ${name} من استلام النقد في هذا الدرج. عدّ كل ما بداخله أولًا.`)} action={t('Close this drawer', 'أغلق هذا الدرج')} reasons={[['Went home without counting', 'غادر دون عدّ النقد'], ['Is ill', 'مريض']]} ready={!!counted} onClose={onClose}
+      onConfirm={(reason) => (counted ? send({ type: 'drawer.closeFor', id: drawer.id, counted, reason }, ['Drawer closed.', 'أُغلق الدرج.']) : false)}>
+      <CashFields value={v} onChange={setV} labels={[t('Dollars counted', 'الدولار المعدود'), t('Pounds counted', 'الليرة المعدودة')]} />
+    </ReasonDialog>
+  )
+}
 export function Difference({ has, counted }: { has: Cash; counted: Cash }) {
   const t = useT(), d = { USD: counted.USD - has.USD, LBP: counted.LBP - has.LBP }
   return d.USD === 0 && d.LBP === 0 ? <p className="note"><Icon name="check" />{t('It matches exactly.', 'المبلغ مطابق تمامًا.')}</p> : <p className="note note-warn"><Icon name="alert" /><span>{t('Difference', 'الفرق')}: <Cashes cash={d} /></span></p>

@@ -123,7 +123,7 @@ export type Action =
   | { type: 'guest.add'; by: string; sessionId: string; name: string } | { type: 'call.done'; by: string; id: string }
   | { type: 'cash.take'; by: string; orderId?: string; sessionId?: string; shareId?: string; tendered: Cash; changeIn: 'USD' | 'LBP' }
   | { type: 'qr.confirm'; by: string; orderId?: string; sessionId?: string; shareId?: string }
-  | { type: 'drawer.open'; by: string; float: Cash } | { type: 'drawer.move'; by: string; kind: 'IN' | 'OUT'; cash: Cash; note: string } | { type: 'drawer.close'; by: string; counted: Cash }
+  | { type: 'drawer.open'; by: string; float: Cash } | { type: 'drawer.move'; by: string; kind: 'IN' | 'OUT'; cash: Cash; note: string } | { type: 'drawer.close'; by: string; counted: Cash } | { type: 'drawer.closeFor'; by: string; id: string; counted: Cash; reason: string }
   | { type: 'delivery.assign'; by: string; orderId: string; riderId: string } | { type: 'delivery.step'; by: string; orderId: string; step: 'PICKED_UP' | 'ARRIVED' | 'DELIVERED' | 'FAILED'; code?: string; reason?: string }
   | { type: 'product.save'; by: string; product: Product } | { type: 'product.show'; by: string; productId: string; on: boolean } | { type: 'catalogue.import'; by: string; names: string[] }
   | { type: 'promo.save'; by: string; promo: Promo } | { type: 'settings.save'; by: string; patch: Partial<Settings> }
