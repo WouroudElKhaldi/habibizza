@@ -1,4 +1,4 @@
-.sr { position: absolute; clip-path: inset(50%); } .danger { color: var(--danger); } .label { font: var(--t-label); } .mono { font: var(--t-mono); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%); } .danger { color: var(--danger); } .label { font: var(--t-label); } .mono { font: var(--t-mono); }
 .shell-floor .segmented label { min-height: var(--hit); padding-inline: var(--x5); }
 
 /* kitchen: always dark, read from two steps away */
