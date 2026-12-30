@@ -1,24 +1,34 @@
 'use client'
 import { IngredientArt } from '@hbz/ui'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { allergensFor, buildGroups, cataloguePizzas, categories, halalFor, ingredient, ingredients, matches, newId, optionCatalog, tagsOf, type Product, type Text } from '@/lib/api'
 import { counted, toMinor } from '@/lib/format'
 import { Connected } from '@/lib/connect'
+import { fromServer } from '@/lib/server'
 import { useCan, usePick, useSend, useT, useWorld } from '@/lib/store'
 import { menuSource } from '@/office/menu-source'
 import { Page } from '@/office/parts'
 import { Allergens, Button, Chip, cx, Dialog, Empty, Field, HalalMark, Icon, Money, Pizza, Search, Segmented, Switch } from '@/ui'
 import { halalOf } from '@/lib/api'
 import { isTopping } from '@hbz/pizza'
+import { Categories } from './Categories'
 
-export default function MenuPage() { return <Connected make={menuSource}><Menu /></Connected> }
-function Menu() {
+type Tab = 'dishes' | 'categories'
+export default function MenuPage() {
+  const t = useT(), [tab, setTab] = useState<Tab>('dishes')
+  if (!fromServer) return <Menu />
+  const tabs = <Segmented label={t('Part of the menu', 'قسم من القائمة')} value={tab} onChange={setTab} options={[{ value: 'dishes', label: t('Dishes', 'الأطباق') }, { value: 'categories', label: t('Categories', 'الفئات') }]} />
+  // Each part is read when it is opened, so a new category is there when you go back to the dishes.
+  return tab === 'categories' ? <Categories tabs={tabs} /> : <Connected make={menuSource}><Menu tabs={tabs} /></Connected>
+}
+function Menu({ tabs }: { tabs?: ReactNode }) {
   const t = useT(), say = usePick(), w = useWorld(), act = useSend(), can = useCan()
   const [q, setQ] = useState(''), [show, setShow] = useState<'all' | 'on' | 'off' | 'haram'>('all'), [edit, setEdit] = useState<Product | null>(null), [bring, setBring] = useState(false)
   const hidden = (p: Product) => w.hidden.includes(p.id), haram = (p: Product) => halalFor(p).status !== 'HALAL', priced = (p: Product) => p.variants.every((v) => v.priceMinor > 0)
   const list = w.products.filter((p) => matches(q, ...p.name) && (show === 'all' || (show === 'on' ? !hidden(p) : show === 'off' ? hidden(p) : haram(p))))
   return (
     <Page intro={t('What you switch on here is on the phone app, the tables and the till at once.', 'ما تفعّله هنا يظهر فورًا في التطبيق والطاولات والصندوق.')} end={<><Button icon="list" onClick={() => setBring(true)}>{t('Import from the catalogue', 'استيراد من الدليل')}</Button><Button tone="primary" icon="plus" onClick={() => setEdit(blank())}>{t('Add a pizza', 'أضف بيتزا')}</Button></>}>
+      {tabs}
       <div className="filters"><Search value={q} onChange={setQ} label={t('Find a dish', 'ابحث عن طبق')} /><Segmented label={t('Show', 'عرض')} value={show} onChange={setShow} options={[{ value: 'all', label: t('All', 'الكل') }, { value: 'on', label: t('On the menu', 'في القائمة') }, { value: 'off', label: t('Off', 'مخفية') }, { value: 'haram', label: t('Not halal', 'غير حلال') }]} /></div>
       {list.length ? <ul className="menu-list">{list.map((p) => (
         <li key={p.id} className={cx('card menu-row', hidden(p) && 'is-hidden')}>

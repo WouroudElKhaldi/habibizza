@@ -1,6 +1,6 @@
 import type { Schemas } from '@hbz/contracts'
 import { ApiError } from '@hbz/contracts/src/client'
-import { branchName, learnIngredients, newId, productFromServer, type Product, type World } from '@/lib/api'
+import { branchName, learnCategories, learnIngredients, newId, productFromServer, type Product, type World } from '@/lib/api'
 import type { Source } from '@/lib/connect'
 import { staffApi as api } from '@/lib/staff'
 
@@ -20,7 +20,8 @@ export function menuSource(): Source {
   /** Without what the screen does not change, the server keeps what it has. */
   function input(p: Product): Schemas['ProductInput'] {
     const made = p.base.crust && !p.base.split, need = (key: string) => { const i = ingredients.find((x) => x.key === key); if (!i) throw new ApiError('VALIDATION_FAILED', 422, `The server has no ingredient ${key}`); return i.id }
-    const category = categories.find((c) => c.slug === p.category)
+    // A dish may be in several. They stay unless somebody chose another one here.
+    const category = rows.get(p.id)?.product.card.categoryIds.some((id) => categories.find((c) => c.id === id)?.slug === p.category) ? undefined : categories.find((c) => c.slug === p.category)
     return {
       name: word(p.name[0]), nameAr: word(p.name[1]), description: word(p.description[0]), descriptionAr: word(p.description[1]), kind: p.kind, spiceLevel: p.spice, ...(category ? { categoryIds: [category.id] } : {}),
       ...(made ? {
@@ -67,7 +68,7 @@ export function menuSource(): Source {
       const all: Schemas['StaffProduct'][] = [], page = async (cursor?: string): Promise<void> => { const r = await api.get('/staff/products', { query: { branchId, limit: 100, ...(cursor ? { cursor } : {}) }, signal }); all.push(...r.items); if (r.nextCursor) await page(r.nextCursor) }
       const [stock, kinds] = await Promise.all([api.get('/staff/ingredients', { query: { branchId }, signal }), api.get('/staff/categories', { signal }), page()])
       ingredients = stock.items; categories = kinds.items; rows = new Map(all.map((r) => [r.product.card.id, r]))
-      learnIngredients(ingredients)
+      learnIngredients(ingredients); learnCategories(categories)
       return {
         products: all.map((r) => ({ ...shown(productFromServer(r.product, { categories, groups: r.product.groups }, true)), version: r.updatedAt })), hidden: all.filter((r) => !r.isActive).map((r) => r.product.card.id),
         soldOut: ingredients.filter((i) => !i.isAvailable).map((i) => i.key), soldOutProducts: all.filter((r) => !r.product.card.isAvailable).map((r) => r.product.card.id),
