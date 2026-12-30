@@ -28,3 +28,21 @@
 - Dishes for you (`GET /me/recommendations`), FR-10: the row is on Home, chosen by the same rule as on the server (`src/menu/forYou.ts`). Somebody without a delivered order gets an empty list: then the row is not shown.
 - Messages about my orders (`GET /me/notifications`, `POST /me/notifications/read`), with the number of new ones; a tap opens the order (`orderId`): the screen is there (`app/messages.tsx`, the number on the tab Me), with the same words as on the server (`src/me/messages.ts`).
 - A copy of my data (`POST /me/export`) belongs to phase 16, push to phase 15 (it needs a Firebase project of the owner).
+
+## Missing on the table page
+Read on 30 December 2026: the code of `apps/table` next to the requirements, FR-27 to FR-32 and those that count everywhere. Nothing was run for this list. FR-27 to FR-32 are there, with the pretend restaurant; card payment is left out on purpose (OPEN-DECISIONS 8).
+
+Before real guests:
+1. **What is not halal** is only marked on the menu, in the builder and in the basket. It is missing in Our dishes, on the bill and on the receipt. The house rule says: wherever a dish is shown. (`Orders.tsx`, `Bill.tsx`, `Receipt.tsx`)
+2. **Large text** has no switch. Only somebody who came from the phone app gets it (`hbz-big`); a guest who scans the code does not. The text does follow the text size set in the browser. (`Header.tsx`, user story FR-06)
+3. **Privacy and terms.** The page asks for a name, which is kept for 30 days, and says nothing about it. The texts do not exist yet (OPEN-DECISIONS 18). (`Join.tsx`, FR-11)
+4. **The receipt** leaves out how many of each dish, the size, the discount, service, tax added on top, how each part was paid and money given back. "Open the table again" takes it away for good. (`Receipt.tsx`)
+5. **A payment that waited over ten minutes**: the sheet stays open and still offers to pay, although the part is free for others by then. The server refunds money that comes too late and wants the guest to be told; there are no words for that. (`Pay.tsx`, BR-45, edge-cases.md)
+
+Smaller:
+6. Closed: "We open at {time}" is the agreed text. The page only says that the kitchen is closed. The server sends `opensAt`. (`Join.tsx`, `Menu.tsx`, `Basket.tsx`)
+7. A dish that somebody else pays: "{name} is paying for this one" is the agreed text. The page says "Someone". (`errors.ts`)
+8. Search looks at names and descriptions, not at ingredients as in the phone app, and there is no filter by price. (`filter.ts`, FR-08, FR-09)
+9. Opening hours and contact are nowhere on the page while the table is open. (FR-11)
+
+Possible, but nobody asked for it: rating the dishes, and calling the waiter with a note of one's own (the server takes `OTHER` with a note, and `CLEAN`).
