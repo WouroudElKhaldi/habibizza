@@ -10,7 +10,7 @@ import { newId } from '../../ids.ts'
 import { emit } from '../../outbox.ts'
 import { clean, orNothing, wrong } from '../../text.ts'
 import { me, mustBeIn, oneBranch } from '../access/access.ts'
-import { forAllBranches } from '../access/access.rules.ts'
+import { forAllBranches, may } from '../access/access.rules.ts'
 import { shownBranch, withHours, type Row } from './branches.ts'
 import { dayIn, hoursProblem, planProblem, type Hours } from './branches.rules.ts'
 import { polygonProblem } from './zones.rules.ts'
@@ -63,8 +63,9 @@ export class BranchOffice {
   constructor(db: Database, page: TablePage) { this.db = db; this.tablePage = page.origin }
 
   private async shown(rows: Row[]) {
-    const ownQr = Boolean(await setting(this.db, 'payments.whishQrText')), now = new Date()
-    return rows.map((b) => ({ branch: shownBranch(b, ownQr, now), isActive: b.isActive, codLimitMinor: Number(b.codLimitMinor), acceptTimeoutMin: b.acceptTimeoutMin, approveFirstRound: b.approveFirstRound, exceptions: specialDays(b, now) }))
+    const qr = await setting(this.db, 'payments.whishQrText'), now = new Date(), { access } = me()
+    // Whoever takes the money shows this code to the guest.
+    return rows.map((b) => ({ branch: shownBranch(b, qr !== '', now), whishQrText: (may(access, 'payments.take', b.id) && qr) || null, isActive: b.isActive, codLimitMinor: Number(b.codLimitMinor), acceptTimeoutMin: b.acceptTimeoutMin, approveFirstRound: b.approveFirstRound, exceptions: specialDays(b, now) }))
   }
   private async one(id: string) {
     const [b] = await this.shown(await this.db.q.branch.findMany({ where: { id }, include: withHours(new Date()) }))

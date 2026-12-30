@@ -77,7 +77,7 @@ A customer token never works on `/staff`, and a staff cookie never works on cust
 - `tables.manage`: `PUT /staff/branches/{id}/plan`, `POST /staff/tables`, `PATCH /staff/tables/{id}`, `POST /staff/tables/{id}/qr`
 - `tables.serve`: `POST /staff/tables/{id}/session`, `GET /staff/table-sessions` (also with `payments.take`), `GET /staff/table-sessions/{id}` (also with `payments.take`), `POST /staff/table-sessions/{id}/guests` (also with `payments.take`), `POST /staff/table-sessions/{id}/approve`, `POST /staff/table-sessions/{id}/move`, `POST /staff/table-sessions/{id}/close` (also with `payments.take`), `GET /staff/service-requests`, `POST /staff/service-requests/{id}/done`, `POST /staff/order-items/{id}/served`
 - `cash.shift`: `POST /staff/cash-shifts`, `GET /staff/cash-shifts/current`, `POST /staff/cash-shifts/current/movements`, `POST /staff/cash-shifts/current/close`
-- `payments.take`: `GET /staff/table-sessions/{id}/bill`, `POST /staff/table-sessions/{id}/shares`, `DELETE /staff/table-sessions/{id}/shares/{shareId}`, `POST /staff/payments/cash`, `POST /staff/payments/{id}/confirm`
+- `payments.take`: `GET /staff/table-sessions/{id}/bill`, `POST /staff/table-sessions/{id}/shares`, `DELETE /staff/table-sessions/{id}/shares/{shareId}`, `POST /staff/payments/cash`, `POST /staff/payments/qr`, `POST /staff/payments/{id}/confirm`
 - `deliveries.read`: `GET /staff/deliveries`, `GET /staff/deliveries/events`
 - `deliveries.assign`: `GET /staff/riders`, `POST /staff/deliveries/{id}/assign`
 - `deliveries.progress`: `POST /staff/deliveries/{id}/status`, `POST /staff/deliveries/location`

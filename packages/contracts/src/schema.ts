@@ -1667,6 +1667,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/payments/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take money that is on the restaurant's own Whish account, for an order or a share
+         * @description Somebody has seen the money there. A payment that waits, cash too, becomes this one. Needs no open drawer. Without a QR code in the settings: VALIDATION_FAILED, field paymentMethod, rule off
+         */
+        post: operations["postStaffPaymentsQr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/deliveries": {
         parameters: {
             query?: never;
@@ -4171,6 +4191,17 @@ export interface components {
              */
             tipMinor?: number;
         };
+        QrPaymentInput: {
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            billShareId?: string;
+            /**
+             * Format: int64
+             * @description Minor units, for example cents
+             */
+            tipMinor?: number;
+        };
         CashPaymentResult: {
             payment: components["schemas"]["Payment"];
             change: {
@@ -4663,6 +4694,8 @@ export interface components {
         };
         StaffBranch: {
             branch: components["schemas"]["Branch"];
+            /** @description The code of the restaurant that a guest scans to pay by Whish. Null without payments.take in this branch, and when there is none */
+            whishQrText: string | null;
             isActive: boolean;
             /**
              * Format: int64
@@ -12458,6 +12491,94 @@ export interface operations {
                 };
             };
             /** @description AMOUNT_TOO_LOW, VALIDATION_FAILED, IDEMPOTENCY_MISMATCH */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postStaffPaymentsQr: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID made once per user action and reused on retry. Kept 24 hours */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "orderId": "019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01",
+                 *       "billShareId": "019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01",
+                 *       "tipMinor": 1500
+                 *     }
+                 */
+                "application/json": components["schemas"]["QrPaymentInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description ALREADY_PAID, SHARE_LOCKED, ORDER_STATE_INVALID, IDEMPOTENCY_IN_PROGRESS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description VALIDATION_FAILED, IDEMPOTENCY_MISMATCH */
             422: {
                 headers: {
                     [name: string]: unknown;

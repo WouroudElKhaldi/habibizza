@@ -235,6 +235,14 @@ describe('the parts of a bill', () => {
     const [x, y] = [(await go({ mode: 'EQUAL', people: 2, guestId: a.id })).json, (await go({ mode: 'FULL' })).json], { json } = await staff<Bill>('cashier', 'GET', `/staff/table-sessions/${id}/bill`)
     expect([x.label, y.label, x.amountMinor + y.amountMinor, json.shares.length]).toEqual(['Nour', 'Table', json.totals.totalMinor, 2])
   })
+  it('a part that a waiter made is paid with the QR code of the restaurant, tip included, without a drawer', async () => {
+    const { id, phones: [a] } = await eating('Nour'), share = (await staff<Share>('waiter', 'POST', `/staff/table-sessions/${id}/shares`, { mode: 'FULL', guestId: a.id })).json, qr = (body: object) => staff<{ status: string; method: string; amountMinor: number }>('waiter', 'POST', '/staff/payments/qr', { billShareId: share.id, ...body })
+    await s.db.apart.setting.update({ where: { key: 'payments.whishQrText' }, data: { value: 'pay-here' } })
+    const done = await qr({ tipMinor: 150 })
+    expect([done.status, done.json.status, done.json.method, done.json.amountMinor], JSON.stringify(done.json)).toEqual([200, 'CAPTURED', 'WHISH_QR', share.amountMinor + 150])
+    const { bill } = await look(a)
+    expect([bill.remainingMinor, bill.totals.tipMinor, bill.shares[0]?.status, (await qr({})).code]).toEqual([0, 150, 'PAID', 'ALREADY_PAID'])
+  })
 })
 
 describe('a bill that is corrected', () => {

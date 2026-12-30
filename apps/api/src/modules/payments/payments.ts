@@ -1,5 +1,6 @@
 import { Controller, Inject } from '@nestjs/common'
 import { businessDay, setting } from '../../business.ts'
+import type { Tx } from '../../database.ts'
 import { DomainError } from '../../errors.ts'
 import type { PaymentMethod } from '../../generated/prisma/enums.ts'
 import { route, type Input, type Next, type Request, type Response } from '../../http.ts'
@@ -23,6 +24,7 @@ export class PayAt { readonly provider: PaymentProvider; readonly url: string; c
 type Row = { id: string; status: string; method: string; amountMinor: bigint; currency: string }
 export const shown = (p: Row) => ({ id: p.id, status: p.status, method: p.method, amountMinor: Number(p.amountMinor), currency: p.currency })
 type Money = { currency: string; amountMinor: number }[]
+type AtTill = { orderId?: string; billShareId?: string; tipMinor?: number }
 
 /** A small page of our own for the moments around the page of the provider. Every text is ours, nothing comes from the address. */
 const page = (en: string, ar: string, more = '') => `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>Habibizza</title><body style="font:1.1rem system-ui;text-align:center;padding:4rem 1.5rem"><p>${en}</p><p lang="ar" dir="rtl">${ar}</p>${more}`
@@ -132,30 +134,51 @@ export class Payments {
     })
   }
 
-  /** Cash in one or two currencies, into the drawer of whoever takes it (BR-11, UC-06). */
-  cash({ body }: Input<{ orderId?: string; billShareId?: string; tendered: Money; changeCurrency?: string; tipMinor?: number }>) {
-    const { userId } = me()
+  /** An order or a part of a bill that somebody of the staff takes the money for: locked, not paid yet, with what is owed. */
+  private async atTill(tx: Tx, body: AtTill) {
     if ((body.orderId === undefined) === (body.billShareId === undefined)) throw wrong('orderId', 'one')
-    return this.db.transaction(async (tx) => {
-      const share = body.billShareId ? await tx.billShare.findUnique({ where: { id: body.billShareId } }) : null, target = share ? { billShareId: share.id } : { orderId: body.orderId ?? '' }
-      if (!share && !body.orderId) throw new DomainError('NOT_FOUND')
-      const order = share ? null : (await lockOrder(this.db, target.orderId ?? ''), await tx.order.findUniqueOrThrow({ where: { id: target.orderId ?? '' }, include: { branch: true, adjustments: true } }))
-      const branch = order?.branch ?? (await tx.tableSession.findUniqueOrThrow({ where: { id: share?.sessionId ?? '' }, include: { table: { include: { branch: true } } } })).table.branch
-      mustBeIn('payments.take', branch.id)
-      const drawer = await openDrawer(tx, userId)
-      if (!drawer || drawer.branchId !== branch.id) throw new DomainError('NO_OPEN_SHIFT')
-      if (order?.fulfilment === 'DINE_IN') throw new DomainError('ORDER_STATE_INVALID')
-      if (order && body.tipMinor) throw wrong('tipMinor', 'order')
-      if (share) { await tx.$queryRaw`SELECT id FROM bill_shares WHERE id = ${share.id}::uuid FOR UPDATE`; if (body.tipMinor !== undefined) await tx.billShare.update({ where: { id: share.id }, data: { tipMinor: body.tipMinor } }) }
-      const due = order ? dueOf(order) : (share?.amountMinor ?? 0n) + BigInt(body.tipMinor ?? share?.tipMinor ?? 0), currency = order?.currency ?? share?.currency ?? ''
-      const before = await tx.payment.findMany({ where: target })
-      if (before.some((p) => isPaid(p.status))) throw new DomainError('ALREADY_PAID')
-      // The guest may be paying on the phone at this moment.
-      if (before.some((p) => isOpen(p.status) && p.providerReference)) throw new DomainError('SHARE_LOCKED')
-      const method: PaymentMethod = share ? 'CASH_AT_TABLE' : order?.fulfilment === 'DELIVERY' ? 'CASH_ON_DELIVERY' : 'CASH_ON_PICKUP', open = before.find((p) => isOpen(p.status))
-      const { id } = open ? await tx.payment.update({ where: { id: open.id }, data: { method, provider: 'cash', amountMinor: due, nextCheckAt: null } }) : await tx.payment.create({ data: { id: newId(), ...target, method, provider: 'cash', amountMinor: due, currency } })
-      const l = await this.books.lock(id)
+    const share = body.billShareId ? await tx.billShare.findUnique({ where: { id: body.billShareId } }) : null, target = share ? { billShareId: share.id } : { orderId: body.orderId ?? '' }
+    if (!share && !body.orderId) throw new DomainError('NOT_FOUND')
+    const order = share ? null : (await lockOrder(this.db, target.orderId ?? ''), await tx.order.findUniqueOrThrow({ where: { id: target.orderId ?? '' }, include: { branch: true, adjustments: true } }))
+    const branch = order?.branch ?? (await tx.tableSession.findUniqueOrThrow({ where: { id: share?.sessionId ?? '' }, include: { table: { include: { branch: true } } } })).table.branch
+    mustBeIn('payments.take', branch.id)
+    if (order?.fulfilment === 'DINE_IN') throw new DomainError('ORDER_STATE_INVALID')
+    if (order && body.tipMinor) throw wrong('tipMinor', 'order')
+    if (share) { await tx.$queryRaw`SELECT id FROM bill_shares WHERE id = ${share.id}::uuid FOR UPDATE`; if (body.tipMinor !== undefined) await tx.billShare.update({ where: { id: share.id }, data: { tipMinor: body.tipMinor } }) }
+    const due = order ? dueOf(order) : (share?.amountMinor ?? 0n) + BigInt(body.tipMinor ?? share?.tipMinor ?? 0), currency = order?.currency ?? share?.currency ?? ''
+    const before = await tx.payment.findMany({ where: target })
+    if (before.some((p) => isPaid(p.status))) throw new DomainError('ALREADY_PAID')
+    // The guest may be paying on the phone at this moment.
+    if (before.some((p) => isOpen(p.status) && p.providerReference)) throw new DomainError('SHARE_LOCKED')
+    /** The payment that waits takes this way now, or a new one starts. */
+    const by = async (method: PaymentMethod, provider: string) => {
+      const open = before.find((p) => isOpen(p.status)), { id } = open ? await tx.payment.update({ where: { id: open.id }, data: { method, provider, amountMinor: due, nextCheckAt: null } }) : await tx.payment.create({ data: { id: newId(), ...target, method, provider, amountMinor: due, currency } }), l = await this.books.lock(id)
       if (!l.wanted) throw new DomainError('ORDER_STATE_INVALID')
+      if (order && order.paymentMethod !== method) await tx.order.update({ where: { id: order.id }, data: { paymentMethod: method } })
+      return l
+    }
+    return { share, order, branch, due, by }
+  }
+  /** Somebody of the staff has seen the money on our own Whish account. No drawer: nothing goes into it. */
+  qr({ body }: Input<AtTill>) {
+    const { userId } = me()
+    return this.db.transaction(async (tx) => {
+      const { order, branch, by } = await this.atTill(tx, body)
+      if (!(await setting(this.db, 'payments.whishQrText'))) throw wrong('paymentMethod', 'off')
+      if (order) await checkWay(this.db, 'WHISH_QR', order, branch)
+      const l = await by('WHISH_QR', 'whish-qr')
+      await this.books.capture(l, { collectedByUserId: userId })
+      return shown(await tx.payment.findUniqueOrThrow({ where: { id: l.p.id } }))
+    })
+  }
+
+  /** Cash in one or two currencies, into the drawer of whoever takes it (BR-11, UC-06). */
+  cash({ body }: Input<AtTill & { tendered: Money; changeCurrency?: string }>) {
+    const { userId } = me()
+    return this.db.transaction(async (tx) => {
+      const { share, order, branch, due, by } = await this.atTill(tx, body), drawer = await openDrawer(tx, userId)
+      if (!drawer || drawer.branchId !== branch.id) throw new DomainError('NO_OPEN_SHIFT')
+      const l = await by(share ? 'CASH_AT_TABLE' : order?.fulfilment === 'DELIVERY' ? 'CASH_ON_DELIVERY' : 'CASH_ON_PICKUP', 'cash')
 
       const t = await till(this.db), given: Cash = {}
       for (const { currency: c, amountMinor } of body.tendered) { if (![t.currency, t.second?.currency].includes(c) || c in given) throw wrong('tendered', 'currency'); given[c] = BigInt(amountMinor) }
@@ -166,9 +189,8 @@ export class Payments {
       const over = value > due ? value - due : 0n, { cash, kept } = handOut(over, t, second !== undefined && body.changeCurrency === second.currency), usesRate = [given, cash].some((c) => (c[second?.currency ?? ''] ?? 0n) > 0n)
       // An old rate loses money on every sale, so a person confirms it each day (docs/team/till-lessons.md).
       if (usesRate && t.rateSince && businessDay(t.rateSince, branch.timezone) !== businessDay(new Date(), branch.timezone)) throw wrong('tendered', 'rateOfToday')
-      if (order && order.paymentMethod !== method) await tx.order.update({ where: { id: order.id }, data: { paymentMethod: method } })
       await this.books.capture(l, { tendered: toText(given), changeGiven: toText(cash), exchangeRate: t.rate ?? null, roundingMinor: value - due - over + kept, cashShiftId: drawer.id, collectedByUserId: userId })
-      return { payment: shown(await tx.payment.findUniqueOrThrow({ where: { id } })), change: Object.entries(difference(cash, {})).map(([c, amount]) => ({ currency: c, amountMinor: Number(amount) })) }
+      return { payment: shown(await tx.payment.findUniqueOrThrow({ where: { id: l.p.id } })), change: Object.entries(difference(cash, {})).map(([c, amount]) => ({ currency: c, amountMinor: Number(amount) })) }
     })
   }
 
@@ -196,4 +218,5 @@ route(Payments, 'callback', 'GET /payments/callback/{provider}')
 route(Payments, 'webhook', 'POST /payments/webhook/{provider}')
 route(Payments, 'list', 'GET /staff/payments')
 route(Payments, 'cash', 'POST /staff/payments/cash')
+route(Payments, 'qr', 'POST /staff/payments/qr')
 route(Payments, 'confirm', 'POST /staff/payments/{id}/confirm')

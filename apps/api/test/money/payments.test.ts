@@ -240,6 +240,31 @@ describe('cash', () => {
     expect((await look(b.paymentId)).collectedByUserId).toBe(c.id)
     expect((await c.post(`/payments/${(await atWhish()).paymentId}/confirm`)).code).toBe('ORDER_STATE_INVALID')
   })
+  it('somebody who wanted to pay cash pays with our QR code at the till: one payment, no drawer', async () => {
+    const c = await staff('cashier'), qr = (body: object, who = c) => who.post<Shown>('/payments/qr', body), waits = await buying('CASH_ON_PICKUP'), text = { where: { key: 'payments.whishQrText' } }
+    await r.prisma.setting.update({ ...text, data: { value: '' } })
+    expect((await qr({ orderId: waits.orderId })).details).toEqual({ fields: [{ field: 'paymentMethod', rule: 'off' }] })
+    await r.prisma.setting.update({ ...text, data: { value: 'pay-me' } })
+    const done = await qr({ orderId: waits.orderId }), rows = await r.prisma.payment.findMany({ where: { orderId: waits.orderId } })
+    expect([done.status, done.json], JSON.stringify(done.json)).toEqual([200, expect.objectContaining({ id: waits.paymentId, status: 'CAPTURED', method: 'WHISH_QR', amountMinor: 1_650 })])
+    expect(rows.map((p) => [p.provider, p.collectedByUserId, p.cashShiftId, p.tendered])).toEqual([['whish-qr', c.id, null, null]])
+    expect((await r.prisma.order.findUniqueOrThrow({ where: { id: waits.orderId } })).paymentMethod).toBe('WHISH_QR')
+    expect((await qr({ orderId: waits.orderId })).code).toBe('ALREADY_PAID')
+    // The guest chose the code already: that payment is the one.
+    const chosen = await buying('WHISH_QR')
+    expect((await qr({ orderId: chosen.orderId })).json.id).toBe(chosen.paymentId)
+    expect((await qr({ orderId: (await atWhish()).orderId })).code).toBe('SHARE_LOCKED')
+    expect((await qr({ orderId: await order(r, r.A, { status: 'CANCELLED' }) })).code).toBe('ORDER_STATE_INVALID')
+    expect([(await qr({ orderId: await order(r, r.B) })).code, (await qr({ orderId: await order(r, r.A) }, await staff('chef'))).code, (await qr({})).code]).toEqual(['NOT_FOUND', 'FORBIDDEN', 'VALIDATION_FAILED'])
+  })
+  it('cash and our QR code at the same moment: one of them', async () => {
+    const orderId = await order(r, r.A), c = await staff('cashier', '0'), all = await Promise.all([1, 2, 3].flatMap(() => [c.post('/payments/qr', { orderId }), c.post('/payments/cash', { orderId, tendered: usd(1_650) })]))
+    expect(all.map((x) => x.code ?? x.status).sort()).toEqual([200, ...Array.from({ length: 5 }, () => 'ALREADY_PAID')])
+  })
+  it('the text of the code goes to who takes the money, not to the kitchen', async () => {
+    const text = async (key: string) => (await r.ask<{ items: { whishQrText: string | null }[] }>('GET', '/staff/branches', undefined, (await staff(key)).headers)).json.items.map((b) => b.whishQrText)
+    expect([await text('cashier'), await text('waiter'), await text('chef')]).toEqual([['pay-me'], ['pay-me'], [null]])
+  })
 })
 
 describe('refunds need two people', () => {

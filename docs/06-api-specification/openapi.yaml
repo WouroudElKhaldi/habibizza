@@ -5715,6 +5715,72 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /staff/payments/qr:
+    post:
+      tags:
+      - Cashier
+      summary: Take money that is on the restaurant's own Whish account, for an order or a share
+      description: "Somebody has seen the money there. A payment that waits, cash too, becomes this one. Needs no open drawer. Without a QR code in the settings: VALIDATION_FAILED, field paymentMethod, rule off"
+      operationId: postStaffPaymentsQr
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: payments.take
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QrPaymentInput'
+            example:
+              orderId: 019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01
+              billShareId: 019b6a2e-7c10-7d3a-9f55-2b1c9d8e4a01
+              tipMinor: 1500
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: ALREADY_PAID, SHARE_LOCKED, ORDER_STATE_INVALID, IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: VALIDATION_FAILED, IDEMPOTENCY_MISMATCH
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /staff/deliveries:
     get:
       tags:
@@ -14187,6 +14253,21 @@ components:
           description: Minor units, for example cents
       required:
       - tendered
+    QrPaymentInput:
+      type: object
+      additionalProperties: false
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        billShareId:
+          type: string
+          format: uuid
+        tipMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Minor units, for example cents
     CashPaymentResult:
       type: object
       additionalProperties: false
@@ -15457,6 +15538,11 @@ components:
       properties:
         branch:
           $ref: "#/components/schemas/Branch"
+        whishQrText:
+          type:
+          - string
+          - "null"
+          description: "The code of the restaurant that a guest scans to pay by Whish. Null without payments.take in this branch, and when there is none"
         isActive:
           type: boolean
         codLimitMinor:
@@ -15496,6 +15582,7 @@ components:
       - acceptTimeoutMin
       - approveFirstRound
       - exceptions
+      - whishQrText
     StaffBranchList:
       type: object
       additionalProperties: false
