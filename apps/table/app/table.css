@@ -152,7 +152,9 @@ html[lang=ar] :is(p,h1,h2,h3,small,b){line-height:1.55}
 .ticket img{block-size:var(--x12);margin-inline:auto}
 .ticket dl{display:grid;gap:var(--x2);padding-block-start:var(--x3);border-block-start:1px dashed var(--text-muted);text-align:start}
 .ticket dl div{display:flex;justify-content:space-between;gap:var(--x3)}
-.ticket small{font:inherit;color:var(--text-muted)}
+.ticket small{display:block;font:inherit;color:var(--text-muted)}
+.ticket dd{flex:none}
+@media print{.top,.back-app,.closed>:not(.ticket),.snacks{display:none}.app{min-block-size:0}.closed{padding:0}.ticket{box-shadow:none}}
 .ticket .sum{font-weight:700}
 
 .tabs{position:fixed;z-index:3;inset-block-end:0;inset-inline:0;max-inline-size:var(--page);margin-inline:auto;background:var(--surface-raised);border-block-start:1px solid var(--border);padding-block-end:env(safe-area-inset-bottom)}
