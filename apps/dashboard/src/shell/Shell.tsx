@@ -3,13 +3,14 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { branchName, dirOf } from '@/lib/api'
-import { setBranch, useAct, useAskedBranch, useCan, useLang, useMe, usePersonId, usePick, useT, useWorld, WorldGate } from '@/lib/store'
+import { setBranch, useAskedBranch, useBusy, useCan, useLang, useMe, usePersonId, usePick, useSend, useT, useWorld, WorldGate } from '@/lib/store'
 import { fromServer, readAgain } from '@/lib/server'
 import { signOut, useStaff } from '@/lib/staff'
 import { NoServer, SignIn } from '@/signin/SignIn'
 import { Avatar, Button, cx, Dialog, Empty, Icon, IconButton, LiveBadge, Skeleton } from '@/ui'
 import { toast, Toasts } from '@/ui/toast'
 import { roleName } from '@/lib/roles'
+import { useWaiting } from './waiting'
 import { useThemeOnPage } from '@/lib/theme'
 import { LangButton, ThemeButton, ThemeChoiceRow } from './Switches'
 import { DemoPanel } from './DemoPanel'
@@ -84,11 +85,11 @@ function Frame({ children }: { children: ReactNode }) {
 }
 
 function Nav({ path, onGo }: { path: string; onGo: () => void }) {
-  const t = useT(), say = usePick(), can = useCan(), w = useWorld(), list = useRef<HTMLElement>(null)
+  const t = useT(), say = usePick(), can = useCan(), list = useRef<HTMLElement>(null)
   // On a low screen the last pages are below the edge: bring the open one into sight.
   useEffect(() => { list.current?.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest' }) }, [path])
   const open = pages.filter((p) => can(...p.needs))
-  const waiting: Record<string, number> = { '/dashboard/desk': w.orders.filter((o) => o.status === 'PENDING' && o.source === 'APP').length, '/dashboard/waiter': w.calls.filter((c) => !c.done).length, '/dashboard/money': w.refunds.filter((r) => r.status === 'REQUESTED').length }
+  const waiting = useWaiting()
   return (
     <nav ref={list} className="nav" aria-label={t('Pages', 'الصفحات')}>
       <Link href="/dashboard" className="nav-logo" onClick={onGo}><img src="/brand/logo-light.png" alt="Habibizza" /></Link>
@@ -124,9 +125,9 @@ export function People({ onPick }: { onPick?: () => void }) {
   )
 }
 export function ShiftButton() {
-  const t = useT(), act = useAct(), me = useMe()
+  const t = useT(), send = useSend(), me = useMe(), [busy, run] = useBusy()
   if (!me) return null
-  return <Button icon="clock" onClick={() => act({ type: 'staff.shift', on: !me.onShift }, me.onShift ? ['You are clocked out. Rest well.', 'سجّلت انصرافك. استرح جيدًا.'] : ['You are clocked in.', 'سجّلت حضورك.'])}>{me.onShift ? t('Clock out', 'تسجيل انصراف') : t('Clock in', 'تسجيل حضور')}</Button>
+  return <Button icon="clock" disabled={busy} onClick={() => run(() => send({ type: 'staff.shift', on: !me.onShift }, me.onShift ? ['You are clocked out. Rest well.', 'سجّلت انصرافك. استرح جيدًا.'] : ['You are clocked in.', 'سجّلت حضورك.']))}>{me.onShift ? t('Clock out', 'تسجيل انصراف') : t('Clock in', 'تسجيل حضور')}</Button>
 }
 function NoAccess({ onSwitch }: { onSwitch: () => void }) {
   const t = useT()
