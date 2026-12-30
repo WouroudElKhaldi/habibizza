@@ -1,0 +1,296 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { connect } from '../../prisma/db.ts'
+import { seedDemo } from '../../prisma/seed-demo.ts'
+import { newId } from '../../src/ids.ts'
+import { csrfOf } from '../../src/modules/auth/identity.ts'
+import { KeyRing, newToken, sha256 } from '../../src/modules/auth/secrets.ts'
+import { freshDatabase } from '../base/database.ts'
+import { start } from '../base/start.ts'
+import { need } from '../rules/screens.ts'
+
+type Headers = Record<string, string>
+type Cart = { version: number; items: { id: string; guestId: string | null; guestName: string | null; quantity: number }[] }
+type Share = { id: string; label: string; status: string; amountMinor: number; tipMinor: number; method: string | null; guestId: string | null; items: { orderItemId: string; allocatedMinor: number }[] }
+type Bill = { items: { orderItemId: string; guestId: string | null; guestName: string | null; lineTotalMinor: number; coveredMinor: number; paidMinor: number }[]; totals: { totalMinor: number; tipMinor: number }; paidMinor: number; reservedMinor: number; remainingMinor: number; shares: Share[] }
+type Round = { id: string; status: string; roundNumber: number; tableNumber: string; items: { id: string; guestName: string | null }[]; totals: { totalMinor: number } }
+type Party = { id: string; tableId: string; tableNumber: string; status: string; joinCode: string; approved: boolean; guests: { id: string; displayName: string; colorIndex: number; isMe: boolean }[]; cart: Cart | null; rounds: Round[]; bill: Bill }
+type Call = { id: string; note: string | null; type: string; status: string; shareId: string | null; tableNumber: string }
+
+let s: Awaited<ReturnType<typeof start>>, beirut = '', pizza = ''
+const people: Record<string, Headers> = {}
+beforeAll(async () => {
+  const url = await freshDatabase('orders_tables'), db = connect(url)
+  await seedDemo(db)
+  await db.$disconnect()
+  s = await start(url)
+  const q = s.db.apart, { keys } = s.app.get(KeyRing)
+  beirut = (await q.branch.findFirstOrThrow({ where: { name: 'Beirut' } })).id
+  await q.businessHour.deleteMany({ where: { branchId: beirut } })
+  await q.businessHour.createMany({ data: Array.from({ length: 7 }, (_, dayOfWeek) => ({ id: newId(), branchId: beirut, dayOfWeek, opensMin: 0, closesMin: 1_440 })) })
+  await q.businessHourException.deleteMany()
+  await q.branch.update({ where: { id: beirut }, data: { approveFirstRound: true } })
+  pizza = need((await q.product.findUniqueOrThrow({ where: { slug: 'margherita' }, include: { variants: true } })).variants.find((v) => v.code === 'M')).id
+  for (const key of ['manager', 'cashier', 'waiter', 'chef']) {
+    const userId = newId(), id = newId(), token = newToken(), { id: roleId } = await q.role.findUniqueOrThrow({ where: { key } })
+    await q.user.create({ data: { id: userId, kind: 'STAFF', email: `${key}@test.example`, fullName: `Test ${key}`, roles: { create: { id: newId(), roleId, branchId: beirut } }, staffProfile: { create: { jobTitle: key, branchId: beirut } } } })
+    await q.session.create({ data: { id, userId, refreshTokenHash: sha256(token), expiresAt: new Date(Date.now() + 3_600_000) } })
+    people[key] = { cookie: `__Host-staff=${token}`, 'x-csrf-token': csrfOf(keys, id) }
+  }
+  expect((await staff('cashier', 'POST', '/staff/cash-shifts', { branchId: beirut, openingFloat: { USD: '20000', LBP: '0' } })).status).toBeLessThan(300)
+})
+beforeEach(() => s.db.apart.rateLimit.deleteMany())
+afterAll(() => s.app.close())
+
+const ask = async <T>(method: string, path: string, body?: unknown, by: Headers = {}) => { const r = await s.call(method, path, body, { 'idempotency-key': randomUUID(), ...by }); return { status: r.status, code: r.json.error?.code, details: (r.json.error?.details ?? {}) as Record<string, unknown>, json: r.json as unknown as T } }
+const staff = <T = Party>(key: string, method: string, path: string, body?: unknown) => ask<T>(method, path, body, people[key])
+let last = 0
+const table = async (more: object = {}) => s.db.apart.diningTable.create({ data: { id: newId(), branchId: beirut, number: `T${++last}`, seats: 4, qrToken: newToken(), ...more } })
+type Phone = { by: Headers; id: string; go: <T = Party>(method: string, path: string, body?: unknown) => ReturnType<typeof ask<T>> }
+async function join(qrToken: string, displayName: string, joinCode?: string) {
+  const a = await ask<{ guestToken: string; session: Party }>('POST', `/tables/${qrToken}/join`, { displayName, ...(joinCode ? { joinCode } : {}) })
+  expect(a.status, JSON.stringify(a.json)).toBe(200)
+  const by = { 'x-table-token': a.json.guestToken }
+  const phone: Phone = { by, id: need(a.json.session.guests.find((g) => g.isMe)).id, go: (method, path, body) => ask(method, `/table-session${path}`, body, by) }
+  return { phone, party: a.json.session }
+}
+/** People at a new table. */
+async function seated(...names: string[]) {
+  const t = await table(), [first, ...others] = names, one = await join(t.qrToken, first ?? 'Nour'), phones = [one.phone]
+  for (const n of others) phones.push((await join(t.qrToken, n, one.party.joinCode)).phone)
+  return { t, id: one.party.id, code: one.party.joinCode, phones: phones as [Phone, ...Phone[]] }
+}
+const look = async (p: Phone) => (await p.go('GET', '')).json
+async function puts(p: Phone, quantity = 1) { const a = await p.go<Cart>('POST', '/items', { variantId: pizza, quantity, choices: [], cartVersion: need((await look(p)).cart ?? undefined).version }); expect(a.status, JSON.stringify(a.json)).toBe(200); return a.json }
+const sends = async (p: Phone) => { const a = await p.go<Round>('POST', '/rounds', { cartVersion: (await look(p)).cart?.version }); expect(a.status, JSON.stringify(a.json)).toBe(201); return a.json }
+/** Everybody has ordered one pizza and it was approved. */
+async function eating(...names: string[]) {
+  const x = await seated(...names)
+  for (const p of x.phones) await puts(p)
+  await sends(x.phones[0])
+  expect((await staff('waiter', 'POST', `/staff/table-sessions/${x.id}/approve`)).json.approved).toBe(true)
+  return x
+}
+const sum = (n: number[]) => n.reduce((a, b) => a + b, 0)
+const cash = (billShareId: string, amountMinor: number, more: object = {}) => staff<{ payment: { status: string } }>('cashier', 'POST', '/staff/payments/cash', { billShareId, tendered: [{ currency: 'USD', amountMinor }], ...more })
+
+describe('joining', () => {
+  it('BR-40: the first opens the table, the next need the code, the same phone comes back', async () => {
+    const t = await table(), before = await ask<{ isTaken: boolean; guestCount: number; tableNumber: string; isOpenNow: boolean }>('GET', `/tables/${t.qrToken}`)
+    expect(before.json).toMatchObject({ tableNumber: t.number, isTaken: false, guestCount: 0, isOpenNow: true })
+    const { phone, party } = await join(t.qrToken, ' Nour ')
+    expect([party.guests, party.approved, party.status, party.joinCode.length, party.cart?.items]).toEqual([[{ id: phone.id, displayName: 'Nour', colorIndex: 0, isMe: true }], false, 'OPEN', 4, []])
+    const next = (body: object, by?: Headers) => ask<{ guestToken: string; session: Party }>('POST', `/tables/${t.qrToken}/join`, body, by)
+    expect((await next({ displayName: 'Rita' })).code).toBe('JOIN_CODE_REQUIRED')
+    expect((await next({ displayName: 'Rita', joinCode: party.joinCode === '0000' ? '1111' : '0000' })).code).toBe('JOIN_CODE_INVALID')
+    expect((await next({ displayName: 'nour', joinCode: party.joinCode })).details).toEqual({ fields: [{ field: 'displayName', rule: 'taken' }] })
+    expect((await next({ displayName: 'Rita', joinCode: party.joinCode })).json.session.guests.map((g) => [g.displayName, g.colorIndex, g.isMe])).toEqual([['Nour', 0, false], ['Rita', 1, true]])
+    const again = await next({ displayName: 'Somebody' }, phone.by)
+    expect([again.json.guestToken, again.json.session.id, again.json.session.guests.length]).toEqual([phone.by['x-table-token'], party.id, 2])
+    expect((await ask<{ guestCount: number }>('GET', `/tables/${t.qrToken}`)).json.guestCount).toBe(2)
+  })
+  it('five people scan a free table at once: one party', async () => {
+    const t = await table(), all = await Promise.all(['a', 'b', 'c', 'd', 'e'].map((displayName) => ask('POST', `/tables/${t.qrToken}/join`, { displayName })))
+    expect(all.map((x) => x.code ?? 'ok').toSorted()).toEqual([...Array(4).fill('JOIN_CODE_REQUIRED') as string[], 'ok'])
+    expect(await s.db.apart.tableSession.count({ where: { tableId: t.id } })).toBe(1)
+  })
+  it('after ten wrong codes the right one does not help either', async () => {
+    const { t, code } = await seated('Nour'), wrong = code === '0000' ? '1111' : '0000', go = (joinCode: string) => ask('POST', `/tables/${t.qrToken}/join`, { displayName: randomUUID().slice(0, 8), joinCode })
+    expect((await go(code)).status).toBe(200)
+    expect(new Set((await Promise.all(Array.from({ length: 10 }, () => go(wrong)))).map((x) => x.code))).toEqual(new Set(['JOIN_CODE_INVALID']))
+    expect((await go(code)).code).toBe('RATE_LIMITED')
+  })
+  it('T-22: a replaced code, a closed branch and a token from yesterday lead nowhere', async () => {
+    const { t, id, phones: [p] } = await seated('Nour'), q = s.db.apart
+    await q.branch.update({ where: { id: beirut }, data: { isPaused: true } })
+    const free = await table(), closed = await ask('POST', `/tables/${free.qrToken}/join`, { displayName: 'x' })
+    await puts(p)
+    const late = await p.go('POST', '/rounds', { cartVersion: (await look(p)).cart?.version })
+    await q.branch.update({ where: { id: beirut }, data: { isPaused: false } })
+    expect([closed.code, late.code]).toEqual(['BRANCH_CLOSED', 'BRANCH_CLOSED'])
+    await staff('manager', 'POST', `/staff/tables/${t.id}/qr`)
+    expect((await ask('GET', `/tables/${t.qrToken}`)).code).toBe('TABLE_INACTIVE')
+    expect((await look(p)).id).toBe(id)
+    expect((await staff('waiter', 'POST', `/staff/table-sessions/${id}/close`)).json.status).toBe('CLOSED')
+    expect((await p.go('GET', '')).code).toBe('SESSION_CLOSED')
+    expect((await ask('GET', '/table-session', undefined, { 'x-table-token': newToken() })).code).toBe('UNAUTHENTICATED')
+  })
+})
+
+describe('ordering together', () => {
+  it('T-23: everybody changes only their own dishes, and never those of another table', async () => {
+    const { phones: [a, b] } = await seated('Nour', 'Rita'), other = await seated('Karim'), mine = need((await puts(a)).items[0]), version = async () => (await look(a)).cart?.version ?? 0
+    expect(mine.guestName).toBe('Nour')
+    expect((await need(b).go('PATCH', `/items/${mine.id}`, { quantity: 3, cartVersion: await version() })).code).toBe('FORBIDDEN')
+    expect((await need(b).go('DELETE', `/items/${mine.id}?cartVersion=${await version()}`)).code).toBe('FORBIDDEN')
+    expect((await other.phones[0].go('DELETE', `/items/${mine.id}?cartVersion=${(await look(other.phones[0])).cart?.version}`)).code).toBe('NOT_FOUND')
+    expect((await a.go<Cart>('PATCH', `/items/${mine.id}`, { quantity: 3, cartVersion: await version() })).json.items[0]?.quantity).toBe(3)
+    expect((await a.go<Cart>('DELETE', `/items/${mine.id}?cartVersion=${await version()}`)).json.items).toEqual([])
+    expect((await a.go('POST', '/rounds', { cartVersion: await version() })).code).toBe('CART_EMPTY')
+  })
+  it('BR-41 and BR-42: two press send at once: one order, that waits for the waiter, and the next round does not', async () => {
+    const { id, t, phones: [a, b] } = await seated('Nour', 'Rita')
+    await puts(a); await puts(need(b))
+    const cartVersion = (await look(a)).cart?.version, both = await Promise.all([a, need(b)].map((p) => p.go<Round>('POST', '/rounds', { cartVersion })))
+    expect(both.map((x) => x.code ?? 'ok').toSorted()).toEqual(['CART_VERSION_CONFLICT', 'ok'])
+    const one = await look(a)
+    expect([one.rounds.map((r) => [r.status, r.roundNumber, r.tableNumber]), one.rounds[0]?.items.map((i) => i.guestName), one.cart?.items, one.bill.totals.totalMinor]).toEqual([[['PENDING', 1, t.number]], ['Nour', 'Rita'], [], 0])
+    expect((await a.go('POST', '/shares', { mode: 'FULL' })).code).toBe('NOTHING_LEFT_TO_PAY')
+    expect((await staff('chef', 'POST', `/staff/table-sessions/${id}/approve`)).code).toBe('FORBIDDEN')
+    const seen = await staff('waiter', 'POST', `/staff/table-sessions/${id}/approve`)
+    expect([seen.json.approved, seen.json.rounds[0]?.status, seen.json.guests.some((g) => g.isMe)]).toEqual([true, 'CONFIRMED', false])
+    await puts(a)
+    expect(await sends(a)).toMatchObject({ status: 'CONFIRMED', roundNumber: 2 })
+  })
+  it('hears within 2 seconds what the others do', async () => {
+    const { phones: [a, b] } = await seated('Nour', 'Rita'), stop = new AbortController(), res = await fetch(`${s.base}/table-session/events`, { headers: a.by, signal: stop.signal }), reader = need(res.body ?? undefined).getReader()
+    let text = ''
+    const reading = (async () => { try { for (;;) { const { done, value } = await reader.read(); if (done) return; text += new TextDecoder().decode(value) } } catch { /* stopped by the test */ } })()
+    await puts(need(b))
+    await expect.poll(() => text, { timeout: 2_000 }).toContain('event: table.updated')
+    expect(text).not.toContain('Rita')
+    stop.abort()
+    await reading
+  })
+})
+
+describe('AC-17 and AC-18: a table of four from scan to closed', () => {
+  it('four phones, one ticket with four names, four ways to pay, and the parts add up', async () => {
+    const { id, t, phones } = await seated('Nour', 'Rita', 'Karim', 'Sami'), [a, b, c, d] = phones as [Phone, Phone, Phone, Phone]
+    for (const p of phones) await puts(p)
+    const { id: orderId } = await sends(b)
+    await staff('waiter', 'POST', `/staff/table-sessions/${id}/approve`)
+    const queue = (await staff<{ items: { orderNumber: string; tableNumber: string | null; guestName: string | null }[] }>('chef', 'GET', '/staff/kitchen/queue')).json.items.filter((x) => x.tableNumber === t.number)
+    expect([queue.length, new Set(queue.map((x) => x.orderNumber)).size, queue.map((x) => x.guestName).toSorted()]).toEqual([4, 1, ['Karim', 'Nour', 'Rita', 'Sami']])
+    expect((await staff('waiter', 'POST', `/staff/table-sessions/${id}/close`)).code).toBe('BILL_NOT_SETTLED')
+    const { bill } = await look(a), total = bill.totals.totalMinor, own = (p: Phone) => need(bill.items.find((i) => i.guestId === p.id)).orderItemId
+    expect([bill.remainingMinor, sum(bill.items.map((i) => i.lineTotalMinor))]).toEqual([total, total])
+
+    // By dish, by a whole amount, an equal part, and the rest.
+    const first = await a.go<Share>('POST', '/shares', { mode: 'BY_ITEM', orderItems: [{ orderItemId: own(a) }] })
+    expect([first.status, first.json.status, first.json.label, first.json.items.length]).toEqual([201, 'LOCKED', 'Nour', 1])
+    expect((await b.go('POST', '/shares', { mode: 'BY_ITEM', orderItems: [{ orderItemId: own(a) }] })).code).toBe('ITEM_ALREADY_CLAIMED')
+    const second = (await b.go<Share>('POST', '/shares', { mode: 'AMOUNT', amountMinor: 500 })).json, third = (await c.go<Share>('POST', '/shares', { mode: 'EQUAL', people: 4 })).json, rest = (await d.go<Share>('POST', '/shares', { mode: 'FULL' })).json
+    expect(sum([first.json, second, third, rest].map((x) => x.amountMinor))).toBe(total)
+    expect((await look(d)).bill).toMatchObject({ reservedMinor: total, paidMinor: 0, remainingMinor: total })
+    expect((await b.go('DELETE', `/shares/${first.json.id}`)).code).toBe('NOT_FOUND')
+
+    // Cash, with a tip: the waiter is called, and the money goes into the drawer.
+    const asks = await a.go<{ status: string }>('POST', `/shares/${first.json.id}/pay`, { method: 'CASH_AT_TABLE', tipMinor: 100 }), calls = async () => (await staff<{ items: Call[] }>('waiter', 'GET', '/staff/service-requests')).json.items.filter((x) => x.tableNumber === t.number)
+    expect([asks.json.status, (await calls()).map((x) => [x.type, x.shareId])]).toEqual(['PENDING', [['CASH', first.json.id]]])
+    expect((await cash(first.json.id, first.json.amountMinor)).code).toBe('AMOUNT_TOO_LOW')
+    expect((await cash(first.json.id, first.json.amountMinor + 100)).json.payment.status).toBe('CAPTURED')
+    expect([await calls(), (await a.go('DELETE', `/shares/${first.json.id}`)).code]).toEqual([[], 'SHARE_LOCKED'])
+    // On the phone: nobody can change it while the money is on its way.
+    const whish = await b.go<{ paymentId: string; redirectUrl?: string }>('POST', `/shares/${second.id}/pay`, { method: 'WHISH', tipMinor: 0 })
+    expect([whish.status, whish.json.redirectUrl?.includes('/pay/')]).toEqual([200, true])
+    expect([(await b.go('DELETE', `/shares/${second.id}`)).code, (await b.go('POST', '/shares', { mode: 'FULL' })).code]).toEqual(['SHARE_LOCKED', 'SHARE_LOCKED'])
+    await s.db.apart.payment.update({ where: { id: whish.json.paymentId }, data: { status: 'FAILED', nextCheckAt: null } })
+    // It failed: the same part again, now with the QR code of the restaurant.
+    await s.db.apart.setting.update({ where: { key: 'payments.whishQrText' }, data: { value: 'pay-here' } })
+    const qr = await b.go<{ paymentId: string; qrText?: string }>('POST', `/shares/${second.id}/pay`, { method: 'WHISH_QR', tipMinor: 0 })
+    expect(qr.json.qrText).toBe('pay-here')
+    expect((await staff('cashier', 'POST', `/staff/payments/${qr.json.paymentId}/confirm`)).status).toBe(200)
+    for (const x of [third, rest]) expect((await cash(x.id, x.amountMinor)).json.payment.status).toBe('CAPTURED')
+
+    const paid = (await look(a)).bill
+    expect([paid.remainingMinor, paid.paidMinor, paid.totals.tipMinor, paid.shares.map((x) => x.status)]).toEqual([0, total, 100, Array(4).fill('PAID')])
+    const closed = await staff('waiter', 'POST', `/staff/table-sessions/${id}/close`)
+    expect([closed.json.status, closed.json.rounds.map((r) => r.status)]).toEqual(['CLOSED', ['DELIVERED']])
+    expect((await a.go('GET', '')).code).toBe('SESSION_CLOSED')
+    expect((await s.db.apart.order.findUniqueOrThrow({ where: { id: orderId } })).completedAt).not.toBeNull()
+    // The table is free for the next people, with another basket and another code.
+    expect((await join(t.qrToken, 'Nour')).party.id).not.toBe(id)
+  })
+})
+
+describe('the parts of a bill', () => {
+  it('BR-43: many take the same dish at once, one gets it', async () => {
+    const { phones } = await eating('a', 'b', 'c', 'd'), dish = need((await look(phones[0])).bill.items[0]).orderItemId
+    const all = await Promise.all(phones.map((p) => p.go('POST', '/shares', { mode: 'BY_ITEM', orderItems: [{ orderItemId: dish }] })))
+    expect(all.map((x) => x.code ?? 'ok').toSorted()).toEqual([...Array(3).fill('ITEM_ALREADY_CLAIMED') as string[], 'ok'])
+  })
+  it('three share the whole bill at the same moment, to the cent', async () => {
+    const { phones } = await eating('a', 'b', 'c'), all = await Promise.all(phones.map((p) => p.go<Share>('POST', '/shares', { mode: 'EQUAL', people: 3 }))), { bill } = await look(phones[0])
+    expect([sum(all.map((x) => x.json.amountMinor)), bill.reservedMinor]).toEqual([bill.totals.totalMinor, bill.totals.totalMinor])
+    expect(Math.max(...all.map((x) => x.json.amountMinor)) - Math.min(...all.map((x) => x.json.amountMinor))).toBeLessThan(2)
+  })
+  it('BR-45: after ten minutes the dishes are free, and who comes back late pays only what nobody took', async () => {
+    const { phones: [a, b], id } = await eating('Nour', 'Rita'), one = (await a.go<Share>('POST', '/shares', { mode: 'FULL' })).json, late = () => s.db.apart.billShare.updateMany({ where: { sessionId: id, status: 'LOCKED' }, data: { lockedUntil: new Date(Date.now() - 1_000) } })
+    expect((await need(b).go('POST', '/shares', { mode: 'FULL' })).code).toBe('NOTHING_LEFT_TO_PAY')
+    await late()
+    expect((await a.go('POST', `/shares/${one.id}/pay`, { method: 'CASH_AT_TABLE', tipMinor: 0 })).status).toBe(200)
+    await late()
+    const two = await need(b).go<Share>('POST', '/shares', { mode: 'FULL' })
+    expect(two.json.amountMinor).toBe(one.amountMinor)
+    expect((await a.go('POST', `/shares/${one.id}/pay`, { method: 'CASH_AT_TABLE', tipMinor: 0 })).code).toBe('ITEM_ALREADY_CLAIMED')
+    expect((await cash(one.id, one.amountMinor)).code).toBe('ORDER_STATE_INVALID')
+    expect((await need(b).go('DELETE', `/shares/${two.json.id}`)).status).toBe(204)
+    expect((await look(a)).bill.reservedMinor).toBe(0)
+  })
+  it('the till splits for people without a phone, and only guests of this party', async () => {
+    const { id, phones: [a] } = await eating('Nour', 'Rita'), other = await seated('Karim'), go = (body: object, who = 'cashier') => staff<Share>(who, 'POST', `/staff/table-sessions/${id}/shares`, body)
+    expect((await go({ mode: 'EQUAL', people: 2, guestId: other.phones[0].id })).details).toEqual({ fields: [{ field: 'guestId', rule: 'unknown' }] })
+    expect((await go({ mode: 'FULL' }, 'chef')).code).toBe('FORBIDDEN')
+    const [x, y] = [(await go({ mode: 'EQUAL', people: 2, guestId: a.id })).json, (await go({ mode: 'FULL' })).json], { json } = await staff<Bill>('cashier', 'GET', `/staff/table-sessions/${id}/bill`)
+    expect([x.label, y.label, x.amountMinor + y.amountMinor, json.shares.length]).toEqual(['Nour', 'Table', json.totals.totalMinor, 2])
+  })
+})
+
+describe('waiters', () => {
+  it('open a table without a phone; the first guest needs no code and nobody has to approve', async () => {
+    const t = await table(), open = () => staff('waiter', 'POST', `/staff/tables/${t.id}/session`, {}), one = await open()
+    expect([one.status, one.json.approved, one.json.guests]).toEqual([200, true, []])
+    expect((await open()).code).toBe('TABLE_OCCUPIED')
+    expect((await staff('waiter', 'POST', `/staff/tables/${(await table()).id}/session`, { waiterUserId: newId() })).details).toEqual({ fields: [{ field: 'waiterUserId', rule: 'unknown' }] })
+    const { phone, party } = await join(t.qrToken, 'Nour')
+    expect(party.id).toBe(one.json.id)
+    await puts(phone)
+    expect((await sends(phone)).status).toBe('CONFIRMED')
+  })
+  it('add a guest without a phone, who gets a part of the bill; a table with money owed closes only with a reason, by a manager', async () => {
+    const { id, phones: [a] } = await eating('Nour'), named = await staff('waiter', 'POST', `/staff/table-sessions/${id}/guests`, { displayName: 'Grandma' }), her = need(named.json.guests[1]), close = (who: string, body?: object) => staff(who, 'POST', `/staff/table-sessions/${id}/close`, body)
+    expect([named.status, her.displayName, her.colorIndex]).toEqual([201, 'Grandma', 1])
+    expect((await staff('waiter', 'POST', `/staff/table-sessions/${id}/guests`, { displayName: 'nour' })).details).toEqual({ fields: [{ field: 'displayName', rule: 'taken' }] })
+    expect((await staff('waiter', 'GET', `/staff/table-sessions/${id}`)).json.guests.length).toBe(2)
+    const share = (await staff<Share>('cashier', 'POST', `/staff/table-sessions/${id}/shares`, { mode: 'AMOUNT', amountMinor: 100, guestId: her.id })).json, left = (await look(a)).bill.remainingMinor - 100
+    expect([share.label, share.amountMinor, (await cash(share.id, 100)).status]).toEqual(['Grandma', 100, 200])
+    expect([(await close('waiter', { reason: 'They ran' })).code, (await close('manager')).code]).toEqual(['BILL_NOT_SETTLED', 'BILL_NOT_SETTLED'])
+    expect((await close('manager', { reason: 'They ran' })).json.status).toBe('CLOSED')
+    expect((await s.db.apart.auditLog.findFirstOrThrow({ where: { action: 'table.closed', entityId: id } })).changes).toMatchObject({ writtenOffMinor: String(left), reason: 'They ran' })
+  })
+  it('the till may see a party, add a guest and close the table, but not approve or move it', async () => {
+    const { id } = await seated('Nour'), go = (who: string, method: string, path: string, body?: object) => staff(who, method, `/staff/table-sessions/${id}${path}`, body)
+    expect([(await go('cashier', 'POST', '/approve')).code, (await go('cashier', 'POST', '/move', { tableId: newId() })).code, (await go('chef', 'GET', '')).code]).toEqual(Array(3).fill('FORBIDDEN'))
+    expect([(await go('cashier', 'GET', '')).status, (await go('cashier', 'POST', '/guests', { displayName: 'Grandma' })).status, (await go('cashier', 'POST', '/close')).json.status]).toEqual([200, 201, 'CLOSED'])
+  })
+  it('move a party with everything, not onto others', async () => {
+    const { id, phones: [a], t } = await eating('Nour'), busy = await seated('Karim'), free = await table(), move = (tableId: string) => staff('waiter', 'POST', `/staff/table-sessions/${id}/move`, { tableId })
+    expect((await move(busy.t.id)).code).toBe('TABLE_OCCUPIED')
+    expect((await move(free.id)).json.tableNumber).toBe(free.number)
+    expect([(await look(a)).tableNumber, (await look(a)).rounds[0]?.tableNumber]).toEqual([free.number, free.number])
+    expect((await ask<{ isTaken: boolean }>('GET', `/tables/${t.qrToken}`)).json.isTaken).toBe(false)
+  })
+  it('hear a call once, and say when it is done; the floor shows it', async () => {
+    const { t, phones: [a] } = await seated('Nour'), call = (body: object) => a.go<Call>('POST', '/requests', body), one = await call({ type: 'WATER', note: 'cold' })
+    expect([(await call({ type: 'WATER' })).json.id, one.json.tableNumber, one.json.status, one.json.note]).toEqual([one.json.id, t.number, 'OPEN', 'cold'])
+    const state = async () => (await staff<{ items: { id: string; state: string }[] }>('waiter', 'GET', '/staff/tables')).json.items.find((x) => x.id === t.id)?.state
+    expect(await state()).toBe('NEEDS_HELP')
+    expect((await call({ type: 'CASH', shareId: newId() })).details).toEqual({ fields: [{ field: 'shareId', rule: 'unknown' }] })
+    expect((await staff<Call>('waiter', 'POST', `/staff/service-requests/${one.json.id}/done`)).json.status).toBe('DONE')
+    expect(await state()).toBe('ORDERING')
+    expect([(await call({ type: 'BILL' })).status, await state(), (await look(a)).status]).toEqual([200, 'BILL', 'BILLING'])
+  })
+  it('of another branch see nothing', async () => {
+    const q = s.db.apart, branchId = (await q.branch.findFirstOrThrow({ where: { id: { not: beirut } } })).id, t = await table({ branchId }), id = newId()
+    await q.tableSession.create({ data: { id, tableId: t.id, joinCode: '1234' } })
+    const all = await Promise.all([staff('waiter', 'POST', `/staff/tables/${t.id}/session`, {}), staff('waiter', 'POST', `/staff/table-sessions/${id}/approve`), staff('waiter', 'POST', `/staff/table-sessions/${id}/close`), staff('cashier', 'GET', `/staff/table-sessions/${id}/bill`), staff('cashier', 'POST', `/staff/table-sessions/${id}/shares`, { mode: 'FULL' })])
+    expect(all.map((x) => x.code)).toEqual(Array(5).fill('NOT_FOUND'))
+  })
+  it('a party that leaves before the waiter came costs nothing, and the kitchen never hears of it', async () => {
+    const { id, phones: [a] } = await seated('Nour')
+    await puts(a); await sends(a)
+    const closed = await staff('waiter', 'POST', `/staff/table-sessions/${id}/close`)
+    expect([closed.json.status, closed.json.rounds.map((r) => r.status)]).toEqual(['CLOSED', ['CANCELLED']])
+  })
+})

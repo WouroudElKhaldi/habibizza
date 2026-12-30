@@ -21,6 +21,11 @@ export class Limits {
       ON CONFLICT (key, window_start) DO UPDATE SET hits = rate_limits.hits + 1 RETURNING hits`
     if ((row?.hits ?? 0) > max) throw new DomainError('RATE_LIMITED', { retryAfter: Math.max(1, Math.ceil((end.getTime() - now) / 1_000)) })
   }
+  /** Takes one try back, because it was right. */
+  async back(name: string, who: string, seconds: number) {
+    const size = seconds * 1_000, now = Date.now()
+    await this.db.apart.$executeRaw`UPDATE rate_limits SET hits = hits - 1 WHERE key = ${this.name(name, who)} AND window_start = ${new Date(now - (now % size))} AND hits > 0`
+  }
   private name(name: string, who: string) { return `${name}:${createHmac('sha256', this.key).update(who).digest('hex')}` }
   /**
    * Counts a try before the password is looked at, so that many tries at once cannot slip through. Call `right` when it was right.

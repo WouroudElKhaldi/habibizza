@@ -24,4 +24,4 @@ Phase 13, first part, 30 December 2026. Rules: `docs/04-architecture/order-lifec
 - The worker refuses orders that nobody answers and cancels those not paid within 15 minutes.
 
 ## Not there yet
-Ordering the same again, taking a dish off or giving a discount after ordering, tables from the guest's phone, reviews, riders.
+Ordering the same again, taking a dish off or giving a discount after ordering, reviews, riders.

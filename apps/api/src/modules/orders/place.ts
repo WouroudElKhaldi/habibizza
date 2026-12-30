@@ -18,6 +18,7 @@ import { alive, Baskets, type ItemInput, type Line } from '../cart/baskets.ts'
 import { Payments } from '../payments/payments.ts'
 import { checkWay, isCash } from '../payments/ways.ts'
 import { Promotions } from '../promotions/promotions.ts'
+import { changed, lockParty, mustBeOpen } from '../tables/party.ts'
 import { moveOrder, tell } from './move.ts'
 import { takeStock } from './stock.ts'
 import { parts, shown, shownToStaff } from './view.ts'
@@ -28,7 +29,7 @@ type StaffInput = { branchId: string; fulfilment: FulfilmentType; tableSessionId
 type Address = ReturnType<typeof checkAddress>
 type Placed = {
   lines: readonly Line[]; sums: Awaited<ReturnType<Baskets['sum']>>; branch: Awaited<ReturnType<Baskets['priced']>>['branch']; fulfilment: FulfilmentType; method: PaymentMethod | null
-  address: Address | null; contact: { name: string | null; phone: string | null; email: string | null }; scheduledFor?: Date | undefined; more: Partial<Prisma.OrderUncheckedCreateInput>
+  address: Address | null; contact: { name: string | null; phone: string | null; email: string | null }; scheduledFor?: Date | undefined; /** A round of a party that a waiter has seen. */ approved?: boolean; more: Partial<Prisma.OrderUncheckedCreateInput>
 }
 
 const MINUTE = 60_000
@@ -89,7 +90,7 @@ export class Placing {
   /** Open now, or a time that the branch offers. */
   private async when(branchId: string, fulfilment: FulfilmentType, asked: string | undefined) {
     const now = new Date(), b = await this.db.q.branch.findUniqueOrThrow({ where: { id: branchId }, include: withHours(now) }), facts = branchFacts(b)
-    if (!(fulfilment === 'DELIVERY' ? b.acceptsDelivery : b.acceptsPickup)) throw wrong('fulfilment', 'notHere')
+    if (!{ DELIVERY: b.acceptsDelivery, PICKUP: b.acceptsPickup, DINE_IN: b.acceptsDineIn }[fulfilment]) throw wrong('fulfilment', 'notHere')
     if (!asked) {
       if (!isOpen(facts, now)) throw new DomainError('BRANCH_CLOSED', { opensAt: nextOpening(facts, now)?.toISOString() ?? null })
       return undefined
@@ -122,23 +123,40 @@ export class Placing {
         lines, sums, branch, fulfilment, method: table ? null : body.paymentMethod ?? (address ? 'CASH_ON_DELIVERY' : 'CASH_ON_PICKUP'), address, contact,
         more: { takenByUserId: userId, source: table ? 'WAITER' : 'CASHIER', promotionId: sums.quote.offers[0] ?? null, ...(party ? { tableSessionId: party.id, roundNumber: party.round } : {}) },
       })
+      if (party) await changed(this.db, party.id)
       const [o] = await shownToStaff(this.db, [await tx.order.findUniqueOrThrow({ where: { id }, include: parts })], (b) => may(access, 'customers.read', b))
       return o
     })
   }
-  /** The people at a table, held until the round is saved, so that rounds get one number each. A round typed by the staff also approves the party (BR-41). */
-  private async party(tx: Tx, id: string, branchId: string) {
-    await tx.$queryRaw`SELECT id FROM table_sessions WHERE id = ${id}::uuid FOR UPDATE`
-    const s = await tx.tableSession.findUnique({ where: { id }, include: { table: true, guests: { where: { leftAt: null } } } })
-    if (!s || s.table.branchId !== branchId) throw new DomainError('NOT_FOUND')
-    if (s.status !== 'OPEN') throw new DomainError('SESSION_CLOSED')
-    if (!s.approvedAt) await tx.tableSession.update({ where: { id }, data: { approvedAt: new Date(), version: { increment: 1 } } })
+  /** BR-42. Everything in the shared basket goes to the kitchen as one order, with the name of each guest on their dishes. */
+  round(sessionId: string, cartVersion: number) {
+    return this.db.transaction(async (tx) => {
+      const party = await this.party(tx, sessionId), cart = await tx.cart.findFirstOrThrow({ where: { tableSessionId: sessionId, status: 'ACTIVE' }, select: { id: true } })
+      const basket = await this.baskets.forOrder(cart.id, cartVersion), { branch, lines, quote } = basket
+      await this.when(branch.id, 'DINE_IN', undefined)
+      const { id } = await this.save(tx, { lines, sums: basket, branch, fulfilment: 'DINE_IN', method: null, address: null, contact: contactOf({}), approved: party.approved || !branch.approveFirstRound, more: { cartId: cart.id, source: 'QR_TABLE', tableSessionId: sessionId, roundNumber: party.round, promotionId: quote.offers[0] ?? null } })
+      await tx.cart.update({ where: { id: cart.id }, data: { status: 'CONVERTED' } })
+      // The numbers go on, so that a phone with the old basket still notices that it is old.
+      await tx.cart.create({ data: { id: newId(), tableSessionId: sessionId, branchId: branch.id, fulfilment: 'DINE_IN', version: cartVersion + 1 } })
+      await changed(this.db, sessionId)
+      return shown(await tx.order.findUniqueOrThrow({ where: { id }, include: parts }))
+    })
+  }
+  /** The people at a table, held until the round is saved, so that rounds get one number each. Who orders again after asking for the bill is not done yet. */
+  private async party(tx: Tx, id: string, branchId?: string) {
+    const s = await lockParty(tx, id)
+    if (branchId && s.table.branchId !== branchId) throw new DomainError('NOT_FOUND')
+    mustBeOpen(s)
+    // A round typed by the staff also approves the party (BR-41).
+    const approves = branchId !== undefined && !s.approvedAt
+    await tx.tableSession.update({ where: { id }, data: { status: 'OPEN', ...(approves ? { approvedAt: new Date() } : {}) } })
+    if (approves) for (const o of await tx.order.findMany({ where: { tableSessionId: id, status: 'PENDING' }, orderBy: { roundNumber: 'asc' }, select: { id: true } })) await moveOrder(this.db, o.id, 'CONFIRMED', { type: 'SYSTEM' })
     const { _max: { roundNumber } } = await tx.order.aggregate({ where: { tableSessionId: id }, _max: { roundNumber: true } })
-    return { id, guests: s.guests, round: (roundNumber ?? 0) + 1 }
+    return { id, guests: s.guests, approved: s.approvedAt !== null || approves, round: (roundNumber ?? 0) + 1 }
   }
 
   /** The order with its lines, stock, delivery and payment: all of it, or nothing. */
-  private async save(tx: Tx, { lines, sums: { quote: { offers: _, ...sums }, delivery }, branch, fulfilment, method, address, contact, scheduledFor, more }: Placed) {
+  private async save(tx: Tx, { lines, sums: { quote: { offers: _, ...sums }, delivery }, branch, fulfilment, method, address, contact, scheduledFor, approved = false, more }: Placed) {
     const id = newId(), now = Date.now(), { restaurant } = branch
     if (method) await checkWay(this.db, method, { fulfilment, totalMinor: sums.totalMinor, contactPhone: contact.phone }, branch)
     await takeStock(this.db, branch.id, lines)
@@ -158,7 +176,7 @@ export class Placing {
     // Nothing to pay: a code can make an order free.
     const payment = method && sums.totalMinor > 0n ? await this.payments.start({ orderId: id }, method, sums.totalMinor, restaurant.currency) : undefined
     // Typed by staff: the kitchen starts, unless the money has to come first. Then the payment does this step.
-    if (more.takenByUserId && (!method || isCash(method) || !payment)) await moveOrder(this.db, id, 'CONFIRMED', { type: 'SYSTEM' })
+    if (approved || (more.takenByUserId && (!method || isCash(method) || !payment))) await moveOrder(this.db, id, 'CONFIRMED', { type: 'SYSTEM' })
     else await tell(this.db, id)
     return { id, payment }
   }

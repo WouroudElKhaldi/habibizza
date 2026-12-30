@@ -34,7 +34,7 @@ const kitchenItem = (i: Dish) => ({
     ...i.removedNames.map((name, n) => ({ name, nameAr: i.removedNamesAr[n] ?? null, portion: 'WHOLE' as const, intensity: 'NORMAL' as const, isRemoval: true })),
     ...i.customizations.map((c) => ({ name: c.quantity > 1 ? `${c.quantity} × ${c.optionName}` : c.optionName, nameAr: c.optionNameAr && c.quantity > 1 ? `${c.quantity} × ${c.optionNameAr}` : c.optionNameAr, portion: c.portion, intensity: c.intensity, isRemoval: false })),
   ],
-  note: i.note, quantity: i.quantity, stage: i.kitchenStage, stageChangedAt: i.stageChangedAt?.toISOString() ?? null, dueAt: dueAt(i).toISOString(), allergens: i.allergens, containsHaram: i.containsHaram, isHalal: i.isHalal,
+  note: i.note, guestName: i.guestName, quantity: i.quantity, stage: i.kitchenStage, stageChangedAt: i.stageChangedAt?.toISOString() ?? null, dueAt: dueAt(i).toISOString(), allergens: i.allergens, containsHaram: i.containsHaram, isHalal: i.isHalal,
 })
 /** Who acts, with what they may do in this branch. */
 const actorIn = (branchId: string): Actor => { const { userId, access } = me(); return { type: 'STAFF', userId, permissions: new Set([...access.keys()].filter((p) => may(access, p, branchId))) } }

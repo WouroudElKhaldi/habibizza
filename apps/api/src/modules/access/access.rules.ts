@@ -8,6 +8,8 @@ export type Access = ReadonlyMap<string, Where>
 
 /** One menu, one look, one set of roles and settings for all branches: not for somebody who works in some of them. */
 export const forAllBranches: readonly string[] = ['menu.manage', 'menu.price', 'media.upload', 'promotions.manage', 'looks.manage', 'looks.publish', 'roles.manage', 'settings.manage']
+/** Routes with a second permission that opens them too (authorization-matrix.md): the till closes a table after the last payment. */
+export const alsoWith: Readonly<Record<string, string>> = { 'GET /staff/table-sessions/{id}': 'payments.take', 'POST /staff/table-sessions/{id}/guests': 'payments.take', 'POST /staff/table-sessions/{id}/close': 'payments.take' }
 /** To change something with these, a PIN is not enough: a full sign-in within the last 15 minutes. */
 export const needsFreshSignIn: readonly string[] = ['refunds.approve', 'roles.manage', 'settings.manage', 'staff.manage', 'devices.manage']
 

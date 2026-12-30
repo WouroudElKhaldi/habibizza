@@ -2,7 +2,7 @@ import type { Database } from '../../database.ts'
 import { DomainError } from '../../errors.ts'
 import type { Person, Request, SignIn } from '../../http.ts'
 import type { Operation } from '../../contract.ts'
-import { accessOf, branchesOf, isOwner, may, needsFreshSignIn, onlyIn, type Holder } from '../access/access.rules.ts'
+import { accessOf, alsoWith, branchesOf, isOwner, may, needsFreshSignIn, onlyIn, type Holder } from '../access/access.rules.ts'
 import { hmac, readAccess, same, sha256, type Keys } from './secrets.ts'
 
 export const COOKIE = '__Host-staff'
@@ -35,6 +35,14 @@ export const identity = (db: Database, keys: Keys): SignIn => async (req, op) =>
     // Somebody new has no token yet: they get it with their first basket.
     if (op.name === 'POST /carts') return { who: `new guest:${req.ip ?? 'unknown'}` }
   }
+  // Scanning again with the same phone leads back to the same party, so joining looks at the token too, but does not need one (BR-40).
+  const joins = op.name === 'POST /tables/{qrToken}/join'
+  if (joins || op.by.includes('tableGuestToken')) {
+    const token = header(req, 'x-table-token'), g = token && await db.apart.tableGuest.findUnique({ where: { tokenHash: sha256(token) }, select: { id: true, sessionId: true, leftAt: true, session: { select: { status: true } } } })
+    if (token && g && !g.leftAt && g.session.status !== 'CLOSED') return { who: `table:${g.id}`, table: { guestId: g.id, sessionId: g.sessionId, token } }
+    if (g && !joins) throw new DomainError('SESSION_CLOSED')
+    return undefined
+  }
   if (op.by.includes('staffCookie')) return staff(db, keys, req, op)
   if (op.by.includes('deviceToken')) {
     const given = header(req, 'x-device-token'), d = given && await db.apart.posDevice.findUnique({ where: { tokenHash: sha256(given) } })
@@ -65,7 +73,7 @@ async function staff(db: Database, keys: Keys, req: Request, op: Operation): Pro
   if (changes && !same(Buffer.from(header(req, 'x-csrf-token') ?? ''), Buffer.from(csrfOf(keys, s.id)))) throw new DomainError('FORBIDDEN')
   if (now.getTime() - s.lastUsedAt.getTime() > 60_000) await db.apart.session.update({ where: { id: s.id }, data: { lastUsedAt: now } })
   const h = await holderOf(db, s.userId), full = accessOf(h, await allPermissions(db), now), access = s.posDevice ? onlyIn(full, s.posDevice.branchId) : full
-  if (op.permission && !may(access, op.permission)) throw new DomainError('FORBIDDEN')
+  if (op.permission && !may(access, op.permission) && !may(access, alsoWith[op.name] ?? op.permission)) throw new DomainError('FORBIDDEN')
   if (op.permission && changes && needsFreshSignIn.includes(op.permission) && (s.posDevice || now.getTime() - s.createdAt.getTime() > FRESH)) throw new DomainError('FORBIDDEN', { reason: 'SIGN_IN_AGAIN' })
   return { who: `user:${s.userId}`, userId: s.userId, sessionId: s.id, kind: 'STAFF', staff: { access, isOwner: isOwner(h), homeScreen: s.posDevice?.screen ?? h.homeScreen, branches: s.posDevice ? new Set([s.posDevice.branchId]) : branchesOf(h), ...(s.posDevice ? { device: s.posDevice.id } : {}) } }
 }

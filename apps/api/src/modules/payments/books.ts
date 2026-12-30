@@ -64,7 +64,7 @@ export class Books {
     await this.db.q.payment.update({ where: { id: p.id }, data: { status: 'CAPTURED', capturedAt: new Date(), failureCode: null, nextCheckAt: null, ...more } })
     await record(this.db, { action: 'payment.captured', entity: 'payment', entityId: p.id, branchId: l.branchId, ...(isCash(p.method) || p.method === 'WHISH_QR' ? {} : { by: 'PROVIDER' as const }), changes: { method: p.method, amountMinor: String(p.amountMinor), currency: p.currency } })
     await emit(this.db, { type: 'payment.captured', about: p.id, data: {}, live: this.hears(l) })
-    if (p.billShare) await this.db.q.billShare.update({ where: { id: p.billShare.id }, data: { status: 'PAID', paidAt: new Date(), lockedUntil: null } })
+    if (p.billShare) await this.db.q.billShare.update({ where: { id: p.billShare.id }, data: { status: 'PAID', paidAt: new Date(), lockedUntil: null, requests: { updateMany: { where: { status: { not: 'DONE' } }, data: { status: 'DONE', handledAt: new Date() } } } } })
     if (!p.order) return
     if (p.order.status === 'PAYMENT_FAILED') await moveOrder(this.db, p.order.id, 'PENDING', { type: 'SYSTEM' })
     // Typed by staff: nobody has to accept it, it only waited for the money.
