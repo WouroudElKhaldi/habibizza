@@ -19,7 +19,7 @@ Permissions are read with every request, so a change works at once. There is no 
 - 401 `SESSION_EXPIRED` on any call: renew once with `/auth/refresh`, then repeat. 401 `TOKEN_REUSED` or a second 401: show the sign-in page and keep the basket.
 - Staff: 403 with `details.reason: "SIGN_IN_AGAIN"` means a full sign-in, not a missing right.
 - After a reload the dashboard gets its `csrfToken` from `GET /staff/me`.
-- The link in the letter to new staff opens `/welcome#<ticket>` on the dashboard. **That page does not exist yet** (phase 14). It sends the ticket to `POST /auth/password-reset`.
+- The link in the letter to new staff opens `/welcome#<ticket>` on the dashboard. It takes the ticket out of the address bar at once and sends it to `POST /auth/password-reset`.
 
 ## The first owner
 `pnpm --filter @hbz/api owner:create owner@example.com "Full Name"` prints a link that works once, for a day. It works once; there is exactly one owner.

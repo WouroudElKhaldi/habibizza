@@ -4,9 +4,11 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { branchName, dirOf } from '@/lib/api'
 import { setBranch, useAct, useCan, useLang, useMe, usePersonId, usePick, useT, useWorld, WorldGate } from '@/lib/store'
-import { readAgain } from '@/lib/server'
+import { fromServer, readAgain } from '@/lib/server'
+import { signOut, useStaff } from '@/lib/staff'
+import { NoServer, SignIn } from '@/signin/SignIn'
 import { Avatar, Button, cx, Dialog, Empty, Icon, IconButton, LiveBadge, Skeleton } from '@/ui'
-import { Toasts } from '@/ui/toast'
+import { toast, Toasts } from '@/ui/toast'
 import { roleName } from '@/lib/roles'
 import { useThemeOnPage } from '@/lib/theme'
 import { LangButton, ThemeButton, ThemeChoiceRow } from './Switches'
@@ -30,6 +32,11 @@ function Frame({ children }: { children: ReactNode }) {
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
   }, [])
+  const staff = useStaff(), router = useRouter(), [, setId] = usePersonId()
+  // Until the staff pages read from the server too, they show the pretend restaurant to the pretend person with the same name, or else the same screen.
+  const twin = staff.me ? w.staff.find((s) => s.name === staff.me?.fullName) ?? w.staff.find((s) => w.roles.some((r) => s.roleIds.includes(r.id) && r.home === staff.me?.homeScreen)) : undefined, twinId = twin?.id, home = staff.me?.homeScreen
+  useEffect(() => { if (twinId) setId(twinId) }, [twinId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (home && path === '/dashboard') router.replace(homeOf[home]) }, [home, path, router])
   const page = pages.find((p) => path === p.path || path.startsWith(p.path + '/'))
   const demoUi = <>{panel && <DemoPanel onClose={() => setPanel(false)} />}<Toasts /></>
   const tools = (
@@ -40,6 +47,8 @@ function Frame({ children }: { children: ReactNode }) {
   )
   // The pages of the public website bring their own top and footer.
   if (isSite(path)) return <>{children}{demoUi}</>
+  // With the server, nothing under /dashboard opens without signing in.
+  if (fromServer && path.startsWith('/dashboard') && (!staff.me || me?.id !== twin?.id || path === '/dashboard')) return <div className="plain page-in"><div className="plain-tools"><Link href="/" className="plain-logo"><img src="/brand/logo.png" alt="Habibizza" /></Link><div className="plain-slot" />{tools}</div>{staff.me || staff.asking ? <Skeleton rows={3} /> : staff.failed ? <NoServer /> : <SignIn />}{demoUi}</div>
   if (!page) return <div key={path} className="plain page-in"><div className="plain-tools"><Link href={path.startsWith('/dashboard') ? '/dashboard' : '/'} className="plain-logo"><img src="/brand/logo.png" alt="Habibizza" /></Link><div id="plain-slot" className="plain-slot" />{tools}</div>{children}{demoUi}</div>
 
   const allowed = can(...page.needs), role = w.roles.find((r) => r.id === me?.roleIds[0])
@@ -56,7 +65,7 @@ function Frame({ children }: { children: ReactNode }) {
         <LiveBadge />
         <div className="top-end">
           {tools}
-          <button type="button" className="me" onClick={() => setWho(true)} aria-label={me ? t(`Signed in as ${me.name}. Switch person`, `الموظف ${me.name}. تبديل`) : t('Choose a person', 'اختر شخصًا')}>
+          <button type="button" className="me" onClick={() => setWho(true)} aria-label={staff.me ? t(`Signed in as ${staff.me.fullName}. Sign out`, `الموظف ${staff.me.fullName}. تسجيل الخروج`) : me ? t(`Signed in as ${me.name}. Switch person`, `الموظف ${me.name}. تبديل`) : t('Choose a person', 'اختر شخصًا')}>
             <Avatar name={me?.name ?? '?'} /><span><b>{me?.name ?? t('Nobody', 'لا أحد')}</b><small>{role ? roleName(role, lang) : me?.title}</small></span>
           </button>
         </div>
@@ -67,7 +76,8 @@ function Frame({ children }: { children: ReactNode }) {
       </main>
       {nav && <Dialog side title={t('Go to', 'انتقل إلى')} onClose={() => setNav(false)}>{menu}</Dialog>}
       {where && <Dialog title={t('Which branch?', 'أي فرع؟')} onClose={() => setWhere(false)}><BranchList onDone={() => setWhere(false)} /></Dialog>}
-      {who && <Dialog title={t('Who is working?', 'من يعمل الآن؟')} onClose={() => setWho(false)}><People onPick={() => setWho(false)} /></Dialog>}
+      {who && staff.me && <Dialog title={staff.me.fullName} onClose={() => setWho(false)}><Button wide onClick={() => void signOut().then(() => setWho(false), () => toast({ text: ['No answer from the server. You are still signed in.', 'لا جواب من الخادم. ما زلت مسجل الدخول.'], tone: 'bad' }))}>{t('Sign out', 'تسجيل الخروج')}</Button></Dialog>}
+      {who && !staff.me && <Dialog title={t('Who is working?', 'من يعمل الآن؟')} onClose={() => setWho(false)}><People onPick={() => setWho(false)} /></Dialog>}
       {demoUi}
     </div>
   )
