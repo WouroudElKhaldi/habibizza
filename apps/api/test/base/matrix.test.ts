@@ -58,6 +58,19 @@ describe('who may open which door', () => {
     expect([...inContract].sort()).toEqual(permissions.map(([k]) => k).sort())
     expect(staffRoutes.length).toBeGreaterThan(90)
   })
+  it('T-13: a door without a lock stands here by name, so that nobody opens one by forgetting its permission', () => {
+    const free = (one: (o: ReturnType<typeof operation>) => boolean) => operations().filter((n) => one(operation(n))).toSorted()
+    // What any member of the staff may do, because it is about themselves.
+    expect(free((o) => o.by.includes('staffCookie') && !o.permission)).toEqual(['GET /staff/auth/session', 'GET /staff/branches', 'GET /staff/me', 'POST /staff/auth/logout', 'PUT /staff/me/pin'])
+    // What anybody may ask without signing in.
+    expect(free((o) => o.isPublic)).toEqual([
+      'GET /branches', 'GET /branches/{id}/plan', 'GET /branches/{id}/slots', 'GET /categories', 'GET /health/live', 'GET /health/ready', 'GET /home', 'GET /menu', 'GET /payments/callback/{provider}', 'GET /products', 'GET /products/{slug}', 'GET /products/{slug}/reviews',
+      'GET /restaurant', 'GET /staff/auth/session', 'GET /tables/{qrToken}', 'GET /theme', 'POST /auth/login', 'POST /auth/password-reset', 'POST /auth/refresh', 'POST /auth/register', 'POST /auth/verification-codes', 'POST /auth/verification-codes/confirm',
+      'POST /branches/{id}/tables/{tableId}/join', 'POST /carts', 'POST /delivery/quote', 'POST /menu/price', 'POST /payments/webhook/{provider}', 'POST /staff/auth/login', 'POST /staff/auth/mfa', 'POST /tables/{qrToken}/join',
+    ])
+    // Neither public nor with a way to sign in: closed for everybody, a mistake in the contract.
+    expect(free((o) => !o.isPublic && !o.by.length)).toEqual([])
+  })
   it('nobody and customers open no staff door', async () => {
     const guest = await r.customer(), id = '00000000-0000-7000-8000-000000000001'
     await r.prisma.session.create({ data: { id, userId: guest.id, refreshTokenHash: 'a'.repeat(64), expiresAt: new Date(Date.now() + 9e6) } })
