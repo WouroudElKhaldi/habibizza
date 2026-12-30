@@ -20,7 +20,7 @@ export type Me = {
 const address = (key: string, label: string, line1: string, area: string, inZone: boolean, latitude: number, longitude: number, instructions?: string): Address => ({ id: uid('my-address:' + key), label, line1, area, city: 'Beirut', inZone, latitude, longitude, ...(instructions ? { instructions } : {}) })
 const freshMe = (w: World): Me => ({
   signedIn: true, contact: { name: 'Yara', phone: '+961 70 000 001', email: 'yara@example.com' },
-  devices: [{ id: 'tablet', name: 'iPad', usedAt: Date.now() - 26 * 3_600_000 }, { id: 'computer', name: 'Chrome, Windows', usedAt: Date.now() - 9 * 86_400_000 }],
+  devices: [{ id: 'tablet', name: 'iPad', usedAt: Date.now() - 26 * 3_600_000 }, { id: 'computer', name: 'Chrome on Windows', usedAt: Date.now() - 9 * 86_400_000 }],
   basket: [], fulfilment: 'DELIVERY', addresses: [address('home', 'Home', 'Cedar Building, 4th floor', 'Mar Mikhael', true, 33.8987, 35.5268, 'Leave it at the door'), address('work', 'Work', 'Sage Offices, 2nd floor', 'Hamra', true, 33.8969, 35.4812), address('far', 'Grandma', 'The house with the fig tree', 'Batroun', false, 34.2561, 35.6602)],
   addressId: uid('my-address:home'), branchId: '', method: 'WHISH', tipMinor: 0, code: '', favourites: [uid('product:shish-taouk-toum'), uid('product:cocktail-manoushe')], recent: [], searches: [],
   orders: w.orders.filter((o) => o.contact.name === 'Yara' && o.status === 'DELIVERED').slice(0, 4).map((o) => o.id),
