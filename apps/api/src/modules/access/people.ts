@@ -59,7 +59,7 @@ export class People {
   }
   private async letter(u: { id: string; email: string | null; passwordHash: string | null }) {
     const link = welcomeLink(this.ring.keys, this.dashboard.url, u)
-    if (u.email) await post(this.db, this.ring.keys, { to: u.email, subject: 'Welcome to the Habibizza team', en: `Open this link within 24 hours and choose your password:\n${link}`, ar: `افتح هذا الرابط خلال 24 ساعة واختر كلمة مرورك:\n${link}` })
+    if (u.email) await post(this.db, this.ring.keys, { to: u.email, subject: 'Welcome to the Habibizza team · أهلًا بك في فريق حبيبيتزا', en: `Open this link within 24 hours and choose your password:\n${link}`, ar: `افتح هذا الرابط خلال 24 ساعة واختر كلمة مرورك:\n${link}` })
   }
   /** Somebody who works in some branches can only hire for those. */
   private branchFor(asked?: string) {

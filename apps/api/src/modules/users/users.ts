@@ -46,7 +46,7 @@ export class Users {
       if (byCode) await spendCode(tx, byCode.id)
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`
       if (await tx.order.count({ where: { userId, status: { notIn: [...over] } } })) throw new DomainError('ORDER_IN_PROGRESS')
-      if (u.email) await post(this.db, this.ring.keys, { to: u.email, subject: 'Your account was deleted', en: 'Your Habibizza account and your personal data were deleted.', ar: 'تم حذف حسابك وبياناتك الشخصية من حبيبيتزا.' })
+      if (u.email) await post(this.db, this.ring.keys, { to: u.email, subject: 'Your account was deleted · حُذف حسابك', en: 'Your Habibizza account and your personal data were deleted.', ar: 'حُذف حسابك وبياناتك الشخصية من حبيبيتزا.' })
       const mine = { where: { userId } }
       await endSessions(this.db, userId, 'DELETED')
       await tx.address.deleteMany(mine); await tx.device.deleteMany(mine); await tx.favorite.deleteMany(mine); await tx.recentlyViewed.deleteMany(mine); await tx.notification.deleteMany(mine); await tx.cart.deleteMany(mine)
@@ -69,7 +69,7 @@ export class Users {
     await this.limits.hit('copy', userId, 1, 86_400)
     const link = `${this.address.url}/copy/${makeTicket(this.ring.keys, 'copy', 86_400, { userId })}`
     await this.db.transaction(async () => {
-      if (u.email) await post(this.db, this.ring.keys, { to: u.email, subject: 'Your data', en: `Here is a copy of everything we know about you. The link works for 24 hours:\n${link}`, ar: `هذه نسخة من كل ما نعرفه عنك. الرابط صالح لمدة 24 ساعة:\n${link}` })
+      if (u.email) await post(this.db, this.ring.keys, { to: u.email, subject: 'Your data · بياناتك', en: `Here is a copy of everything we know about you. The link works for 24 hours:\n${link}`, ar: `هذه نسخة من كل ما نعرفه عنك. الرابط صالح لمدة 24 ساعة:\n${link}` })
       await record(this.db, { action: 'account.copy_asked', entity: 'user', entityId: userId })
     })
     return { status: 'ACCEPTED' }

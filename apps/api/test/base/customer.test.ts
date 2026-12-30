@@ -23,6 +23,8 @@ describe('AC-01 making an account', () => {
     expect(await login(email, 'nine olives on a pizza')).toMatchObject({ code: 'INVALID_CREDENTIALS', details: { emailNotVerified: true } })
     const letter = await letterTo(email), code = await codeFor(email)
     expect(letter?.ar).toContain(code)
+    // First, and held together for a mailbox that runs from right to left.
+    expect(letter?.subject).toBe(`\u2066${code}\u2069 · your Habibizza code · رمزك في حبيبيتزا`)
     expect(await r.ask('POST', '/auth/verification-codes/confirm', { destination: email, purpose: 'VERIFY_CONTACT', code })).toMatchObject({ status: 200, json: { verified: true } })
     // A code works once.
     expect((await r.ask('POST', '/auth/verification-codes/confirm', { destination: email, purpose: 'VERIFY_CONTACT', code })).code).toBe('CODE_INVALID')
@@ -31,7 +33,7 @@ describe('AC-01 making an account', () => {
     expect(await r.ask('GET', '/me', undefined, bearer(phone.json))).toMatchObject({ status: 200, json: { email, phone: '+96170000001', emailVerified: true, fullName: 'Maya Example' } })
     const list = await r.ask<{ items: { id: string; deviceLabel: string; isCurrent: boolean }[] }>('GET', '/auth/sessions', undefined, bearer(phone.json)), away = list.json.items.find((s) => !s.isCurrent)
     expect(list.json.items.map((s) => s.deviceLabel).sort()).toEqual(['Windows', 'iPhone or iPad'])
-    expect((await letterTo(email, 2))?.subject).toBe('New sign-in to your account')
+    expect((await letterTo(email, 2))?.subject).toMatch(/^New sign-in to your account · [ء-ي]/)
     // Signing the laptop out works at once.
     expect((await r.ask('DELETE', `/auth/sessions/${away?.id}`, undefined, bearer(phone.json))).status).toBe(204)
     expect((await r.ask('GET', '/me', undefined, bearer(laptop.json))).code).toBe('SESSION_EXPIRED')
@@ -58,7 +60,7 @@ describe('AC-01 making an account', () => {
     }
     expect(await shape('/auth/login', { identifier: email, password: 'wrong wrong wrong' })).toEqual(await shape('/auth/login', { identifier: 'nobody@example.com', password: 'wrong wrong wrong' }))
     // The owner of the address is told; a member of the staff keeps their account.
-    expect((await letterTo(email))?.subject).toBe('You already have an account')
+    expect((await letterTo(email))?.subject).toMatch(/^You already have an account · [ء-ي]/)
     expect((await r.prisma.user.findUnique({ where: { email: boss.email } }))?.fullName).not.toBe('Maya Example')
   })
   it('takes about the same time for a known and an unknown address', async () => {
@@ -211,7 +213,7 @@ describe('signing in with a code (ADR-029)', () => {
     const boss = await r.staff('manager')
     await ask(boss.email)
     const letter = await letterTo(boss.email)
-    expect(letter?.subject).toBe('This address belongs to the staff')
+    expect(letter?.subject).toMatch(/^This address belongs to the staff · [ء-ي]/)
     expect(letter?.en).not.toMatch(/\d{6}/)
     // Counts like every other letter, so nobody can fill the mailbox with it.
     expect((await ask(boss.email)).code).toBe('RATE_LIMITED')
@@ -271,7 +273,7 @@ describe('AC-15 renewing in the background', () => {
     expect(await renew(first.refreshToken)).toMatchObject({ status: 401, code: 'TOKEN_REUSED' })
     expect((await renew(second.refreshToken)).code).toBe('SESSION_EXPIRED')
     expect((await r.ask('GET', '/me', undefined, bearer(second))).code).toBe('SESSION_EXPIRED')
-    expect((await letterTo(email))?.subject).toBe('We signed out one of your devices')
+    expect((await letterTo(email))?.subject).toMatch(/^We signed out one of your devices · [ء-ي]/)
   })
   it('ends after 180 days however often it is used, and when the account is stopped', async () => {
     const { id, email } = await r.customer(), first = (await login(email)).json, born = new Date(Date.now() - 179 * 86_400_000)

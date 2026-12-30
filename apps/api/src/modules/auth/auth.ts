@@ -28,12 +28,14 @@ export type PasswordTicket = { userId: string; mark: string }
 /** Works once: it names the password that it replaces. */
 export const markOf = (passwordHash: string | null) => sha256(`mark ${passwordHash ?? ''}`)
 
+/** The code comes first, so that the notice on a phone shows it. The two marks keep it whole and in its place when the mailbox runs from right to left. */
+const codeLine = (code: string, en: string, ar: string) => `\u2066${code}\u2069 · ${en} · ${ar}`
 const letters: Record<Purpose, (code: string) => { subject: string; en: string; ar: string }> = {
-  VERIFY_CONTACT: (c) => ({ subject: `${c} is your Habibizza code`, en: `Your code is ${c}. It works for 10 minutes. If you did not ask for it, do nothing.`, ar: `رمزك هو ${c}. صالح لمدة 10 دقائق. إذا لم تطلبه، تجاهل هذه الرسالة.` }),
-  PASSWORD_RESET: (c) => ({ subject: `${c} is your code for a new password`, en: `Your code for a new password is ${c}. It works for 10 minutes. If you did not ask for it, do nothing: your password stays the same.`, ar: `رمز تغيير كلمة المرور هو ${c}. صالح لمدة 10 دقائق. إذا لم تطلبه، تجاهل هذه الرسالة وستبقى كلمة مرورك كما هي.` }),
-  GUEST_CHECKOUT: (c) => ({ subject: `${c} is your code to order`, en: `Your code to finish the order is ${c}. It works for 10 minutes.`, ar: `رمز إتمام الطلب هو ${c}. صالح لمدة 10 دقائق.` }),
-  SIGN_IN: (c) => ({ subject: `${c} is your code to sign in`, en: `Your code to sign in is ${c}. It works for 10 minutes. Give it to nobody. If you did not ask for it, do nothing.`, ar: `رمز تسجيل الدخول هو ${c}. صالح لمدة 10 دقائق. لا تعطه لأحد. إذا لم تطلبه، تجاهل هذه الرسالة.` }),
-  DELETE_ACCOUNT: (c) => ({ subject: `${c} is your code to delete your account`, en: `Your code to delete your Habibizza account is ${c}. It works for 10 minutes. If you did not ask for it, do nothing: your account stays.`, ar: `رمز حذف حسابك في حبيبيتزا هو ${c}. صالح لمدة 10 دقائق. إذا لم تطلبه، تجاهل هذه الرسالة وسيبقى حسابك.` }),
+  VERIFY_CONTACT: (c) => ({ subject: codeLine(c, 'your Habibizza code', 'رمزك في حبيبيتزا'), en: `Your code is ${c}. It works for 10 minutes. If you did not ask for it, do nothing.`, ar: `رمزك هو ${c}. صالح لمدة 10 دقائق. إذا لم تطلبه، تجاهل هذه الرسالة.` }),
+  PASSWORD_RESET: (c) => ({ subject: codeLine(c, 'code for a new password', 'رمز لكلمة مرور جديدة'), en: `Your code for a new password is ${c}. It works for 10 minutes. If you did not ask for it, do nothing: your password stays the same.`, ar: `رمز تغيير كلمة المرور هو ${c}. صالح لمدة 10 دقائق. إذا لم تطلبه، تجاهل هذه الرسالة وستبقى كلمة مرورك كما هي.` }),
+  GUEST_CHECKOUT: (c) => ({ subject: codeLine(c, 'code to order', 'رمز إتمام الطلب'), en: `Your code to finish the order is ${c}. It works for 10 minutes.`, ar: `رمز إتمام الطلب هو ${c}. صالح لمدة 10 دقائق.` }),
+  SIGN_IN: (c) => ({ subject: codeLine(c, 'code to sign in', 'رمز تسجيل الدخول'), en: `Your code to sign in is ${c}. It works for 10 minutes. Give it to nobody. If you did not ask for it, do nothing.`, ar: `رمز تسجيل الدخول هو ${c}. صالح لمدة 10 دقائق. لا تعطه لأحد. إذا لم تطلبه، تجاهل هذه الرسالة.` }),
+  DELETE_ACCOUNT: (c) => ({ subject: codeLine(c, 'code to delete your account', 'رمز حذف حسابك'), en: `Your code to delete your Habibizza account is ${c}. It works for 10 minutes. If you did not ask for it, do nothing: your account stays.`, ar: `رمز حذف حسابك في حبيبيتزا هو ${c}. صالح لمدة 10 دقائق. إذا لم تطلبه، تجاهل هذه الرسالة وسيبقى حسابك.` }),
 }
 
 const codeHash = (keys: Keys, purpose: Purpose, email: string, code: string) => hmac(keys.codes, `${purpose} ${email} ${code}`).toString('hex')
@@ -77,7 +79,7 @@ export class Auth {
       await hold(tx, email)
       const old = await tx.user.findUnique({ where: { email } })
       if (old && (old.emailVerifiedAt || old.kind === 'STAFF')) {
-        await post(this.db, this.keys, { to: email, subject: 'You already have an account', en: 'Somebody tried to make a Habibizza account with your address. You already have one: sign in, or ask for a new password.', ar: 'حاول شخص إنشاء حساب في حبيبيتزا بعنوانك. لديك حساب بالفعل: سجّل الدخول أو اطلب كلمة مرور جديدة.' })
+        await post(this.db, this.keys, { to: email, subject: 'You already have an account · لديك حساب بالفعل', en: 'Somebody tried to make a Habibizza account with your address. You already have one: sign in, or ask for a new password.', ar: 'حاول شخص إنشاء حساب في حبيبيتزا بعنوانك. لديك حساب بالفعل: سجّل الدخول أو اطلب كلمة مرور جديدة.' })
         return
       }
       const data = { fullName, phone: await freePhone(tx, body.phone, email), passwordHash, marketingOptIn: body.marketingOptIn ?? false }
@@ -110,7 +112,7 @@ export class Auth {
     await this.db.transaction(async (tx) => {
       const u = await tx.user.findUnique({ where: { email } }), known = u?.status === 'ACTIVE', staff = u?.kind === 'STAFF'
       const send = { GUEST_CHECKOUT: true, SIGN_IN: !u || (known && !staff), PASSWORD_RESET: known, VERIFY_CONTACT: known && !u.emailVerifiedAt, DELETE_ACCOUNT: known && !staff }[body.purpose]
-      if (body.purpose === 'SIGN_IN' && known && staff) await post(this.db, this.keys, { to: email, subject: 'This address belongs to the staff', en: 'Somebody asked for a code to sign in to the Habibizza app with your address. It belongs to a staff account, which signs in on the dashboard. To order as a customer, use another address.', ar: 'طلب شخص رمزاً لتسجيل الدخول إلى تطبيق حبيبيتزا بعنوانك. هذا العنوان لحساب موظف يسجّل الدخول من لوحة الإدارة. لتطلب كزبون، استخدم عنواناً آخر.' })
+      if (body.purpose === 'SIGN_IN' && known && staff) await post(this.db, this.keys, { to: email, subject: 'This address belongs to the staff · هذا العنوان لحساب موظف', en: 'Somebody asked for a code to sign in to the Habibizza app with your address. It belongs to a staff account, which signs in on the dashboard. To order as a customer, use another address.', ar: 'طلب شخص رمزًا لتسجيل الدخول إلى تطبيق حبيبيتزا بعنوانك. هذا العنوان لحساب موظف يسجّل الدخول من لوحة الموظفين. للطلب من التطبيق، استخدم عنوانًا آخر.' })
       await this.sendCode(body.purpose, email, known ? u.id : null, send)
     })
     return { status: 'ACCEPTED' }
@@ -172,7 +174,7 @@ export class Auth {
       if (!count) throw new DomainError('CODE_INVALID')
       await endSessions(this.db, u.id, 'PASSWORD_CHANGED')
       await record(this.db, { action: 'password.changed', entity: 'user', entityId: u.id, by: u.kind })
-      if (u.email && u.passwordHash) await post(this.db, this.keys, { to: u.email, subject: 'Your password was changed', en: 'Your Habibizza password was changed and all devices were signed out. If this was not you, ask for a new password now.', ar: 'تم تغيير كلمة مرورك في حبيبيتزا وتسجيل الخروج من كل الأجهزة. إذا لم تكن أنت، اطلب كلمة مرور جديدة الآن.' })
+      if (u.email && u.passwordHash) await post(this.db, this.keys, { to: u.email, subject: 'Your password was changed · تغيّرت كلمة مرورك', en: 'Your Habibizza password was changed and all devices were signed out. If this was not you, ask for a new password now.', ar: 'تغيّرت كلمة مرورك في حبيبيتزا وسجّلنا خروج كل الأجهزة. إذا لم يكن ذلك منك، اطلب كلمة مرور جديدة الآن.' })
     })
     // Whoever tried to guess the password cannot keep its owner out.
     await this.limits.right('login', u.id)
@@ -202,7 +204,7 @@ export class Auth {
     const sessionId = newId(), refreshToken = `${sessionId}.${newToken()}`, agent = context()?.agent
     const seen = await tx.session.findMany({ where: { userId }, select: { userAgent: true }, take: 200, orderBy: { id: 'desc' } })
     await tx.session.create({ data: { id: sessionId, userId, refreshTokenHash: sha256(refreshToken), deviceLabel: labelOf(agent), userAgent: agent ?? null, ipAddress: context()?.ip ?? null, expiresAt: new Date(Date.now() + 30 * DAY) } })
-    if (email && seen.length && !seen.some((s) => s.userAgent === (agent ?? null))) await post(this.db, this.keys, { to: email, subject: 'New sign-in to your account', en: `Your account was opened on a new device: ${labelOf(agent)}. If this was not you, ask for a new password: that signs out every device.`, ar: `تم فتح حسابك على جهاز جديد: ${labelOf(agent)}. إذا لم تكن أنت، اطلب كلمة مرور جديدة: سيتم تسجيل الخروج من كل الأجهزة.` })
+    if (email && seen.length && !seen.some((s) => s.userAgent === (agent ?? null))) await post(this.db, this.keys, { to: email, subject: 'New sign-in to your account · دخول جديد إلى حسابك', en: `Your account was opened on a new device: ${labelOf(agent)}. If this was not you, ask for a new password: that signs out every device.`, ar: `فُتح حسابك على جهاز جديد: ${labelOf(agent)}. إذا لم يكن ذلك منك، اطلب كلمة مرور جديدة: عندها نسجّل خروج كل الأجهزة.` })
     return this.tokens(userId, sessionId, refreshToken)
   }
   private tokens(userId: string, sessionId: string, refreshToken: string) { return { accessToken: makeAccess(this.keys, userId, sessionId), expiresInSec: ACCESS_SECONDS, refreshToken } }
@@ -230,7 +232,7 @@ export class Auth {
       const { count } = await tx.session.updateMany({ where: { id: s.id, revokedAt: null }, data: { revokedAt: now, revokedReason: 'TOKEN_REUSED' } })
       if (!count) return
       await record(this.db, { action: 'session.token_reused', entity: 'session', entityId: s.id, by: 'SYSTEM' })
-      if (s.user.email) await post(this.db, this.keys, { to: s.user.email, subject: 'We signed out one of your devices', en: 'An old key of your account was used again. That can mean that somebody copied it, so we signed that device out. Sign in again, and choose a new password if you are not sure.', ar: 'تم استخدام مفتاح قديم لحسابك مرة أخرى. قد يعني ذلك أن شخصاً نسخه، لذلك سجّلنا خروج ذلك الجهاز. سجّل الدخول من جديد، واختر كلمة مرور جديدة إذا لم تكن متأكداً.' })
+      if (s.user.email) await post(this.db, this.keys, { to: s.user.email, subject: 'We signed out one of your devices · سجّلنا خروج أحد أجهزتك', en: 'An old key of your account was used again. That can mean that somebody copied it, so we signed that device out. Sign in again, and choose a new password if you are not sure.', ar: 'استُخدم مفتاح قديم لحسابك مرة أخرى. قد يعني ذلك أن شخصًا نسخه، لذلك سجّلنا خروج ذلك الجهاز. سجّل الدخول من جديد، واختر كلمة مرور جديدة إن كان لديك أي شك.' })
     })
     throw new DomainError('TOKEN_REUSED')
   }

@@ -102,12 +102,12 @@ export class Payments {
     if (step === 'told') { res.statusCode = 204; res.end(); return }
     const read = () => this.db.apart.payment.findUniqueOrThrow({ where: { id }, include: { order: { select: { status: true, payments: { select: { status: true, failureCode: true } } } }, billShare: { select: { status: true, payments: { select: { status: true, failureCode: true } } } } } }), p = await read()
     const isOver = ({ status, order, billShare }: typeof p) => !isOpen(status) || !['PENDING', 'DRAFT', 'LOCKED'].includes((order ?? billShare)?.status ?? '') || (order ?? billShare)?.payments.some((x) => isPaid(x.status) || isWrong(x)) === true
-    const over = () => html(res, 409, page('This payment is over. Please go back to the app.', 'انتهت عملية الدفع هذه. يرجى العودة إلى التطبيق.'))
-    if (step === 'back') { html(res, 200, isPaid(p.status) ? page('Thank you, it is paid. You can go back to the app.', 'شكراً، تم الدفع. يمكنك العودة إلى التطبيق.') : page('You can go back to the app. It shows whether the payment worked.', 'يمكنك العودة إلى التطبيق، وسترى فيه إن تم الدفع.')); return }
+    const over = () => html(res, 409, page('This payment is over. Please go back to the app.', 'انتهت عملية الدفع هذه. عُد إلى التطبيق من فضلك.'))
+    if (step === 'back') { html(res, 200, isPaid(p.status) ? page('Thank you, it is paid. You can go back to the app.', 'شكرًا، تم الدفع. يمكنك العودة إلى التطبيق.') : page('You can go back to the app. It shows whether the payment worked.', 'يمكنك العودة إلى التطبيق، وسترى فيه إن تم الدفع.')); return }
     if (isOver(p)) { over(); return }
     const base = `${this.at.url}/pay/${ticket}`
     let made: { redirectUrl: string; reference: string }
-    try { made = await this.at.provider.createPayment({ paymentId: id, amountMinor: p.amountMinor, currency: p.currency, returnUrl: `${base}/back`, callbackUrl: `${base}/told` }) } catch { html(res, 503, page('The payment page does not answer. Please try again in a moment.', 'صفحة الدفع لا تستجيب. يرجى المحاولة بعد قليل.', `<p><a href="${base}">↻</a></p>`)); return }
+    try { made = await this.at.provider.createPayment({ paymentId: id, amountMinor: p.amountMinor, currency: p.currency, returnUrl: `${base}/back`, callbackUrl: `${base}/told` }) } catch { html(res, 503, page('The payment page does not answer. Please try again in a moment.', 'صفحة الدفع لا تستجيب. حاول مرة أخرى بعد قليل.', `<p><a href="${base}">↻</a></p>`)); return }
     await this.db.apart.payment.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'REQUIRES_ACTION', providerReference: made.reference, nextCheckAt: new Date(Date.now() + 5_000) } })
     // The till may have taken the money while the provider was asked. Nobody would ever look for a second payment there.
     if (isOver(await read())) { over(); return }
@@ -119,7 +119,7 @@ export class Payments {
     if (!k) throw new DomainError('NOT_FOUND')
     if (req.method !== 'POST') {
       const button = (what: string, en: string) => `<form method="post" action="/pretend-whish/${k.paymentId}?do=${what}"><button style="font:inherit;margin:.4rem;padding:.7rem 1.4rem">${en}</button></form>`
-      html(res, 200, page('Pretended Whish. No real money moves here.', 'صفحة تجريبية، لا يتم دفع أي مبلغ حقيقي.', button('pay', 'Pay · ادفع') + button('fail', 'Refuse · ارفض') + button('less', 'Pay one cent less') + button('away', 'Whish is away'))); return
+      html(res, 200, page('Pretended Whish. No real money moves here.', 'صفحة تجريبية، لا يُدفع فيها أي مبلغ حقيقي.', button('pay', 'Pay · ادفع') + button('fail', 'Refuse · ارفض') + button('less', 'Pay one cent less') + button('away', 'Whish is away'))); return
     }
     await whish.behave(reference, how === 'pay' ? { status: 'CAPTURED' } : how === 'fail' ? { status: 'FAILED' } : how === 'less' ? { status: 'CAPTURED', amountMinor: String(BigInt(k.amount) - 1n) } : { status: 'BROKEN' })
     res.statusCode = 303; res.setHeader('Location', k.returnUrl); res.end()

@@ -54,7 +54,7 @@ export class Tickets {
       const old = await tx.supportTicket.findFirst({ where: { id, ...this.mine() }, include: about })
       if (!old) throw new DomainError('NOT_FOUND')
       if (reply && !isEmail(old.contact)) throw wrong('reply', 'noEmail')
-      if (reply) await post(this.db, this.ring.keys, { to: old.contact, subject: `Your message: ${old.subject}`, en: `Thank you for writing to Habibizza. Our answer:\n\n${reply}`, ar: `شكراً لتواصلك مع حبيبيتزا. جوابنا:\n\n${reply}` })
+      if (reply) await post(this.db, this.ring.keys, { to: old.contact, subject: `Your message · رسالتك: \u2068${old.subject}\u2069`, en: `Thank you for writing to Habibizza. Our answer:\n\n${reply}`, ar: `شكرًا لتواصلك مع حبيبيتزا. جوابنا:\n\n${reply}` })
       const t = await tx.supportTicket.update({ where: { id }, data: { status, resolvedAt: isOver ? old.resolvedAt ?? new Date() : null, ...(reply ? { reply, repliedAt: new Date() } : {}) }, include: about })
       await record(this.db, { action: 'ticket.changed', entity: 'ticket', entityId: id, ...(old.order ? { branchId: old.order.branchId } : {}), changes: { from: old.status, to: status, answered: Boolean(reply) } })
       return forStaff(t)
