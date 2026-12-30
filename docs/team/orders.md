@@ -18,10 +18,13 @@ Phase 13, first part, 30 December 2026. Rules: `docs/04-architecture/order-lifec
 - `POST /staff/orders` starts the kitchen at once, except when the guest pays with the restaurant's own QR code: it waits for "confirm".
 - A table order needs `tableSessionId`, never a payment method. It gets the next round number and approves the party.
 
+## The same again
+`POST /orders/{id}/reorder` puts the dishes into the basket at the prices of today. What is in the basket stays, and same lines add up. `skipped[].reason`: `unavailable` (not today), `changed` (not like this any more, or something that was left out cannot be found), `basketFull`.
+
 ## In a module
 - `endOrder(ending, id, 'CANCELLED' | 'REJECTED', by, reason)` ends an order completely: payments, refund, code, stock, delivery.
 - `takeStock` and `returnStock`: counted dishes. A half and half counts one of each. Nothing comes back once the kitchen has started.
 - The worker refuses orders that nobody answers and cancels those not paid within 15 minutes.
 
 ## Not there yet
-Ordering the same again, taking a dish off or giving a discount after ordering, reviews, riders.
+Taking a dish off or giving a discount after ordering.

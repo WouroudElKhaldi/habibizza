@@ -203,3 +203,49 @@ describe('the staff types an order', () => {
     expect([done.status, done.json.order.status, done.json.order.paymentMethod]).toEqual([201, 'CONFIRMED', 'CASH_ON_DELIVERY'])
   })
 })
+
+describe('the same again', () => {
+  type Line = { name: string; variantId: string; quantity: number; note: string | null; removed: string[]; choices: { optionId: string; portion: string; quantity: number }[]; unitPriceMinor: number; otherHalfProductId: string | null }
+  type Result = { cart: Cart & { items: Line[]; branchId: string; fulfilment: string }; skipped: { name: string; reason: string }[] }
+  const again = (id: string, by: Headers) => ask<Result>('POST', `/orders/${id}/reorder`, undefined, by)
+  /** A margherita without one thing and with another, and a half and half. */
+  async function first() {
+    const by = await customer(), q = s.db.apart, m = await variant('margherita'), row = await q.product.findUniqueOrThrow({ where: { id: m.productId }, include: { ingredients: { where: { isRemovable: true }, include: { ingredient: true } } } })
+    const out = need(row.ingredients[0]).ingredient, option = await q.customizationOption.findFirstOrThrow({ where: { ingredient: { key: 'black-olives' } } }), c = (await ask<Cart>('POST', '/carts', { branchId: beirut, fulfilment: 'PICKUP' }, by)).json
+    const one = await ask<Cart>('POST', '/carts/current/items', { variantId: m.variantId, quantity: 2, choices: [{ optionId: option.id, portion: 'LEFT' }], removedIngredientIds: [out.id], note: 'Well done', cartVersion: c.version }, by)
+    expect(one.status, JSON.stringify(one.json)).toBe(200)
+    const two = await ask<Cart>('POST', '/carts/current/items', { variantId: (await variant('diavola')).variantId, quantity: 1, choices: [], otherHalfProductId: (await variant('funghi')).productId, cartVersion: one.json.version }, by)
+    const done = await ask('POST', '/orders', { cartVersion: two.json.version, expectedTotalMinor: two.json.quote['totalMinor'], paymentMethod: 'CASH_ON_PICKUP', contact: lina }, by)
+    expect(done.status, JSON.stringify(done.json)).toBe(201)
+    return { by, id: done.json.order.id, out, option, m }
+  }
+  it('fills the basket with every wish, at the prices of today, and keeps what is in it', async () => {
+    const { by, id, out, option, m } = await first(), old = await saved(id)
+    await s.db.apart.productVariant.update({ where: { id: m.variantId }, data: { priceMinor: { increment: 100n } } })
+    const { status, json: { cart, skipped } } = await again(id, by), [a, b] = cart.items
+    expect([status, skipped, cart.items.length, cart.branchId, cart.fulfilment]).toEqual([200, [], 2, beirut, 'PICKUP'])
+    expect(a).toMatchObject({ quantity: 2, note: 'Well done', removed: [out.name], choices: [{ optionId: option.id, portion: 'LEFT', quantity: 1 }], unitPriceMinor: Number(old.items.find((i) => i.quantity === 2)?.unitPriceMinor) + 100 })
+    expect(b?.otherHalfProductId).toBe((await variant('funghi')).productId)
+    // Once more: the same lines add up.
+    expect((await again(id, by)).json.cart.items.map((i) => i.quantity)).toEqual([4, 2])
+    await s.db.apart.productVariant.update({ where: { id: m.variantId }, data: { priceMinor: { decrement: 100n } } })
+  })
+  it('says what is not there today and what no longer exists like this, and never adds what somebody left out', async () => {
+    const { by, id, out } = await first(), diavola = await variant('diavola')
+    await s.db.apart.product.update({ where: { id: diavola.productId }, data: { isActive: false } })
+    await s.db.apart.ingredient.update({ where: { id: out.id }, data: { name: 'Something new' } })
+    const none = await again(id, by)
+    expect(none.json.cart.items).toEqual([])
+    expect(none.json.skipped.map((x) => x.reason)).toEqual(['changed', 'unavailable'])
+    await s.db.apart.product.update({ where: { id: diavola.productId }, data: { isActive: true } })
+    await s.db.apart.ingredient.update({ where: { id: out.id }, data: { name: out.name } })
+    await s.db.apart.branchProductAvailability.upsert({ where: { branchId_productId: { branchId: beirut, productId: diavola.productId } }, create: { branchId: beirut, productId: diavola.productId, isAvailable: false }, update: { isAvailable: false } })
+    const some = await again(id, by)
+    expect([some.json.cart.items.length, some.json.skipped]).toEqual([1, [{ name: expect.stringContaining(' + ') as string, reason: 'unavailable' }]])
+    await s.db.apart.branchProductAvailability.update({ where: { branchId_productId: { branchId: beirut, productId: diavola.productId } }, data: { isAvailable: true } })
+  })
+  it('only of their own order', async () => {
+    const { id } = await first()
+    expect([(await again(id, await customer())).code, (await again(id, {})).code]).toEqual(['NOT_FOUND', 'UNAUTHENTICATED'])
+  })
+})
