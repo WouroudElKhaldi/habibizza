@@ -13,6 +13,7 @@
     "test": "node scripts/test.mjs",
     "test:db": "pnpm --filter @hbz/api test:db",
     "e2e": "playwright test",
+    "e2e:server": "playwright test -c tests/e2e-server",
     "lint": "node scripts/lint.mjs",
     "tokens:gen": "node packages/tokens/generate.mjs",
     "tokens:check": "node packages/tokens/generate.mjs --check",

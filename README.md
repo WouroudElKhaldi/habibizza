@@ -55,3 +55,4 @@ Scan the code with the phone. On a real phone the app has its own pretend restau
 - **"Port is already in use":** that part is already running, perhaps in another window. Nothing is broken.
 - **Only build the phone app at `/app` again:** `pnpm phone:web`
 - **Check the code:** `pnpm typecheck` and `pnpm test`
+- **Check the staff pages in a browser, on a real server of their own:** `pnpm e2e:server`

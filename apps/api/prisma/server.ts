@@ -18,7 +18,7 @@ export const localUrl = (user: User | 'postgres', port: number, database = DATAB
  * On Windows the package ends PostgreSQL by force, and 18 can start one more helper in that moment. It keeps the port and the files,
  * and the database would not start again. So: whoever still belongs to a dead owner of this port is ended.
  */
-function endLeftovers(port: number) {
+export function endLeftovers(port: number) {
   if (process.platform !== 'win32') return
   const script = `$ErrorActionPreference='SilentlyContinue'
     foreach ($id in (Get-NetTCPConnection -State Listen -LocalPort ${port}).OwningProcess | Select-Object -Unique) {

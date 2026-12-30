@@ -5,6 +5,9 @@ import type { NextConfig } from 'next'
 const config: NextConfig = {
   transpilePackages: ['@hbz/fixtures', '@hbz/pizza', '@hbz/shared', '@hbz/tokens', '@hbz/ui', '@hbz/contracts'],
   devIndicators: false,
+  // A second copy beside `pnpm dev` keeps its own files (tests/e2e-server/up.ts).
+  ...(process.env['NEXT_FOLDER'] ? { distDir: process.env['NEXT_FOLDER'] } : {}),
+  ...(process.env['NEXT_TSCONFIG'] ? { typescript: { tsconfigPath: process.env['NEXT_TSCONFIG'] } } : {}),
   agentRules: false,
   experimental: { agentUpgrade: false },
   turbopack: { root: path.join(import.meta.dirname, '../..') },
