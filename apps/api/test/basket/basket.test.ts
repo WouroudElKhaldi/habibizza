@@ -148,7 +148,7 @@ describe('the prices of now', () => {
       await q.productVariant.update({ where: { id: p.variantId }, data: { priceMinor: p.price + 100 } })
       const dearer = await now()
       expect([dearer.items[1]?.lineTotalMinor, dearer.version, adds(dearer)]).toEqual([2 * (p.price + 100), c.version, true])
-      await q.branchIngredientAvailability.create({ data: { branchId: beirut, ingredientId: o.ingredientId, isAvailable: false } })
+      await q.branchIngredientAvailability.create({ data: { branchId: beirut, ingredientId: o.ingredientId ?? '', isAvailable: false } })
       expect((await now()).items).toMatchObject([{ isAvailable: false, missing: [{ name: 'Black olives' }] }, { isAvailable: true, missing: [] }])
       const refused = await ask('POST', '/carts/current/items', { variantId: m.variantId, quantity: 1, choices: [{ optionId: o.id }], cartVersion: c.version }, by)
       expect([refused.status, refused.code, refused.details['missing']]).toMatchObject([409, 'ITEM_UNAVAILABLE', [{ name: 'Black olives' }]])

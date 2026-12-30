@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { connect } from 'node:net'
+import { connect, type AddressInfo } from 'node:net'
 import { Controller } from '@nestjs/common'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createClient, type LiveEvent } from '../../../../packages/contracts/src/client.ts'
@@ -160,7 +160,7 @@ describe('the server', () => {
 it('stops at once, also while somebody holds an open line and never says anything', async () => {
   const s = await start(url, {}, { JOBS: 'apart' })
   expect((await s.call('GET', '/health/live')).status).toBe(200)
-  const line = connect(s.app.getHttpServer().address().port, '127.0.0.1'), closed = new Promise((done) => line.once('close', done))
+  const line = connect((s.app.getHttpServer().address() as AddressInfo).port, '127.0.0.1'), closed = new Promise((done) => line.once('close', done))
   line.on('error', () => undefined)
   await new Promise((done) => line.once('connect', done))
   const began = Date.now()
