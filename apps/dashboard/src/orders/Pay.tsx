@@ -4,6 +4,7 @@ import { paper } from '@/lib/theme-page'
 import { useEffect, useState } from 'react'
 import { billOf, branchName, drawerExpected, formatMoney, lbpToUsd, toLbp, type Cash, type Drawer, type Order, type Payment, type Session } from '@/lib/api'
 import { dayClock, toMinor } from '@/lib/format'
+import { fromServer } from '@/lib/server'
 import { useBusy, useCan, useLang, useMe, useMoney, useNow, usePick, useSend, useT, useWorld } from '@/lib/store'
 import { Button, cx, Dialog, Field, Icon, Money, ReasonDialog, Segmented } from '@/ui'
 import { lineTitle, live, methodName } from './order'
@@ -106,7 +107,7 @@ export function Receipt({ order, session }: { order?: Order; session?: Session }
       {q.taxIncludedMinor > 0 && <p>{t(`includes ${f(q.taxIncludedMinor)} tax`, `يشمل ${f(q.taxIncludedMinor)} ضريبة`)}</p>}<hr />
       {pays.map((p) => <div key={p.id}><span>{say(methodName[p.method])}{session && p.label.includes('·') ? ` (${p.label.split('·').pop()?.trim()})` : ''}</span><span dir="ltr">{f(p.amountMinor + p.tipMinor)}</span></div>)}
       {!!bill?.remainingMinor && <div className="receipt-total"><span>{t('Still to pay', 'المتبقي')}</span><span dir="ltr">{f(bill.remainingMinor)}</span></div>}
-      <p>{t('Made with love, habibi.', 'صُنعت بحب، حبيبي.')}</p><p>{t('Demo receipt, not a real sale', 'إيصال تجريبي وليس بيعًا حقيقيًا')}</p>
+      <p>{t('Made with love, habibi.', 'صُنعت بحب، حبيبي.')}</p>{!fromServer && <p>{t('Demo receipt, not a real sale', 'إيصال تجريبي وليس بيعًا حقيقيًا')}</p>}
     </div>
   )
 }
