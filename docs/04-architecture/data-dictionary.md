@@ -767,6 +767,8 @@ One attempt to pay for an order or for one share of a table bill. No card data, 
 | `refunded_minor` | bigint | no | `0` |  |  |
 | `currency` | char(3) | no |  |  |  |
 | `failure_code` | varchar(60) | yes |  |  |  |
+| `received_minor` | bigint | yes |  |  | What the company has instead of our amount (AMOUNT_MISMATCH). It goes back by hand and is never in our books. |
+| `received_currency` | varchar(10) | yes |  |  |  |
 | `tendered` | jsonb | yes |  |  | Cash given per currency in minor units: {"USD": "2000", "LBP": "8950000"}. |
 | `change_given` | jsonb | yes |  |  | Cash handed back per currency. |
 | `exchange_rate` | decimal(18,6) | yes |  |  | Units of the second currency per 1 unit of the order currency. |

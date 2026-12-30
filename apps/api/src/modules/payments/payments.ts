@@ -16,7 +16,7 @@ import { lockOrder, moveOrder } from '../orders/move.ts'
 import { fromSecondCurrency } from '../pricing/pricing.rules.ts'
 import { Books } from './books.ts'
 import { checkWay, isCash } from './ways.ts'
-import { isOpen, isPaid, LINK_MINUTES } from './payments.rules.ts'
+import { isOpen, isPaid, isWrong, LINK_MINUTES } from './payments.rules.ts'
 import { asked, PretendWhish, type PaymentProvider } from './provider.ts'
 import { paymentsForStaff } from './staff-list.ts'
 
@@ -56,6 +56,7 @@ export class Payments {
       const { facts, branchId } = await lockOrder(this.db, id), o = await tx.order.findUniqueOrThrow({ where: { id }, include: { payments: true, adjustments: true } }), due = dueOf(o)
       if (('userId' in who ? o.userId !== who.userId : o.cartId !== who.cartId) || o.fulfilment === 'DINE_IN') throw new DomainError('NOT_FOUND')
       if (o.payments.some((p) => isPaid(p.status))) throw new DomainError('ALREADY_PAID')
+      if (o.payments.some(isWrong)) throw new DomainError('WRONG_AMOUNT')
       if (o.payments.some((p) => isOpen(p.status)) || !['PENDING', 'PAYMENT_FAILED'].includes(facts.status)) throw new DomainError('ORDER_STATE_INVALID')
       const method = body.paymentMethod
       await checkWay(this.db, method, { ...o, totalMinor: due }, await tx.branch.findUniqueOrThrow({ where: { id: branchId } }))
@@ -95,8 +96,8 @@ export class Payments {
     const id = t.paymentId
     if (step) await this.checkSoon(id)
     if (step === 'told') { res.statusCode = 204; res.end(); return }
-    const read = () => this.db.apart.payment.findUniqueOrThrow({ where: { id }, include: { order: { select: { status: true, payments: { select: { status: true } } } }, billShare: { select: { status: true } } } }), p = await read()
-    const isOver = ({ status, order, billShare }: typeof p) => !isOpen(status) || (order !== null && (order.status !== 'PENDING' || order.payments.some((x) => isPaid(x.status)))) || (billShare !== null && !['DRAFT', 'LOCKED'].includes(billShare.status))
+    const read = () => this.db.apart.payment.findUniqueOrThrow({ where: { id }, include: { order: { select: { status: true, payments: { select: { status: true, failureCode: true } } } }, billShare: { select: { status: true, payments: { select: { status: true, failureCode: true } } } } } }), p = await read()
+    const isOver = ({ status, order, billShare }: typeof p) => !isOpen(status) || !['PENDING', 'DRAFT', 'LOCKED'].includes((order ?? billShare)?.status ?? '') || (order ?? billShare)?.payments.some((x) => isPaid(x.status) || isWrong(x)) === true
     const over = () => html(res, 409, page('This payment is over. Please go back to the app.', 'انتهت عملية الدفع هذه. يرجى العودة إلى التطبيق.'))
     if (step === 'back') { html(res, 200, isPaid(p.status) ? page('Thank you, it is paid. You can go back to the app.', 'شكراً، تم الدفع. يمكنك العودة إلى التطبيق.') : page('You can go back to the app. It shows whether the payment worked.', 'يمكنك العودة إلى التطبيق، وسترى فيه إن تم الدفع.')); return }
     if (isOver(p)) { over(); return }
@@ -157,6 +158,7 @@ export class Payments {
     const due = order ? dueOf(order) : (share?.amountMinor ?? 0n) + (share?.tipMinor ?? 0n), currency = order?.currency ?? share?.currency ?? ''
     const before = await tx.payment.findMany({ where: target })
     if (before.some((p) => isPaid(p.status))) throw new DomainError('ALREADY_PAID')
+    if (before.some(isWrong)) throw new DomainError('WRONG_AMOUNT')
     // The guest may be paying on the phone at this moment.
     if (before.some((p) => isOpen(p.status) && p.providerReference)) throw new DomainError('SHARE_LOCKED')
     /** The payment that waits takes this way now, or a new one starts. */

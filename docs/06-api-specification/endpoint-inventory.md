@@ -296,6 +296,7 @@
 | `POST /staff/refunds/{id}/approve` | Approve a refund | Staff | `refunds.approve` | needs Idempotency-Key |
 | `POST /staff/refunds/{id}/deny` | Deny a refund | Staff | `refunds.approve` | needs Idempotency-Key |
 | `POST /staff/refunds/{id}/done` | The money was sent back by hand | Staff | `refunds.approve` | needs Idempotency-Key |
+| `POST /staff/payments/{id}/sent-back` | A wrong amount was sent back by hand | Staff | `refunds.approve` | needs Idempotency-Key |
 | `GET /staff/reports/{report}` | Sales, products, hours, staff, payments | Staff | `reports.read` |  |
 | `GET /staff/audit-logs` | Who did what | Staff | `audit.read` |  |
 | `GET /staff/reviews` | Reviews, the ones that wait first | Staff | `support.manage` |  |

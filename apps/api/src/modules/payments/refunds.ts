@@ -6,8 +6,9 @@ import { route, type Input } from '../../http.ts'
 import { clean, wrong } from '../../text.ts'
 import { branchFilter, me, mustBeIn } from '../access/access.ts'
 import { Books } from './books.ts'
+import { isWrong, refundable } from './payments.rules.ts'
+import { shown as shownPayment } from './payments.ts'
 import { isCash } from './ways.ts'
-import { refundable } from './payments.rules.ts'
 
 const shown = (r: { id: string; amountMinor: bigint; status: string; reason: string }) => ({ id: r.id, amountMinor: Number(r.amountMinor), status: r.status, reason: r.reason })
 /** The worker has nobody to ask any more. */
@@ -91,6 +92,20 @@ export class Refunds {
       await this.books.finish(r.id, 'SUCCEEDED')
     }, true)
   }
+  /** Another sum than ours arrived, and somebody has sent it back outside of this system. A refund cannot say this: the sum was never in our books. */
+  sentBack({ params, body }: Input<{ amountMinor: number; currency: string; reason: string }>) {
+    const reason = clean(body.reason, 'reason')
+    if (!reason) throw wrong('reason', 'required')
+    return this.db.transaction(async (tx) => {
+      const l = await this.books.lock(params['id'] ?? ''), { p } = l
+      mustBeIn('refunds.approve', l.branchId)
+      if (!isWrong(p)) throw new DomainError('ORDER_STATE_INVALID')
+      if (p.receivedMinor !== BigInt(body.amountMinor) || p.receivedCurrency !== body.currency) throw wrong('amountMinor', 'received')
+      await this.books.wrongIsBack(l)
+      await record(this.db, { action: 'payment.sent-back', entity: 'payment', entityId: p.id, branchId: l.branchId, changes: { amountMinor: body.amountMinor, currency: body.currency, reason } })
+      return shownPayment(await tx.payment.findUniqueOrThrow({ where: { id: p.id } }))
+    })
+  }
 }
 Inject(Books)(Refunds, undefined, 0)
 Controller()(Refunds)
@@ -99,3 +114,4 @@ route(Refunds, 'request', 'POST /staff/payments/{id}/refunds')
 route(Refunds, 'approve', 'POST /staff/refunds/{id}/approve')
 route(Refunds, 'deny', 'POST /staff/refunds/{id}/deny')
 route(Refunds, 'done', 'POST /staff/refunds/{id}/done')
+route(Refunds, 'sentBack', 'POST /staff/payments/{id}/sent-back')

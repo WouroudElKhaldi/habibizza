@@ -11,7 +11,7 @@ import { newToken, sha256 } from '../auth/secrets.ts'
 import { Baskets } from '../cart/baskets.ts'
 import { followDishes } from '../orders/orders.rules.ts'
 import { lockOrder, moveOrder } from '../orders/move.ts'
-import { addShare, changed, dropShares, giveUpShare, lockParty, lockShares, money, mustBeOpen, openShare, requestShown, shownBill, shownParties, shownParty, withTable, type ShareInput } from './party.ts'
+import { addShare, changed, dropShares, giveUpShare, lockParty, lockShares, money, mustBeOpen, noWrongAmount, openShare, requestShown, shownBill, shownParties, shownParty, withTable, type ShareInput } from './party.ts'
 import { addGuest, lockTable, openParty } from './tables.ts'
 import { bill, mayClose } from './tables.rules.ts'
 
@@ -113,8 +113,9 @@ export class Floor {
       const s = await this.party(tx, id, this.here)
       if (s.status !== 'CLOSED') {
         await lockShares(tx, id)
-        const { rounds, shares } = await money(this.db, id), b = bill(rounds, shares, new Date())
+        const { rounds, shares, rows } = await money(this.db, id), b = bill(rounds, shares, new Date())
         mayClose(b, may(me().access, 'orders.adjust', s.table.branchId), reason)
+        noWrongAmount(rows)
         // Not while somebody's money is on its way.
         if (shares.some((x) => x.status !== 'PAID' && x.paymentPending)) throw new DomainError('SHARE_LOCKED')
         await dropShares(tx, shares.filter((x) => x.status !== 'PAID').map((x) => x.id))

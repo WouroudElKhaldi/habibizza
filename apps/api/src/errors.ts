@@ -34,6 +34,7 @@ export const errors = {
   ITEM_ALREADY_CLAIMED: [409, 'Someone else is paying for it'],
   NOTHING_LEFT_TO_PAY: [409, 'Bill is covered'],
   SHARE_LOCKED: [409, 'Payment in progress'],
+  WRONG_AMOUNT: [409, 'A wrong amount came in and must go back first'],
   BILL_NOT_SETTLED: [409, 'Money is still owed'],
   SHIFT_ALREADY_OPEN: [409, 'Drawer already open'],
   NO_OPEN_SHIFT: [409, 'Open the drawer first'],

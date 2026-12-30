@@ -5,6 +5,7 @@ import { seedDemo } from '../../prisma/seed-demo.ts'
 import { newId } from '../../src/ids.ts'
 import { csrfOf } from '../../src/modules/auth/identity.ts'
 import { KeyRing, newToken, sha256 } from '../../src/modules/auth/secrets.ts'
+import { Books } from '../../src/modules/payments/books.ts'
 import { freshDatabase } from '../base/database.ts'
 import { start } from '../base/start.ts'
 import { need } from '../rules/screens.ts'
@@ -340,6 +341,19 @@ describe('a bill that is corrected', () => {
       expect(ended).toBe('CANCELLED')
       expect([paid.code ?? paid.status, await refundsOf(share.id)]).toEqual(paid.status === 200 ? [200, [share.amountMinor]] : ['ORDER_STATE_INVALID', []])
     }
+  })
+  it('a wrong amount from Whish keeps its part of the bill until it has been sent back', async () => {
+    const x = await eating('Omar', 'Lina'), [omar, lina] = x.phones, dish = (await items(omar)).of(omar.id).orderItemId, share = await takes(omar, dish), pay = (method: string) => omar.go('POST', `/shares/${share.id}/pay`, { method, tipMinor: 0 })
+    expect((await pay('WHISH')).status).toBe(200)
+    const { id } = await s.db.apart.payment.findFirstOrThrow({ where: { billShareId: share.id } })
+    await s.app.get(Books).settle(id, { status: 'CAPTURED', amountMinor: 1n, currency: 'USD' })
+    await s.db.apart.billShare.update({ where: { id: share.id }, data: { lockedUntil: new Date(Date.now() - 1_000) } })
+    const round = need((await look(omar)).rounds[0]).id
+    expect([(await pay('CASH_AT_TABLE')).code, (await cash(share.id, share.amountMinor)).code, (await omar.go('DELETE', `/shares/${share.id}`)).code, (await omar.go('POST', '/shares', { mode: 'FULL' })).code]).toEqual(Array(4).fill('WRONG_AMOUNT'))
+    expect([(await adjust(x, { type: 'DISCOUNT', amountMinor: 50 })).code, await stop(round), (await staff('manager', 'POST', `/staff/table-sessions/${x.id}/close`, { reason: 'Late' })).code]).toEqual(Array(3).fill('WRONG_AMOUNT'))
+    expect((await need(lina).go('POST', '/shares', { mode: 'BY_ITEM', orderItems: [{ orderItemId: dish }] })).code).toBe('ITEM_ALREADY_CLAIMED')
+    expect((await staff<{ status: string }>('manager', 'POST', `/staff/payments/${id}/sent-back`, { amountMinor: 1, currency: 'USD', reason: 'Sent back' })).json.status).toBe('FAILED')
+    expect((await cash(share.id, share.amountMinor)).json.payment.status).toBe('CAPTURED')
   })
   it('the tip that the guest changes at that moment is the tip that is paid', async () => {
     const x = await eating('Omar'), [omar] = x.phones, share = (await omar.go<Share>('POST', '/shares', { mode: 'FULL' })).json

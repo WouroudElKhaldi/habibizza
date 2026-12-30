@@ -281,6 +281,45 @@ describe('cash', () => {
   })
 })
 
+describe('a wrong amount from Whish', () => {
+  type Listed = { items: { id: string; toSendBack: { amountMinor: number; currency: string } | null }[] }
+  const usd = [{ currency: 'USD', amountMinor: 1_650 }], arrived = async (more: object = { amountMinor: '1600' }, about: object = {}) => { const b = await atWhish(about); await whish.behave(b.paymentId, { status: 'CAPTURED', ...more }); await payments.check(b.paymentId); return b }
+  const back = (who: Awaited<ReturnType<typeof staff>>, id: string, amountMinor = 1_600, currency = 'USD') => who.post<Shown>(`/payments/${id}/sent-back`, { amountMinor, currency, reason: 'Whish transfer 1042' })
+  it('is written down, listed, and nobody can pay a second time until it is back', async () => {
+    const b = await arrived(), c = await staff('cashier', '0'), m = await staff('manager')
+    expect((await r.prisma.auditLog.findFirstOrThrow({ where: { entityId: b.paymentId, action: 'payment.alarm.amount' } })).changes).toEqual({ amountMinor: '1600', currency: 'USD' })
+    const list = async () => (await r.ask<Listed>('GET', `/staff/payments?branchId=${r.A}&toSendBack=true&limit=50`, undefined, m.headers)).json.items.find((p) => p.id === b.paymentId)?.toSendBack
+    expect(await list()).toEqual({ amountMinor: 1_600, currency: 'USD' })
+    expect([(await c.post('/payments/cash', { orderId: b.orderId, tendered: usd })).code, (await b.retry()).code, (await visit(b.redirectUrl)).status, (await m.post(`/orders/${b.orderId}/adjustments`, { type: 'DISCOUNT', amountMinor: 50, reason: 'x' })).code]).toEqual(['WRONG_AMOUNT', 'WRONG_AMOUNT', 409, 'WRONG_AMOUNT'])
+    // Only the sum that arrived, and only by somebody who may give money back.
+    expect([(await back(m, b.paymentId, 1_650)).details, (await back(m, b.paymentId, 1_600, 'LBP')).code, (await back(c, b.paymentId)).code]).toEqual([{ fields: [{ field: 'amountMinor', rule: 'received' }] }, 'VALIDATION_FAILED', 'FORBIDDEN'])
+    const all = await Promise.all([m, await staff('manager')].map((who) => back(who, b.paymentId)))
+    expect(all.map((x) => x.code ?? x.json.status).sort()).toEqual(['FAILED', 'ORDER_STATE_INVALID'])
+    expect((await r.prisma.auditLog.findMany({ where: { entityId: b.paymentId, action: 'payment.sent-back' } })).map((a) => a.changes)).toEqual([{ amountMinor: 1_600, currency: 'USD', reason: 'Whish transfer 1042' }])
+    // Whish still says the same about it. That is over.
+    await payments.check(b.paymentId)
+    expect([await alarms(b.paymentId), await list(), await look(b.paymentId)]).toEqual([['amount'], undefined, expect.objectContaining({ failureCode: 'AMOUNT_RETURNED', nextCheckAt: null, order: expect.objectContaining({ status: 'PAYMENT_FAILED' }) })])
+    expect((await c.post<{ payment: Shown }>('/payments/cash', { orderId: b.orderId, tendered: usd })).json.payment.status).toBe('CAPTURED')
+  })
+  it('the same request twice counts once', async () => {
+    const b = await arrived({ currency: 'LBP' }), m = await staff('manager'), headers = { ...m.headers, 'idempotency-key': randomUUID() }, go = () => r.ask<Shown>('POST', `/staff/payments/${b.paymentId}/sent-back`, { amountMinor: 1_650, currency: 'LBP', reason: 'Sent back' }, headers)
+    expect([(await go()).json.status, (await go()).json.status]).toEqual(['FAILED', 'FAILED'])
+    expect(await r.prisma.auditLog.count({ where: { entityId: b.paymentId, action: 'payment.sent-back' } })).toBe(1)
+  })
+  it('not for a payment that is paid, still waits, or gives no answer', async () => {
+    const [paid, waits, silent] = [await atWhish(), await atWhish(), await atWhish()], m = await staff('manager')
+    await whish.behave(paid.paymentId, { status: 'CAPTURED' }); await payments.check(paid.paymentId)
+    await whish.behave(silent.paymentId, { status: 'BROKEN' }); await older(silent.paymentId, 31); await payments.check(silent.paymentId)
+    for (const b of [paid, waits, silent]) expect((await back(m, b.paymentId, 1_650)).code).toBe('ORDER_STATE_INVALID')
+  })
+  it('when the order is cancelled it never goes back by itself, but the staff hears of it once more', async () => {
+    const b = await arrived({}, { takenByUserId: null }), wrong = await arrived(), m = await staff('manager')
+    for (const x of [b, wrong]) expect((await m.post(`/orders/${x.orderId}/cancel`, { reason: 'Gone home' })).status).toBe(200)
+    expect([(await alarms(wrong.paymentId)).sort(), (await look(wrong.paymentId)).refunds, (await look(b.paymentId)).refunds.length]).toEqual([['amount', 'by-hand'], [], 1])
+    expect((await back(m, wrong.paymentId)).json.status).toBe('FAILED')
+    expect(await look(wrong.paymentId)).toMatchObject({ order: { status: 'CANCELLED' }, refundedMinor: 0n })
+  })
+})
 describe('refunds need two people', () => {
   type Back = { id: string; status: string; amountMinor: number }
   const byWhish = async () => { const b = await atWhish(); await whish.behave(b.paymentId, { status: 'CAPTURED' }); await payments.check(b.paymentId); return b.paymentId }

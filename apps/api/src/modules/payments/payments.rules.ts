@@ -7,6 +7,10 @@ const open: readonly PaymentStatus[] = ['PENDING', 'REQUIRES_ACTION', 'AUTHORIZE
 export const isOpen = (s: PaymentStatus) => open.includes(s)
 /** Money that is in our books. */
 export const isPaid = (s: PaymentStatus) => ['CAPTURED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(s)
+/** The company has another sum than ours. It goes back by hand before anybody pays again, or the guest pays twice. */
+export const isWrong = (p: { failureCode: string | null }) => p.failureCode === 'AMOUNT_MISMATCH'
+/** Whatever the company still says about such a payment, a person has it in hand. */
+export const byHand = (p: { failureCode: string | null }) => isWrong(p) || p.failureCode === 'AMOUNT_RETURNED'
 
 export type PaymentFacts = {
   status: PaymentStatus; amountMinor: bigint; currency: string; failureCode: string | null; capturedAt: Date | null; ageMinutes: number
@@ -16,7 +20,7 @@ export type PaymentFacts = {
 export type Step = 'NOTHING' | 'CAPTURE' | 'LATE' | 'FAIL' | 'EXPIRE' | 'MISMATCH' | 'STILL_UNKNOWN'
 /** What an answer of the provider changes. The same answer a second time changes nothing. */
 export function decide(p: PaymentFacts, a: Answer): Step {
-  if (p.capturedAt || p.failureCode === 'AMOUNT_MISMATCH') return 'NOTHING'
+  if (p.capturedAt || byHand(p)) return 'NOTHING'
   if (a.status === 'CAPTURED') return a.amountMinor !== p.amountMinor || a.currency !== p.currency ? 'MISMATCH' : p.wanted ? 'CAPTURE' : 'LATE'
   if (!isOpen(p.status)) return 'NOTHING'
   if (a.status === 'FAILED' || a.status === 'REFUNDED') return 'FAIL'

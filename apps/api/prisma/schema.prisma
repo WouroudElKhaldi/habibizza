@@ -1110,6 +1110,9 @@ model Payment {
   refundedMinor     BigInt        @default(0) @map("refunded_minor")
   currency          String        @db.Char(3)
   failureCode       String?       @map("failure_code") @db.VarChar(60)
+  /// What the company has instead of our amount (AMOUNT_MISMATCH). It goes back by hand and is never in our books.
+  receivedMinor     BigInt?       @map("received_minor")
+  receivedCurrency  String?       @map("received_currency") @db.VarChar(10)
   /// Cash given per currency in minor units: {"USD": "2000", "LBP": "8950000"}.
   tendered          Json?         @db.JsonB
   /// Cash handed back per currency.

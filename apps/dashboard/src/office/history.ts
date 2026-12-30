@@ -17,6 +17,7 @@ export const actionWords: Record<string, Text> = {
   'product.changed': ['Menu edited', 'عُدّلت القائمة'], 'product.groups': ['Choices of a dish changed', 'عُدّلت خيارات طبق'], 'product.prices': ['Prices changed', 'تغيّرت الأسعار'],
   'promotion.added': ['Promotion added', 'أُضيف عرض'], 'promotion.changed': ['Promotion changed', 'عُدّل العرض'], 'promotion.code_changed': ['Code changed', 'عُدّل الرمز'], 'promotion.codes_added': ['Codes added', 'أُضيفت رموز'],
   'rate.changed': ['Cash rate changed', 'تغيّر سعر الصرف'], 'charges.changed': ['Tax and service changed', 'تغيّرت الضريبة والخدمة'],
+  'payment.sent-back': ['Wrong amount sent back', 'أُعيد مبلغ غير صحيح'],
   'refund.approved': ['Refund approved', 'قُبل الاسترداد'], 'refund.by-hand': ['Refund sent by hand', 'أُرسل الاسترداد يدويًا'], 'refund.denied': ['Refund denied', 'رُفض الاسترداد'], 'refund.done': ['Refund done', 'تم الاسترداد'], 'refund.requested': ['Refund requested', 'طُلب استرداد'],
   'review.moderated': ['Review shown or hidden', 'أُظهر تقييم أو أُخفي'], 'ticket.changed': ['Complaint answered', 'أُجيب على شكوى'], 'delivery.assigned': ['Rider chosen', 'اختير السائق'], 'delivery.status': ['Delivery moved on', 'انتقل التوصيل'], 'order.adjusted': ['Order adjusted', 'عُدّل الطلب'],
   'role.added': ['Role added', 'أُضيف دور'], 'role.changed': ['Role changed', 'عُدّل الدور'], 'role.removed': ['Role deleted', 'حُذف الدور'], 'session.token_reused': ['Strange sign-in stopped', 'أُوقف دخول مريب'], 'setting.changed': ['Settings changed', 'تغيّرت الإعدادات'],

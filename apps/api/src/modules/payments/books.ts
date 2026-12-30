@@ -2,6 +2,7 @@ import { record } from '../../audit.ts'
 import type { Database } from '../../database.ts'
 import { DomainError } from '../../errors.ts'
 import type { Log } from '../../http.ts'
+import type { Prisma } from '../../generated/prisma/client.ts'
 import { newId } from '../../ids.ts'
 import { emit } from '../../outbox.ts'
 import { handOut, toText } from '../cash/cash.rules.ts'
@@ -9,7 +10,7 @@ import { till } from '../cash/cash.ts'
 import { dueOf } from '../orders/adjust.rules.ts'
 import { lockOrder, moveOrder } from '../orders/move.ts'
 import { isCash } from './ways.ts'
-import { decide, isOpen, isPaid, nextCheck, refundable, type Step } from './payments.rules.ts'
+import { byHand, decide, isOpen, isPaid, isWrong, nextCheck, refundable, type Step } from './payments.rules.ts'
 import type { Answer, RefundAnswer } from './provider.ts'
 
 // Everything that writes payments and refunds. All of it runs inside a transaction, and nothing here talks to a provider.
@@ -36,8 +37,8 @@ export class Books {
   }
   private hears(l: Awaited<ReturnType<Books['lock']>>) { return [...(l.p.order ? [`order:${l.p.order.id}`] : []), ...(l.p.billShare ? [`table:${l.p.billShare.sessionId}`] : []), `branch:${l.branchId}`] }
   /** Somebody has to look at it. The event tells every screen of the branch that there is something, the list of changes says what. */
-  async alarm(what: 'amount' | 'late' | 'unknown' | 'by-hand' | 'refund-failed', paymentId: string, branchId: string) {
-    await record(this.db, { action: `payment.alarm.${what}`, entity: 'payment', entityId: paymentId, branchId, by: 'SYSTEM' })
+  async alarm(what: 'amount' | 'late' | 'unknown' | 'by-hand' | 'refund-failed', paymentId: string, branchId: string, changes: Prisma.InputJsonObject = {}) {
+    await record(this.db, { action: `payment.alarm.${what}`, entity: 'payment', entityId: paymentId, branchId, by: 'SYSTEM', changes })
     await emit(this.db, { type: 'payment.alarm', about: paymentId, data: { what }, live: [`branch:${branchId}`] })
     this.log({ level: 'error', event: 'payment-alarm', error: `${what} ${paymentId}` })
   }
@@ -50,10 +51,13 @@ export class Books {
       if (step === 'CAPTURE') await this.capture(l)
       else if (step === 'LATE') await this.late(l)
       else if (step === 'FAIL' || step === 'EXPIRE') await this.fail(l, step, ageMinutes)
-      else if (step === 'MISMATCH') { await this.db.q.payment.update({ where: { id }, data: { failureCode: 'AMOUNT_MISMATCH', nextCheckAt: null } }); await this.alarm('amount', id, l.branchId) }
+      else if (step === 'MISMATCH' && a.status === 'CAPTURED') {
+        await this.db.q.payment.update({ where: { id }, data: { failureCode: 'AMOUNT_MISMATCH', receivedMinor: a.amountMinor, receivedCurrency: a.currency.slice(0, 10), nextCheckAt: null } })
+        await this.alarm('amount', id, l.branchId, { amountMinor: String(a.amountMinor), currency: a.currency })
+      }
       else {
         const unknown = step === 'STILL_UNKNOWN'
-        await this.db.q.payment.update({ where: { id }, data: { nextCheckAt: p.failureCode === 'AMOUNT_MISMATCH' || p.capturedAt || (!p.providerReference && !isOpen(p.status)) ? null : inSeconds(nextCheck(p.status, ageMinutes)), ...(unknown ? { failureCode: 'UNKNOWN' } : {}) } })
+        await this.db.q.payment.update({ where: { id }, data: { nextCheckAt: byHand(p) || p.capturedAt || (!p.providerReference && !isOpen(p.status)) ? null : inSeconds(nextCheck(p.status, ageMinutes)), ...(unknown ? { failureCode: 'UNKNOWN' } : {}) } })
         if (unknown) await this.alarm('unknown', id, l.branchId)
       }
       return step
@@ -90,6 +94,14 @@ export class Books {
     await emit(this.db, { type: 'payment.failed', about: p.id, data: {}, live: this.hears(l) })
     if (p.order?.status === 'PENDING') await moveOrder(this.db, p.order.id, 'PAYMENT_FAILED', { type: 'SYSTEM' })
   }
+  /** The wrong sum has been sent back. From here it is a payment that did not work, and the order or the part of the bill can be paid again. */
+  async wrongIsBack(l: Awaited<ReturnType<Books['lock']>>) {
+    const { p } = l, open = isOpen(p.status)
+    await this.db.q.payment.update({ where: { id: p.id }, data: { ...(open ? { status: 'FAILED' as const } : {}), failureCode: 'AMOUNT_RETURNED', nextCheckAt: null } })
+    if (!open) return
+    await emit(this.db, { type: 'payment.failed', about: p.id, data: {}, live: this.hears(l) })
+    if (p.order?.status === 'PENDING') await moveOrder(this.db, p.order.id, 'PAYMENT_FAILED', { type: 'SYSTEM' })
+  }
 
   /** A refund that waits for the yes of a second person. */
   async ask(paymentId: string, branchId: string, amountMinor: bigint, reason: string, userId: string | null) {
@@ -119,7 +131,13 @@ export class Books {
     await this.start(r.id, from)
   }
   /** For orders.ts: call it after an order was cancelled or rejected. */
-  async giveBackOrder(orderId: string, reason: string) { for (const { id } of await this.db.q.payment.findMany({ where: { orderId, capturedAt: { not: null } }, select: { id: true } })) await this.giveBack(id, reason) }
+  async giveBackOrder(orderId: string, reason: string) {
+    for (const p of await this.db.q.payment.findMany({ where: { orderId, OR: [{ capturedAt: { not: null } }, { failureCode: 'AMOUNT_MISMATCH' }] }, select: { id: true, failureCode: true, order: { select: { branchId: true } } } })) {
+      // Never by itself: it is not the sum in our books.
+      if (isWrong(p)) await this.alarm('by-hand', p.id, p.order?.branchId ?? '')
+      else await this.giveBack(p.id, reason)
+    }
+  }
 
   /**
    * An approved refund. Cash leaves an open drawer: the one that took it, or that of the people who asked and agreed.

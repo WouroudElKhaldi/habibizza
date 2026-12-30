@@ -7,7 +7,7 @@ import { emit } from '../../outbox.ts'
 import type { Baskets } from '../cart/baskets.ts'
 import { taxInside } from '../orders/adjust.rules.ts'
 import { nameOfDish, nameOfDishAr, parts, shown } from '../orders/view.ts'
-import { isOpen } from '../payments/payments.rules.ts'
+import { isOpen, isWrong } from '../payments/payments.rules.ts'
 import { bill, holds, newShare, type Ask, type Round, type Share } from './tables.rules.ts'
 
 // The party at a table and its bill, for the guests and for the staff.
@@ -35,7 +35,9 @@ export async function changed(db: Database, id: string) {
 
 const shareParts = { items: true, payments: { orderBy: { id: 'desc' } } } satisfies Prisma.BillShareInclude
 type ShareRow = Prisma.BillShareGetPayload<{ include: typeof shareParts }>
-const shareFacts = (s: ShareRow): Share => ({ id: s.id, guestId: s.guestId, mode: s.mode, status: s.status, lockedUntil: s.lockedUntil, items: s.items, paymentPending: s.payments.some((p) => isOpen(p.status) && slow.includes(p.method)) })
+const shareFacts = (s: ShareRow): Share => ({ id: s.id, guestId: s.guestId, mode: s.mode, status: s.status, lockedUntil: s.lockedUntil, items: s.items, paymentPending: s.payments.some((p) => isWrong(p) || (isOpen(p.status) && slow.includes(p.method))) })
+/** Waiting does not help here, so it is not called SHARE_LOCKED. */
+export const noWrongAmount = (shares: readonly { status: string; payments: readonly { failureCode: string | null }[] }[]) => { if (shares.some((s) => s.status !== 'PAID' && s.payments.some(isWrong))) throw new DomainError('WRONG_AMOUNT') }
 export const shownShare = (s: ShareRow) => ({
   id: s.id, label: s.label, mode: s.mode, status: s.status, amountMinor: Number(s.amountMinor), tipMinor: Number(s.tipMinor), guestId: s.guestId, method: s.payments[0]?.method ?? null, expiresAt: s.lockedUntil?.toISOString() ?? null,
   items: s.items.map((i) => ({ orderItemId: i.orderItemId, allocatedMinor: Number(i.allocatedMinor) })),
@@ -97,6 +99,7 @@ export async function openShare(tx: Tx, sessionId: string, id: string, guestId?:
   await lockShares(tx, sessionId)
   const s = await tx.billShare.findFirst({ where: { id, sessionId, ...(guestId === undefined ? {} : { guestId }) }, include: { payments: true } })
   if (!s) throw new DomainError('NOT_FOUND')
+  noWrongAmount([s])
   if (s.status === 'PAID' || s.payments.some((p) => isOpen(p.status) && p.nextCheckAt)) throw new DomainError('SHARE_LOCKED')
   return s
 }
@@ -120,7 +123,9 @@ export type ShareInput = Omit<Ask, 'guestId' | 'amountMinor'> & { guestId?: stri
 export async function addShare(db: Database, sessionId: string, { guestId: _, amountMinor, ...ask }: ShareInput, guest: { id: string; displayName: string } | undefined) {
   const tx = db.q, id = newId()
   await lockShares(tx, sessionId)
-  const { rounds, shares, currency } = await money(db, sessionId), made = newShare(rounds, shares, { ...ask, guestId: guest?.id ?? null, ...(amountMinor === undefined ? {} : { amountMinor: BigInt(amountMinor) }) }, new Date())
+  const { rounds, shares, rows, currency } = await money(db, sessionId)
+  if (guest) noWrongAmount(rows.filter((s) => s.guestId === guest.id))
+  const made = newShare(rounds, shares, { ...ask, guestId: guest?.id ?? null, ...(amountMinor === undefined ? {} : { amountMinor: BigInt(amountMinor) }) }, new Date())
   await dropShares(tx, made.cancel)
   await tx.billShare.create({ data: { id, sessionId, guestId: guest?.id ?? null, label: guest?.displayName ?? 'Table', mode: ask.mode, status: 'LOCKED', amountMinor: made.amountMinor, currency, lockedUntil: inMinutes(SHARE_MINUTES), items: { create: made.items } } })
   await tx.tableSession.update({ where: { id: sessionId }, data: { status: 'BILLING', splitMode: ask.mode } })

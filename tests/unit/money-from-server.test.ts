@@ -3,7 +3,7 @@ import { drawerExpected } from '@hbz/fixtures'
 import { dayStarts, drawerFromServer, paymentFromServer, refundFromServer, reportFromServer } from '../../apps/dashboard/src/office/money-from-server'
 
 const at = '2026-12-30T10:00:00.000Z', id = '00000000-0000-7000-8000-000000000001'
-const payment = { id, status: 'PARTIALLY_REFUNDED', method: 'CASH_AT_TABLE', amountMinor: 2300, currency: 'USD', branchId: id, label: '#1042', createdAt: at, capturedAt: at, tipMinor: 300, refundedMinor: 500, refundableMinor: 1200, tendered: { USD: '2000', LBP: '300000' }, takenBy: { id, fullName: 'Rami' } } as const
+const payment = { id, status: 'PARTIALLY_REFUNDED', method: 'CASH_AT_TABLE', amountMinor: 2300, currency: 'USD', branchId: id, label: '#1042', createdAt: at, capturedAt: at, tipMinor: 300, refundedMinor: 500, refundableMinor: 1200, toSendBack: null, tendered: { USD: '2000', LBP: '300000' }, takenBy: { id, fullName: 'Rami' } } as const
 
 describe('money of the server on the screen', () => {
   it('takes the tip out of the sum, and keeps what the server says is left', () => {

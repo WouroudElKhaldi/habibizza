@@ -6,9 +6,9 @@ import { newId } from '../../ids.ts'
 import { wrong } from '../../text.ts'
 import { me, mustBeIn } from '../access/access.ts'
 import type { Books } from '../payments/books.ts'
-import { isOpen, isPaid } from '../payments/payments.rules.ts'
+import { isOpen, isPaid, isWrong } from '../payments/payments.rules.ts'
 import { isCash } from '../payments/ways.ts'
-import { changed, dropShares, lockParty, lockShares, money, mustBeOpen } from '../tables/party.ts'
+import { changed, dropShares, lockParty, lockShares, money, mustBeOpen, noWrongAmount } from '../tables/party.ts'
 import { holds, mayTakeOff, type Round, type Share } from '../tables/tables.rules.ts'
 import { dueOf, overpaidBy, termsOf, worthOf } from './adjust.rules.ts'
 import { endOrder, type Ending } from './end.ts'
@@ -17,8 +17,9 @@ import { followDishes, type Actor } from './orders.rules.ts'
 import { putBack } from './stock.ts'
 
 /** Before a round costs less: nobody pays the price of before. Call it with the party and its parts locked. */
-async function freeShares(tx: Tx, shares: readonly Share[], dishes: readonly { id: string }[], now: Date) {
-  const unpaid = shares.filter((s) => s.status !== 'PAID' && s.items.some((x) => dishes.some((i) => i.id === x.orderItemId)))
+async function freeShares(tx: Tx, { shares, rows }: Awaited<ReturnType<typeof money>>, dishes: readonly { id: string }[], now: Date) {
+  const about = (s: Pick<Share, 'items'>) => s.items.some((x) => dishes.some((i) => i.id === x.orderItemId)), unpaid = shares.filter((s) => s.status !== 'PAID' && about(s))
+  noWrongAmount(rows.filter(about))
   if (unpaid.some((s) => holds(s, now))) throw new DomainError('SHARE_LOCKED')
   // Their time is over. Money that still comes for them goes back.
   await dropShares(tx, unpaid.map((s) => s.id))
@@ -36,7 +37,7 @@ export async function cancelOrder(ending: Ending, id: string, who: (branchId: st
   const { tableSessionId: party, branchId } = found
   mustBeIn('orders.cancel', branchId)
   // The party first, like everywhere at a table.
-  if (party) { mustBeOpen(await lockParty(tx, party)); await lockShares(tx, party); await freeShares(tx, (await money(db, party)).shares, found.items, new Date()) }
+  if (party) { mustBeOpen(await lockParty(tx, party)); await lockShares(tx, party); await freeShares(tx, await money(db, party), found.items, new Date()) }
   await endOrder(ending, id, 'CANCELLED', who(branchId), reason)
   if (party) { await backToGuests(books, party, reason, me().userId); await changed(db, party) }
 }
@@ -52,6 +53,7 @@ export async function adjustOrder(ending: Ending, id: string, { type, orderItemI
   if (party) { mustBeOpen(await lockParty(tx, party)); await lockShares(tx, party) }
   const { facts } = await lockOrder(db, id), o = await tx.order.findUniqueOrThrow({ where: { id }, include: { items: true, adjustments: true, payments: true } })
   if (['REJECTED', 'CANCELLED', 'REFUNDED', 'PAYMENT_FAILED'].includes(facts.status)) throw new DomainError('ORDER_STATE_INVALID', { from: facts.status })
+  if (o.payments.some((p) => isOpen(p.status) && isWrong(p))) throw new DomainError('WRONG_AMOUNT')
   // The guest is paying the old amount on the phone at this moment.
   if (o.payments.some((p) => isOpen(p.status) && !isCash(p.method))) throw new DomainError('SHARE_LOCKED')
   const dish = o.items.find((i) => i.id === orderItemId), had = o.adjustments.filter((a) => a.orderItemId === orderItemId && a.type !== 'DISCOUNT')
@@ -71,13 +73,14 @@ export async function adjustOrder(ending: Ending, id: string, { type, orderItemI
     if (off === 0n && type === 'COMP') throw wrong('orderItemId', 'free')
   }
   if (party) {
-    const { shares } = await money(db, party)
+    const bills = await money(db, party), { shares, rows } = bills
+    noWrongAmount(rows.filter((s) => s.items.some((x) => o.items.some((i) => i.id === x.orderItemId))))
     if (type !== 'DISCOUNT' && dish) {
       // Waiting helps while somebody pays, not after it.
       if (shares.some((s) => s.status === 'PAID' && s.items.some((x) => x.orderItemId === dish.id))) throw new DomainError('ALREADY_PAID')
       mayTakeOff(dish.id, shares, now)
     }
-    await freeShares(tx, shares, o.items, now)
+    await freeShares(tx, bills, o.items, now)
   }
 
   await tx.orderAdjustment.create({ data: { id: newId(), orderId: id, orderItemId: dish?.id ?? null, type, amountMinor: off, reason, createdByUserId: userId } })

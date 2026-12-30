@@ -49,6 +49,7 @@ Every error has the same shape. The app switches on `code`, never on `message`.
 | `ITEM_ALREADY_CLAIMED` | 409 | Someone else is paying for it | Refresh the bill |
 | `NOTHING_LEFT_TO_PAY` | 409 | Bill is covered | Show paid |
 | `SHARE_LOCKED` | 409 | Payment in progress | Wait or cancel |
+| `WRONG_AMOUNT` | 409 | A wrong amount came in and must go back first | A manager sends it back and confirms that |
 | `BILL_NOT_SETTLED` | 409 | Money is still owed | Show the amount |
 | `SHIFT_ALREADY_OPEN` | 409 | Drawer already open | Go to it |
 | `NO_OPEN_SHIFT` | 409 | Open the drawer first | Open drawer dialog |

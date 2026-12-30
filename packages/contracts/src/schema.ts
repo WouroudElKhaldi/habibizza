@@ -2741,6 +2741,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/payments/{id}/sent-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A wrong amount was sent back by hand */
+        post: operations["postStaffPaymentsIdSentBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/promotions/{id}/coupons/{code}": {
         parameters: {
             query?: never;
@@ -2885,7 +2902,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "VALIDATION_FAILED" | "INVALID_CREDENTIALS" | "ACCOUNT_LOCKED" | "UNAUTHENTICATED" | "SESSION_EXPIRED" | "TOKEN_REUSED" | "FORBIDDEN" | "NOT_FOUND" | "RATE_LIMITED" | "CODE_INVALID" | "CODE_EXPIRED" | "ORDER_IN_PROGRESS" | "CART_VERSION_CONFLICT" | "CART_EMPTY" | "OPTION_RULE_VIOLATED" | "ITEM_UNAVAILABLE" | "COUPON_INVALID" | "OUT_OF_ZONE" | "BELOW_MINIMUM" | "BRANCH_CLOSED" | "PRICE_CHANGED" | "IDEMPOTENCY_MISMATCH" | "IDEMPOTENCY_IN_PROGRESS" | "ORDER_NOT_CANCELLABLE" | "ORDER_STATE_INVALID" | "SIGNATURE_INVALID" | "TABLE_INACTIVE" | "TABLE_OCCUPIED" | "JOIN_CODE_REQUIRED" | "JOIN_CODE_INVALID" | "SESSION_CLOSED" | "ITEM_ALREADY_CLAIMED" | "NOTHING_LEFT_TO_PAY" | "SHARE_LOCKED" | "BILL_NOT_SETTLED" | "SHIFT_ALREADY_OPEN" | "NO_OPEN_SHIFT" | "AMOUNT_TOO_LOW" | "ALREADY_PAID" | "HANDOVER_CODE_INVALID" | "VERSION_CONFLICT" | "FILE_NOT_ALLOWED" | "CONTRAST_TOO_LOW" | "LAST_OWNER" | "PRIVILEGE_ESCALATION" | "ROLE_IN_USE" | "REFUND_TOO_LARGE" | "SAME_PERSON" | "REVIEW_NOT_ALLOWED" | "INTERNAL_ERROR";
+                code: "VALIDATION_FAILED" | "INVALID_CREDENTIALS" | "ACCOUNT_LOCKED" | "UNAUTHENTICATED" | "SESSION_EXPIRED" | "TOKEN_REUSED" | "FORBIDDEN" | "NOT_FOUND" | "RATE_LIMITED" | "CODE_INVALID" | "CODE_EXPIRED" | "ORDER_IN_PROGRESS" | "CART_VERSION_CONFLICT" | "CART_EMPTY" | "OPTION_RULE_VIOLATED" | "ITEM_UNAVAILABLE" | "COUPON_INVALID" | "OUT_OF_ZONE" | "BELOW_MINIMUM" | "BRANCH_CLOSED" | "PRICE_CHANGED" | "IDEMPOTENCY_MISMATCH" | "IDEMPOTENCY_IN_PROGRESS" | "ORDER_NOT_CANCELLABLE" | "ORDER_STATE_INVALID" | "SIGNATURE_INVALID" | "TABLE_INACTIVE" | "TABLE_OCCUPIED" | "JOIN_CODE_REQUIRED" | "JOIN_CODE_INVALID" | "SESSION_CLOSED" | "ITEM_ALREADY_CLAIMED" | "NOTHING_LEFT_TO_PAY" | "SHARE_LOCKED" | "WRONG_AMOUNT" | "BILL_NOT_SETTLED" | "SHIFT_ALREADY_OPEN" | "NO_OPEN_SHIFT" | "AMOUNT_TOO_LOW" | "ALREADY_PAID" | "HANDOVER_CODE_INVALID" | "VERSION_CONFLICT" | "FILE_NOT_ALLOWED" | "CONTRAST_TOO_LOW" | "LAST_OWNER" | "PRIVILEGE_ESCALATION" | "ROLE_IN_USE" | "REFUND_TOO_LARGE" | "SAME_PERSON" | "REVIEW_NOT_ALLOWED" | "INTERNAL_ERROR";
                 message: string;
                 requestId: string;
                 details?: {
@@ -5125,6 +5142,15 @@ export interface components {
             items: components["schemas"]["StaffTicket"][];
             nextCursor: string | null;
         };
+        SentBackInput: {
+            /**
+             * Format: int64
+             * @description Exactly toSendBack.amountMinor
+             */
+            amountMinor: number;
+            currency: string;
+            reason: string;
+        };
         StaffPayment: {
             /** Format: uuid */
             id: string;
@@ -5157,6 +5183,12 @@ export interface components {
              * @description What can still be asked back: without refunds that are done or wait
              */
             refundableMinor: number;
+            /** @description What the payment company has instead of amountMinor. Somebody sends it back by hand and confirms it. Null: nothing waits */
+            toSendBack: {
+                /** Format: int64 */
+                amountMinor: number;
+                currency: string;
+            } | null;
             tendered: components["schemas"]["CashAmounts"] | null;
             takenBy: {
                 id: unknown;
@@ -16496,6 +16528,8 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Only this branch. Without it: every branch this person works in */
                 branchId?: components["parameters"]["StaffBranchFilter"];
+                /** @description True: only those where a wrong amount came in that somebody still has to send back */
+                toSendBack?: boolean;
             };
             header?: never;
             path?: never;
@@ -18135,6 +18169,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Refund"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description ORDER_STATE_INVALID, IDEMPOTENCY_IN_PROGRESS */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description VALIDATION_FAILED, IDEMPOTENCY_MISMATCH */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postStaffPaymentsIdSentBack: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description UUID made once per user action and reused on retry. Kept 24 hours */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "amountMinor": 1600,
+                 *       "currency": "USD",
+                 *       "reason": "Sent back with Whish transfer 1042"
+                 *     }
+                 */
+                "application/json": components["schemas"]["SentBackInput"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
                 };
             };
             /** @description UNAUTHENTICATED */

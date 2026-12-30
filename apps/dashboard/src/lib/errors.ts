@@ -23,6 +23,7 @@ export const errorText: Record<ErrorCode, Text> = {
   ITEM_ALREADY_CLAIMED: ['Someone is already paying for this dish.', 'هناك من يدفع ثمن هذا الطبق.'],
   NOTHING_LEFT_TO_PAY: ['Everything here is already paid.', 'كل شيء هنا مدفوع.'],
   SHARE_LOCKED: ['Someone is paying part of this bill right now. Wait a moment.', 'هناك من يدفع جزءًا من الفاتورة الآن. انتظر قليلًا.'],
+  WRONG_AMOUNT: ['A wrong amount came in for this. Send it back first, then it can be paid again.', 'وصل مبلغ غير صحيح لهذه الدفعة. أعده أولًا، ثم يمكن الدفع من جديد.'],
   BILL_NOT_SETTLED: ['This table still has something to pay.', 'ما زال على هذه الطاولة مبلغ غير مدفوع.'],
   SHIFT_ALREADY_OPEN: ['Your drawer is already open.', 'درجك مفتوح بالفعل.'],
   NO_OPEN_SHIFT: ['Open your drawer first, then try again.', 'افتح درج النقود أولًا، ثم حاول مجددًا.'],

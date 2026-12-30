@@ -8702,6 +8702,11 @@ paths:
       - $ref: "#/components/parameters/Cursor"
       - $ref: "#/components/parameters/Limit"
       - $ref: "#/components/parameters/StaffBranchFilter"
+      - name: toSendBack
+        in: query
+        description: "True: only those where a wrong amount came in that somebody still has to send back"
+        schema:
+          type: boolean
       responses:
         '200':
           description: Success
@@ -10028,6 +10033,83 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/RefundDone"
+  /staff/payments/{id}/sent-back:
+    post:
+      tags:
+      - Money and oversight
+      summary: A wrong amount was sent back by hand
+      operationId: postStaffPaymentsIdSentBack
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: refunds.approve
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SentBackInput"
+            example:
+              amountMinor: 1600
+              currency: USD
+              reason: Sent back with Whish transfer 1042
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: ORDER_STATE_INVALID, IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: VALIDATION_FAILED, IDEMPOTENCY_MISMATCH
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /staff/promotions/{id}/coupons/{code}:
     patch:
       tags:
@@ -10615,6 +10697,7 @@ components:
               - ITEM_ALREADY_CLAIMED
               - NOTHING_LEFT_TO_PAY
               - SHARE_LOCKED
+              - WRONG_AMOUNT
               - BILL_NOT_SETTLED
               - SHIFT_ALREADY_OPEN
               - NO_OPEN_SHIFT
@@ -16830,6 +16913,27 @@ components:
       required:
       - items
       - nextCursor
+    SentBackInput:
+      type: object
+      additionalProperties: false
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: "Exactly toSendBack.amountMinor"
+        currency:
+          type: string
+          minLength: 1
+          maxLength: 10
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 280
+      required:
+      - amountMinor
+      - currency
+      - reason
     StaffPayment:
       type: object
       additionalProperties: false
@@ -16892,6 +16996,22 @@ components:
           format: int64
           minimum: 0
           description: "What can still be asked back: without refunds that are done or wait"
+        toSendBack:
+          description: "What the payment company has instead of amountMinor. Somebody sends it back by hand and confirms it. Null: nothing waits"
+          anyOf:
+          - type: object
+            additionalProperties: false
+            properties:
+              amountMinor:
+                type: integer
+                format: int64
+                minimum: 0
+              currency:
+                type: string
+            required:
+            - amountMinor
+            - currency
+          - type: "null"
         tendered:
           anyOf:
           - $ref: "#/components/schemas/CashAmounts"
@@ -16922,5 +17042,6 @@ components:
       - tipMinor
       - refundedMinor
       - refundableMinor
+      - toSendBack
       - tendered
       - takenBy
