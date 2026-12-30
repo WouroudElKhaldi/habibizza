@@ -2,7 +2,7 @@ import { Controller, Inject } from '@nestjs/common'
 import { record } from '../../audit.ts'
 import { Database } from '../../database.ts'
 import { DomainError } from '../../errors.ts'
-import type { Coupon, Promotion } from '../../generated/prisma/client.ts'
+import type { Coupon, Prisma, Promotion } from '../../generated/prisma/client.ts'
 import { route, type Input } from '../../http.ts'
 import { newId } from '../../ids.ts'
 import { clean, wrong } from '../../text.ts'
@@ -16,6 +16,9 @@ const shown = (p: Promotion) => ({
   id: p.id, name: p.name, type: p.type, value: Number(p.value), minSubtotalMinor: Number(p.minSubtotalMinor), isAutomatic: p.isAutomatic, startsAt: p.startsAt, isActive: p.isActive,
   ...(p.maxDiscountMinor === null ? {} : { maxDiscountMinor: Number(p.maxDiscountMinor) }), ...(p.endsAt ? { endsAt: p.endsAt } : {}),
 })
+/** Orders that really got it. */
+const withUse = { _count: { select: { orders: { where: { status: { notIn: ['CANCELLED', 'REJECTED', 'PAYMENT_FAILED'] } } } } } } satisfies Prisma.PromotionInclude
+const counted = (p: Prisma.PromotionGetPayload<{ include: typeof withUse }>) => ({ ...shown(p), usedCount: p._count.orders })
 const refuse = (reason: string, more: object = {}) => new DomainError('COUPON_INVALID', { reason, ...more })
 /** Why a code cannot be used now, or nothing. `used`: how often this person did. */
 export const codeProblem = (c: Code, used: number, now: Date) =>
@@ -27,7 +30,7 @@ export class Promotions {
   private readonly ring: KeyRing
   constructor(db: Database, ring: KeyRing) { this.db = db; this.ring = ring }
 
-  async list() { return { items: (await this.db.q.promotion.findMany({ orderBy: [{ startsAt: 'desc' }, { id: 'asc' }] })).map(shown) } }
+  async list() { return { items: (await this.db.q.promotion.findMany({ include: withUse, orderBy: [{ startsAt: 'desc' }, { id: 'asc' }] })).map(counted) } }
   add({ body }: Input<PromotionInput>) { return this.save(newId(), body, true) }
   edit({ params, body }: Input<PromotionInput>) { return this.save(params['id'] ?? '', body, false) }
   /** The whole offer is sent each time, so an end or a limit that is left out is taken away. */
@@ -39,9 +42,9 @@ export class Promotions {
     const data = { ...rest, value, startsAt: from, endsAt: to, maxDiscountMinor: maxDiscountMinor ?? null, minSubtotalMinor }
     return this.db.transaction(async (tx) => {
       if (!isNew && !(await tx.promotion.count({ where: { id } }))) throw new DomainError('NOT_FOUND')
-      const p = isNew ? await tx.promotion.create({ data: { id, ...data } }) : await tx.promotion.update({ where: { id }, data })
+      const p = isNew ? await tx.promotion.create({ data: { id, ...data }, include: withUse }) : await tx.promotion.update({ where: { id }, data, include: withUse })
       await record(this.db, { action: isNew ? 'promotion.added' : 'promotion.changed', entity: 'promotion', entityId: id, changes: shown(p) })
-      return shown(p)
+      return counted(p)
     })
   }
   /** Newest first. */

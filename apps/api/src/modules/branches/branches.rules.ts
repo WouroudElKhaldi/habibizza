@@ -29,6 +29,8 @@ function wall(at: number, timezone: string): number {
   const p = Object.fromEntries(clock.formatToParts(at).map((x) => [x.type, Number(x.value)]))
   return Date.UTC(p['year'] ?? 0, (p['month'] ?? 1) - 1, p['day'] ?? 1, p['hour'] ?? 0, p['minute'] ?? 0)
 }
+/** The date on the calendar there, as in 2026-12-30. */
+export const dayIn = (timezone: string, at: Date) => new Date(wall(at.getTime(), timezone)).toISOString().slice(0, 10)
 /** The moment when the clock on the wall shows this. When clocks change, a time can come twice, or never: then it is the moment of the change. */
 function moment(shown: number, timezone: string, twice: 'first' | 'last'): number {
   const tries = [shown - DAY, shown + DAY].map((near) => shown - (wall(near, timezone) - near)), real = tries.filter((t) => wall(t, timezone) === shown)

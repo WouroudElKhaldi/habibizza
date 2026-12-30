@@ -12,13 +12,13 @@ import { clean, orNothing, wrong } from '../../text.ts'
 import { me, mustBeIn, oneBranch } from '../access/access.ts'
 import { forAllBranches } from '../access/access.rules.ts'
 import { shownBranch, withHours, type Row } from './branches.ts'
-import { hoursProblem, planProblem, type Hours } from './branches.rules.ts'
+import { dayIn, hoursProblem, planProblem, type Hours } from './branches.rules.ts'
 import { polygonProblem } from './zones.rules.ts'
 
 /** Where the QR codes on the tables lead. */
 export class TablePage { readonly origin: string; constructor(origin: string) { this.origin = origin } }
 
-type BranchInput = Partial<{ name: string; nameAr: string; phone: string; email: string; addressLine: string; addressLineAr: string; latitude: number; longitude: number; isPaused: boolean; isActive: boolean; prepMinutes: number; acceptsDelivery: boolean; acceptsPickup: boolean; acceptsDineIn: boolean; approveFirstRound: boolean; deliveryKm: number; deliveryFeeMinor: number; minOrderMinor: number; codLimitMinor: number; acceptTimeoutMin: number }>
+type BranchInput = Partial<{ name: string; nameAr: string; phone: string | null; email: string | null; addressLine: string; addressLineAr: string; latitude: number; longitude: number; isPaused: boolean; isActive: boolean; prepMinutes: number; acceptsDelivery: boolean; acceptsPickup: boolean; acceptsDineIn: boolean; approveFirstRound: boolean; deliveryKm: number; deliveryFeeMinor: number; minOrderMinor: number; codLimitMinor: number; acceptTimeoutMin: number }>
 type HoursInput = { weekly: Hours[]; exceptions?: { date: string; isClosed: boolean; opensMin?: number; closesMin?: number; reason?: string }[] }
 type ZoneInput = { id?: string; name: string; polygon: object; feeMinor: number; minOrderMinor?: number; freeOverMinor?: number; etaMinMinutes: number; etaMaxMinutes: number; priority?: number }
 type TableInput = { branchId: string; number: string; seats: number }
@@ -52,6 +52,10 @@ function stateOf(s: TableRow['sessions'][number] | undefined) {
   return s.orders.every((o) => o.status === 'DELIVERED') ? 'EATING' : 'WAITING'
 }
 
+/** From today on, as the calendar of the branch says. */
+const specialDays = (b: Row, now: Date) => b.hourExceptions.map((x) => ({ ...x, date: x.date.toISOString().slice(0, 10) })).filter((x) => x.date >= dayIn(b.timezone, now)).sort((x, y) => x.date.localeCompare(y.date))
+  .map(({ date, isClosed, opensMin, closesMin, reason }) => ({ date, isClosed, ...(opensMin === null ? {} : { opensMin }), ...(closesMin === null ? {} : { closesMin }), ...(reason === null ? {} : { reason }) }))
+
 /** Branches as the staff see and change them: details, hours, tables and the floor plan. */
 export class BranchOffice {
   private readonly db: Database
@@ -60,7 +64,7 @@ export class BranchOffice {
 
   private async shown(rows: Row[]) {
     const ownQr = Boolean(await setting(this.db, 'payments.whishQrText')), now = new Date()
-    return rows.map((b) => ({ branch: shownBranch(b, ownQr, now), isActive: b.isActive, codLimitMinor: Number(b.codLimitMinor), acceptTimeoutMin: b.acceptTimeoutMin, approveFirstRound: b.approveFirstRound }))
+    return rows.map((b) => ({ branch: shownBranch(b, ownQr, now), isActive: b.isActive, codLimitMinor: Number(b.codLimitMinor), acceptTimeoutMin: b.acceptTimeoutMin, approveFirstRound: b.approveFirstRound, exceptions: specialDays(b, now) }))
   }
   private async one(id: string) {
     const [b] = await this.shown(await this.db.q.branch.findMany({ where: { id }, include: withHours(new Date()) }))
@@ -107,7 +111,9 @@ export class BranchOffice {
   async edit({ params, body }: Input<BranchInput>) {
     const id = params['id'] ?? '', b = clean(body)
     mustBeIn('branches.manage', id)
-    for (const k of ['name', 'phone', 'addressLine'] as const) if (b[k] === '') throw wrong(k, 'required')
+    // A branch without its own number has an empty one: the website leaves it out.
+    if (b.phone === null) b.phone = ''
+    for (const k of ['name', 'addressLine'] as const) if (b[k] === '') throw wrong(k, 'required')
     return this.db.transaction(async (tx) => {
       // The restaurant first, as the database does when a branch is hidden: two people cannot hide the last two.
       await tx.$queryRaw`SELECT id FROM restaurants FOR UPDATE`
@@ -115,14 +121,14 @@ export class BranchOffice {
       if (!old) throw new DomainError('NOT_FOUND')
       if (b.name !== undefined || b.nameAr !== undefined) await this.nameIsFree(tx, b.name ?? old.name, b.nameAr ?? old.nameAr, id)
       if (b.isActive === false && old.isActive && !(await tx.branch.count({ where: { isActive: true, id: { not: id } } }))) throw wrong('isActive', 'lastBranch')
-      await tx.branch.update({ where: { id }, data: { ...b, nameAr: orNothing(b.nameAr), addressLineAr: orNothing(b.addressLineAr) } })
+      await tx.branch.update({ where: { id }, data: { ...b, phone: b.phone ?? undefined, nameAr: orNothing(b.nameAr), addressLineAr: orNothing(b.addressLineAr) } })
       const plain = (v: unknown) => (typeof v === 'boolean' || v === null || v === undefined ? v ?? null : typeof v === 'object' || typeof v === 'bigint' ? Number(v) : v) as string | number | boolean | null
       const changed = Object.entries(b).map(([k, to]) => [k, { from: plain(old[k as keyof typeof old]), to }] as const).filter(([, c]) => c.from !== c.to)
       await this.tell('branch.changed', id, Object.fromEntries(changed))
       return this.one(id)
     })
   }
-  /** `exceptions` left out: the special days stay. */
+  /** `exceptions` left out: the special days stay. The ones before today always do: last night may still be open. */
   async hours({ params, body }: Input<HoursInput>) {
     const id = params['id'] ?? '', { weekly, exceptions } = clean(body), problem = hoursProblem(weekly)
     mustBeIn('branches.manage', id)
@@ -133,7 +139,8 @@ export class BranchOffice {
       await tx.businessHour.deleteMany({ where: { branchId: id } })
       await tx.businessHour.createMany({ data: weekly.map((h) => ({ ...h, id: newId(), branchId: id })) })
       if (exceptions) {
-        await tx.businessHourException.deleteMany({ where: { branchId: id } })
+        const { timezone } = await tx.branch.findUniqueOrThrow({ where: { id }, select: { timezone: true } })
+        await tx.businessHourException.deleteMany({ where: { branchId: id, OR: [{ date: { gte: new Date(dayIn(timezone, new Date())) } }, { date: { in: exceptions.map((e) => new Date(e.date)) } }] } })
         await tx.businessHourException.createMany({ data: exceptions.map((e) => ({ id: newId(), branchId: id, date: new Date(e.date), isClosed: e.isClosed, opensMin: e.isClosed ? null : e.opensMin ?? null, closesMin: e.isClosed ? null : e.closesMin ?? null, reason: orNothing(e.reason) ?? null })) })
       }
       await this.tell('branch.hours', id, { weekly, ...(exceptions ? { exceptions: exceptions.map(({ date, isClosed }) => ({ date, isClosed })) } : {}) })

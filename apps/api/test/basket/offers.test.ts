@@ -36,6 +36,12 @@ describe('offers', () => {
     const read = (of: string, by = boss) => r.ask<{ items: { code: string }[] }>('GET', `/staff/promotions/${of}/coupons`, undefined, by)
     expect([(await read(id)).json.items.map((c) => c.code), (await read(newId())).status, (await read(id, manager)).status]).toEqual([['A-1', 'B-2'], 404, 403])
   })
+  it('say how many orders got them, without the ones that came to nothing', async () => {
+    const id = (await post(offer)).json.id, count = async () => (await r.ask<{ items: { id: string; usedCount: number }[] }>('GET', '/staff/promotions', undefined, boss)).json.items.find((p) => p.id === id)?.usedCount
+    expect(await count()).toBe(0)
+    for (const status of ['PENDING', 'DELIVERED', 'REFUNDED', 'CANCELLED', 'REJECTED', 'PAYMENT_FAILED']) await order({ promotionId: id, status })
+    expect([await count(), (await r.ask('PATCH', `/staff/promotions/${id}`, offer, boss)).json['usedCount']]).toEqual([3, 3])
+  })
   it('a code can be switched off and its limit changed, but not below what was used', async () => {
     type Code = { code: string; isActive: boolean; maxRedemptions: number | null; redeemedCount: number }
     const id = (await post(offer)).json.id, set = (body: object, code = 'OFF-1', by = boss, of = id) => r.ask<{ items: Code[] }>('PATCH', `/staff/promotions/${of}/coupons/${code}`, body, by)

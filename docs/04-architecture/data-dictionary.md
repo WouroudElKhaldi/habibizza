@@ -1302,6 +1302,7 @@ Look of the customer app and table page. Edited in Looks.
 | `name` | varchar(60) | no |  |  |  |
 | `status` | ThemeStatus | no | `'DRAFT'` |  |  |
 | `tokens` | jsonb | no |  |  | Token values that differ from the built-in theme. Validated against a schema. |
+| `sections` | jsonb | yes |  |  | The first page that belongs to this look. Null: publishing it leaves the first page as it is. |
 | `version` | integer | no | `1` |  |  |
 | `created_at` | timestamptz(3) | no | `CURRENT_TIMESTAMP` |  |  |
 | `published_at` | timestamptz(3) | yes |  |  |  |
