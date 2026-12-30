@@ -4237,7 +4237,7 @@ export interface components {
                 redeemedCount: number;
                 isActive: boolean;
                 /** @description How often it works in all. Empty: no limit */
-                maxRedemptions?: number | null;
+                maxRedemptions: number | null;
             }[];
         };
         Setting: {
@@ -4385,9 +4385,9 @@ export interface components {
                 expiresAt: string | null;
             }[];
             /** @description The one owner. Nobody else can change this person */
-            isOwner?: boolean;
+            isOwner: boolean;
             /** @description Clocked in now */
-            onShift?: boolean;
+            onShift: boolean;
         };
         StaffPage: {
             items: components["schemas"]["StaffMember"][];
@@ -4484,6 +4484,8 @@ export interface components {
                 createdAt: string;
                 /** @description Empty: counts for every branch */
                 branchId: string | null;
+                /** @description What it is about, as it is called now: a person, a dish, a branch, an order number, a table. Empty when it is gone */
+                about?: string | null;
             }[];
             nextCursor: string | null;
         };
@@ -17448,6 +17450,15 @@ export interface operations {
             };
             /** @description FORBIDDEN */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

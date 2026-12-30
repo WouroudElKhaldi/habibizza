@@ -9758,6 +9758,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /staff/charges:
     get:
       tags:
@@ -14278,6 +14284,7 @@ components:
             - code
             - redeemedCount
             - isActive
+            - maxRedemptions
       required:
       - items
     Setting:
@@ -14633,6 +14640,8 @@ components:
       - status
       - roles
       - overrides
+      - isOwner
+      - onShift
     StaffPage:
       type: object
       additionalProperties: false
@@ -14924,6 +14933,11 @@ components:
                 - string
                 - "null"
                 description: "Empty: counts for every branch"
+              about:
+                type:
+                - string
+                - "null"
+                description: "What it is about, as it is called now: a person, a dish, a branch, an order number, a table. Empty when it is gone"
             required:
             - id
             - actor
