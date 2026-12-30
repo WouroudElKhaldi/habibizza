@@ -17,6 +17,8 @@ export type OrderLine = Line & {
   name: Text; variantName: Text; labels: Text[]; removed: Text[]
   unitMinor: number; totalMinor: number; stage: Stage; stageAt: number
   guestName?: string; allergens: string[]; halal: boolean; haram: ('pork' | 'alcohol')[]; voided?: boolean
+  /** From the server: where one tap moves it. Null: nowhere. */
+  next?: Stage | null
 }
 export type Address = { id: string; label: string; line1: string; area: string; city: string; instructions?: string; inZone: boolean; /** The exact spot from the map. Older addresses have none yet. */ latitude?: number; longitude?: number }
 export type Order = {
@@ -29,9 +31,11 @@ export type Order = {
   /** Current picture for the customer: when it started and how long it should take (already divided by the demo speed). */
   stageStartedAt: number; stageExpectedSec: number
   history: { status: OrderStatus; at: number; by: string; reason?: string }[]
-  delivery?: { status: 'UNASSIGNED' | 'ASSIGNED' | 'PICKED_UP' | 'ARRIVED' | 'DELIVERED' | 'FAILED'; riderId?: string; code: string }
+  delivery?: { status: 'UNASSIGNED' | 'ASSIGNED' | 'PICKED_UP' | 'ARRIVED' | 'DELIVERED' | 'FAILED'; riderId?: string; code: string; /** From the server. */ id?: string; riderName?: string }
   rating?: { stars: number; comment?: string }
   auto: boolean
+  /** From the server: a change is refused when somebody else was quicker. */
+  version?: number
 }
 
 export type Guest = { id: string; name: string; color: number; byStaff?: boolean }

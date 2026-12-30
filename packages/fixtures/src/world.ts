@@ -55,6 +55,7 @@ const rank = (s: Stage) => STAGES.indexOf(s)
 const baked = (w: World, l: Line) => !!product(w, l.pick.productId)?.base.crust
 /** Where a dish may go now: one step on, or one step back within 5 minutes. Things without an oven go straight to ready. */
 export function nextStages(w: World, l: OrderLine, now = Date.now()): { on?: Stage; back?: Stage } {
+  if (l.next !== undefined) return l.next ? { on: l.next } : {}
   const all: Stage[] = baked(w, l) ? STAGES : ['QUEUED', 'READY', 'SERVED'], o = w.orders.find((x) => x.lines.some((y) => y.id === l.id))
   // Only a dish at a table is served; the others are collected or delivered.
   const path = o && o.fulfilment !== 'DINE_IN' ? all.filter((s) => s !== 'SERVED') : all
