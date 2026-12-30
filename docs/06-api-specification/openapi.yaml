@@ -10666,6 +10666,8 @@ components:
       - status
       - version
       - tokens
+      - publishedAt
+      - publishedBy
     ThemeInput:
       type: object
       additionalProperties: false
@@ -12483,6 +12485,7 @@ components:
       - status
       - createdAt
       - shareId
+      - note
     ServiceRequestList:
       type: object
       additionalProperties: false
@@ -13248,6 +13251,10 @@ components:
       - payments
       - version
       - history
+      - scheduledFor
+      - dueAt
+      - note
+      - delivery
     StaffOrderPage:
       type: object
       additionalProperties: false
@@ -13461,6 +13468,7 @@ components:
             - intensity
             - isRemoval
             - nameAr
+            - key
         note:
           type:
           - string
@@ -13579,6 +13587,15 @@ components:
       - variantNameAr
       - containsHaram
       - isHalal
+      - guestName
+      - orderId
+      - orderedAt
+      - roundNumber
+      - orderNote
+      - productId
+      - otherHalfProductId
+      - nextStage
+      - backStage
     KitchenQueue:
       type: object
       additionalProperties: false
@@ -15085,6 +15102,7 @@ components:
             - changes
             - createdAt
             - branchId
+            - about
         nextCursor:
           type:
           - string
@@ -15164,6 +15182,7 @@ components:
       - codLimitMinor
       - acceptTimeoutMin
       - approveFirstRound
+      - exceptions
     StaffBranchList:
       type: object
       additionalProperties: false

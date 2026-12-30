@@ -2925,9 +2925,9 @@ export interface components {
             };
             /** @description The first page that belongs to this look. Publishing the look makes both live. Left out: the first page stays as it is */
             sections?: components["schemas"]["HomeSection"][];
-            publishedAt?: string | null;
+            publishedAt: string | null;
             /** @description Name of the person */
-            publishedBy?: string | null;
+            publishedBy: string | null;
         };
         ThemeInput: {
             name: string;
@@ -3566,7 +3566,7 @@ export interface components {
             createdAt: string;
             shareId: string | null;
             /** @description What the guest typed */
-            note?: string | null;
+            note: string | null;
         };
         ServiceRequestList: {
             items: components["schemas"]["ServiceRequest"][];
@@ -3839,14 +3839,14 @@ export interface components {
                 /** Format: date-time */
                 at: string;
             }[];
-            scheduledFor?: string | null;
+            scheduledFor: string | null;
             /**
              * Format: date-time
              * @description When it has to be ready (BR-53)
              */
-            dueAt?: string;
-            note?: string | null;
-            delivery?: {
+            dueAt: string;
+            note: string | null;
+            delivery: {
                 /** Format: uuid */
                 id: string;
                 /** @enum {string} */
@@ -3925,7 +3925,7 @@ export interface components {
                 isRemoval: boolean;
                 nameAr: string | null;
                 /** @description Key of the ingredient, for the picture */
-                key?: string | null;
+                key: string | null;
             }[];
             note: string | null;
             quantity: number;
@@ -3942,27 +3942,27 @@ export interface components {
             /** @description By everything that is in it now. False with an empty containsHaram: nobody has confirmed it */
             isHalal: boolean;
             /** @description At a table: whose dish it is */
-            guestName?: string | null;
+            guestName: string | null;
             /** Format: uuid */
-            orderId?: string;
+            orderId: string;
             /** Format: date-time */
-            orderedAt?: string;
-            roundNumber?: number | null;
+            orderedAt: string;
+            roundNumber: number | null;
             /** @description For the whole order */
-            orderNote?: string | null;
+            orderNote: string | null;
             /** @description For the picture. Empty when the dish left the menu */
-            productId?: string | null;
-            otherHalfProductId?: string | null;
+            productId: string | null;
+            otherHalfProductId: string | null;
             /**
              * @description Where one tap moves it. A dish without a crust skips the oven
              * @enum {string|null}
              */
-            nextStage?: "QUEUED" | "OVEN" | "SLICE" | "PACK" | "READY" | "SERVED" | null;
+            nextStage: "QUEUED" | "OVEN" | "SLICE" | "PACK" | "READY" | "SERVED" | null;
             /**
              * @description Where it can go back to, for five minutes
              * @enum {string|null}
              */
-            backStage?: "QUEUED" | "OVEN" | "SLICE" | "PACK" | "READY" | "SERVED" | null;
+            backStage: "QUEUED" | "OVEN" | "SLICE" | "PACK" | "READY" | "SERVED" | null;
         };
         KitchenQueue: {
             items: components["schemas"]["KitchenItem"][];
@@ -4539,7 +4539,7 @@ export interface components {
                 /** @description Empty: counts for every branch */
                 branchId: string | null;
                 /** @description What it is about, as it is called now: a person, a dish, a branch, an order number, a table. Empty when it is gone */
-                about?: string | null;
+                about: string | null;
             }[];
             nextCursor: string | null;
         };
@@ -4564,7 +4564,7 @@ export interface components {
             codLimitMinor: number;
             acceptTimeoutMin: number;
             approveFirstRound: boolean;
-            exceptions?: {
+            exceptions: {
                 /** Format: date */
                 date: string;
                 isClosed: boolean;
