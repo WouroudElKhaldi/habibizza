@@ -60,7 +60,7 @@ export function Hero({ list, index, onIndex, onShown, pick, size, swipe, build, 
     .onEnd((e) => { if (busy.value) return; if (p.value > 0.28 || Math.abs(e.velocityX) > 500) run(p.value); else p.value = timing(0, ms.base) })
   // Badge, dots and words change half-way.
   const shown = useCallback((late: boolean) => onShown(late ? target.current : index), [index, onShown])
-  useAnimatedReaction(() => p.value > 0.5, (now, before) => { if (before !== null && now !== before && p.value !== 0) scheduleOnRN(shown, now) }, [shown])
+  useAnimatedReaction(() => p.value > 0.5, (now, before) => { if (before !== null && now !== before && p.value !== 0) scheduleOnRN(shown, now) })
 
   const scale = useSpringValue(list[index]?.variants.find((v) => v.code === pick.size)?.visualScale ?? 1, 'box')
   const grow = useAnimatedStyle(() => ({ transform: [{ scale: scale.value * (1 - 0.03 * Math.sin(p.value * Math.PI)) }] }))

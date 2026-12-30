@@ -57,7 +57,7 @@ export function PinMap({ ref, start, zoom: first = 16, area, onMove, onTiles, of
   const cx = useSharedValue(begin.x), cy = useSharedValue(begin.y), zoom = useSharedValue(first), lift = useSharedValue(0)
   const [layers, setLayers] = useState<{ top?: Layer; under?: Layer }>({})
   const show = useCallback((r: Range) => setLayers(({ top, under }) => (top && top.z === r.z ? { top: { ...top, ...r }, under } : { top: { ...r, ax: r.x0, ay: r.y0 }, under: top })), [])
-  useAnimatedReaction(() => tilesFor(cx.value, cy.value, zoom.value, w, h), (r, was) => { if (w && h && (!was || r.z !== was.z || r.x0 !== was.x0 || r.x1 !== was.x1 || r.y0 !== was.y0 || r.y1 !== was.y1)) scheduleOnRN(show, r) }, [w, h, show])
+  useAnimatedReaction(() => tilesFor(cx.value, cy.value, zoom.value, w, h), (r, was) => { if (w && h && (!was || r.z !== was.z || r.x0 !== was.x0 || r.x1 !== was.x1 || r.y0 !== was.y0 || r.y1 !== was.y1)) scheduleOnRN(show, r) })
 
   const moved = useCallback((x: number, y: number) => onMove(fromWorld(x, y)), [onMove])
   const land = () => { 'worklet'; lift.value = timing(0, ms.quick); scheduleOnRN(moved, cx.value, cy.value) }
