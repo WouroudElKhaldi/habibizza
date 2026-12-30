@@ -1,7 +1,7 @@
 'use client'
 import { PinPicker } from '@/ui/PinMap'
 import { inDeliveryArea, type Point } from '@/lib/api'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { newId, orderTitle, quoteLines, toLbp, type Line, type Order } from '@/lib/api'
 import { clock } from '@/lib/format'
 import { useBusy, useLang, usePick, useSend, useT, useWorld } from '@/lib/store'
@@ -45,7 +45,7 @@ const nobody = { name: '', phone: '', line1: '', area: '' }
 function Counter({ onPay }: { onPay: (d: Due) => void }) {
   const t = useT(), w = useWorld(), post = useSend(), [busy, run] = useBusy()
   const [lines, setLines] = useState<Line[]>([]), [kind, setKind] = useState<'PICKUP' | 'DELIVERY'>('PICKUP'), [who, setWho] = useState(nobody), [pin, setPin] = useState<Point | undefined>()
-  const q = quoteLines(w, lines, { fulfilment: kind }), far = kind === 'DELIVERY', ready = lines.length > 0 && (!far || (who.name.trim() && who.phone.trim() && who.line1.trim() && pin && inDeliveryArea(w.settings, pin)))
+  const bill = useRef<HTMLElement>(null), q = quoteLines(w, lines, { fulfilment: kind }), far = kind === 'DELIVERY', ready = lines.length > 0 && (!far || (who.name.trim() && who.phone.trim() && who.line1.trim() && pin && inDeliveryArea(w.settings, pin)))
   const send = () => run(async () => {
     const id = newId()
     const ok = await post({ type: 'staff.order', id, lines, fulfilment: kind, contact: { name: who.name.trim() || t('Counter', 'الكاونتر'), phone: who.phone.trim() }, ...(far ? { address: { id: newId(), label: 'Phone order', line1: who.line1.trim(), area: who.area.trim(), city: 'Beirut', inZone: true, ...pin } } : {}) }, far ? ['Sent to the kitchen. The rider collects the money.', 'أُرسل إلى المطبخ. السائق يحصّل المبلغ.'] : undefined)
@@ -59,7 +59,9 @@ function Counter({ onPay }: { onPay: (d: Due) => void }) {
   return (
     <div className="counter">
       <ProductGrid onAdd={(l) => setLines((v) => addLine(v, l))} />
-      <aside className="card bill">
+      {/* On a narrow screen the order is below all dishes, so nobody would see that something was added. */}
+      {lines.length > 0 && <Button tone="primary" className="to-bill" end={<Money minor={q.totalMinor} />} onClick={() => bill.current?.scrollIntoView({ block: 'start' })}>{t('See the order', 'عرض الطلب')} · {lines.reduce((n, l) => n + l.qty, 0)}</Button>}
+      <aside ref={bill} className="card bill">
         <Segmented label={t('How', 'الطريقة')} value={kind} onChange={setKind} options={[{ value: 'PICKUP', label: t('Take away', 'سفري') }, { value: 'DELIVERY', label: t('By phone, to deliver', 'هاتفي للتوصيل') }]} />
         {far ? <div className="stack-s"><div className="two"><Field label={t('Name', 'الاسم')} {...f('name')} /><Field label={t('Phone', 'الهاتف')} type="tel" dir="ltr" {...f('phone')} /></div><Field label={t('Building and floor', 'المبنى والطابق')} {...f('line1')} /><PinPicker {...(pin ? { at: pin } : {})} onPick={setPin} area={who.area} onArea={(area) => setWho({ ...who, area })} /></div> : <Field label={t('Name to call out (optional)', 'الاسم للنداء (اختياري)')} {...f('name')} />}
         {lines.length ? <Draft lines={lines} onChange={setLines} /> : <Empty icon="slice" title={t('Tap a dish to start.', 'اضغط على طبق للبدء.')} />}
