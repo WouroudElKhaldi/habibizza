@@ -11,6 +11,7 @@ html[lang=ar] :is(p,h1,h2,h3,small,b){line-height:1.55}
 .logo{block-size:var(--size-touch);display:grid;place-items:center}
 .logo img{block-size:var(--x10);display:block}
 .switch{display:grid;place-items:center;min-inline-size:var(--size-touch);block-size:var(--size-touch);border-radius:var(--r-full);font:var(--t-label);color:var(--brand-ink)}
+@media(max-width:359px){.top{padding-inline:var(--x3)}.logo img{block-size:var(--x8)}} /* lint-ok: the narrowest phones */
 .switch[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}
 .top .demo-mark{min-inline-size:var(--size-touch);min-block-size:var(--size-touch);margin-inline:auto;font:var(--t-overline);color:var(--text-muted)}
 [data-theme=dark] .logo img{content:url(/brand/logo-light.png)}
@@ -56,6 +57,7 @@ html[lang=ar] :is(p,h1,h2,h3,small,b){line-height:1.55}
 .products{display:grid;gap:var(--x3);margin-block-start:var(--x3)}
 .categories{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(calc(var(--x16)*2.5),calc(50% - var(--x2))),1fr));gap:var(--x3);margin-block-start:var(--x3)}
 .categories button{display:grid;justify-items:center;align-content:start;gap:var(--x1);inline-size:100%;block-size:100%;padding:var(--x4) var(--x3);border-radius:var(--r-card);background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);text-align:center}
+html[data-big] .categories button{padding-inline:var(--x1)}
 .categories .product-art{inline-size:calc(var(--x16)*1.6)}
 .categories b{font:var(--t-title)}
 .categories small{font:var(--t-caption);color:var(--text-muted)}
