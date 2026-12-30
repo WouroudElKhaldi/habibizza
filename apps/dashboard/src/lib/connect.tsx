@@ -5,7 +5,7 @@ import type { Text, World } from './api'
 import { errorText } from './errors'
 import { fromServer } from './server'
 import { askWho, signInError, useStaff } from './staff'
-import { OfficeContext, useT, useWorld, type Send } from './store'
+import { OfficeContext, useAskedBranch, useT, useWorld, type Send } from './store'
 import { Button, Empty, Skeleton } from '@/ui'
 import { toast } from '@/ui/toast'
 
@@ -28,7 +28,7 @@ export function Connected({ make, children }: { make: () => Source; children: Re
   return fromServer ? <Live make={make}>{children}</Live> : children
 }
 function Live({ make, children }: { make: () => Source; children: ReactNode }) {
-  const t = useT(), base = useWorld(), { me } = useStaff(), [source] = useState(make), [part, setPart] = useState<Partial<World>>(), [failed, setFailed] = useState<Text>()
+  const t = useT(), base = useWorld(), asked = useAskedBranch(), { me } = useStaff(), [source] = useState(make), [part, setPart] = useState<Partial<World>>(), [failed, setFailed] = useState<Text>()
   const now = useRef(base), turn = useRef(0)
   useEffect(() => { now.current = base }, [base])
   const read = useCallback(async (signal?: AbortSignal) => {
@@ -44,7 +44,7 @@ function Live({ make, children }: { make: () => Source; children: ReactNode }) {
     const again = () => { clearTimeout(soon); soon = setTimeout(() => void read(off.signal), 120) }
     void read(off.signal).then(() => { if (!off.signal.aborted) stop = source.listen?.(again) })
     return () => { off.abort(); clearInterval(timer); clearTimeout(soon); stop?.() }
-  }, [read, source, me?.id, base.branch])
+  }, [read, source, me?.id, base.branch, asked])
   const send = useCallback<Send>(async (a, done, undo) => {
     try { await source.change(a) } catch (e) {
       if (e instanceof ApiError && e.status === 401) void askWho()

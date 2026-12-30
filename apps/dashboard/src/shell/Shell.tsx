@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { branchName, dirOf } from '@/lib/api'
-import { setBranch, useAct, useCan, useLang, useMe, usePersonId, usePick, useT, useWorld, WorldGate } from '@/lib/store'
+import { setBranch, useAct, useAskedBranch, useCan, useLang, useMe, usePersonId, usePick, useT, useWorld, WorldGate } from '@/lib/store'
 import { fromServer, readAgain } from '@/lib/server'
 import { signOut, useStaff } from '@/lib/staff'
 import { NoServer, SignIn } from '@/signin/SignIn'
@@ -13,7 +13,7 @@ import { roleName } from '@/lib/roles'
 import { useThemeOnPage } from '@/lib/theme'
 import { LangButton, ThemeButton, ThemeChoiceRow } from './Switches'
 import { DemoPanel } from './DemoPanel'
-import { BranchList, useMyBranches } from './Branches'
+import { BranchList, useHere } from './Branches'
 import { homeOf, isSite, pages } from './nav'
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -26,7 +26,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
 function Frame({ children }: { children: ReactNode }) {
   const t = useT(), say = usePick(), path = usePathname(), me = useMe(), can = useCan(), w = useWorld(), { demo } = w, [lang] = useLang()
-  const [nav, setNav] = useState(false), [who, setWho] = useState(false), [panel, setPanel] = useState(false), [where, setWhere] = useState(false), mine = useMyBranches()
+  const [nav, setNav] = useState(false), [who, setWho] = useState(false), [panel, setPanel] = useState(false), [where, setWhere] = useState(false), here = useHere(), asked = useAskedBranch()
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.ctrlKey && e.key === '.') { e.preventDefault(); setPanel((v) => !v) } }
     addEventListener('keydown', key)
@@ -61,7 +61,7 @@ function Frame({ children }: { children: ReactNode }) {
       <header className="top">
         <IconButton icon="menu" className="top-menu" label={t('Menu', 'القائمة')} onClick={() => setNav(true)} />
         <h1>{say(page.name)}</h1>
-        {mine.length > 1 ? <button type="button" className="top-branch" onClick={() => setWhere(true)} aria-label={t(`Branch: ${branchName(w)[0]}. Change`, `الفرع: ${branchName(w)[1]}. تغيير`)}><Icon name="pin" size="sm" /><b>{say(branchName(w))}</b><Icon name="down" size="sm" /></button> : <span className="top-branch"><Icon name="pin" size="sm" /><b>{say(branchName(w))}</b></span>}
+        {here.many ? <button type="button" className="top-branch" onClick={() => setWhere(true)} aria-label={t(`Branch: ${here.name[0]}. Change`, `الفرع: ${here.name[1]}. تغيير`)}><Icon name="pin" size="sm" /><b>{say(here.name)}</b><Icon name="down" size="sm" /></button> : <span className="top-branch"><Icon name="pin" size="sm" /><b>{say(here.name)}</b></span>}
         <LiveBadge />
         <div className="top-end">
           {tools}
@@ -71,7 +71,7 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
       </header>
       {demo.screen === 'offline' && <p className="offline-bar" role="status"><Icon name="offline" />{t('You are offline. You see the last list we received.', 'أنت غير متصل. ترى آخر قائمة وصلتنا.')}</p>}
-      <main key={path + w.branch} id="main" className="page-staff" tabIndex={-1}>
+      <main key={path + w.branch + (asked ?? '')} id="main" className="page-staff" tabIndex={-1}>
         {!allowed ? <NoAccess onSwitch={() => setWho(true)} /> : demo.screen === 'loading' ? <Skeleton rows={8} /> : demo.screen === 'error' ? <Broken /> : children}
       </main>
       {nav && <Dialog side title={t('Go to', 'انتقل إلى')} onClose={() => setNav(false)}>{menu}</Dialog>}

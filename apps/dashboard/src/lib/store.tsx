@@ -46,6 +46,9 @@ function branchHere(): string {
   return own?.length && !own.includes(id) ? own.find((x) => w.branches.some((b) => b.id === x)) ?? id : id
 }
 export const setBranch = (id: string) => keep(sessionStorage, keyOf('branch'), id)
+/** What was chosen in this window, before anybody checks whether it exists. */
+export const askedBranch = () => kept(keyOf('branch'))
+export const useAskedBranch = () => useKept(keyOf('branch'), 'session')[0]
 /** What a visitor of the website looks at. Only branches that are open to the public. */
 const SITE = 'hbz-site-branch'
 function branchOnSite(): string { const w = all().get(), list = openBranches(w), asked = kept(SITE); return (list.find((b) => b.id === asked) ?? list[0])?.id ?? w.branch }

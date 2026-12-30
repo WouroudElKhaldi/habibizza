@@ -1,7 +1,8 @@
 import type { Schemas } from '@hbz/contracts'
 import { ApiError } from '@hbz/contracts/src/client'
-import { branchName, type Branch, type Role, type Staff, type World } from '@/lib/api'
+import type { Branch, Role, Staff, World } from '@/lib/api'
 import type { Source } from '@/lib/connect'
+import { placeIn, readPlaces } from '@/lib/places'
 import { staffApi as api } from '@/lib/staff'
 import { held, placesOf, rolesOf, unchanged } from './held-roles'
 
@@ -16,8 +17,8 @@ const basics = (s: Staff) => JSON.stringify([input(s), s.status])
 
 /** The branches of the server, and which of them this window stands in. */
 export async function branchesNow(w: World, signal: AbortSignal): Promise<Pick<World, 'branches' | 'branch'>> {
-  const branches: Branch[] = (await api.get('/staff/branches', { signal })).items.map((b) => ({ id: b.branch.id, name: [b.branch.name, b.branch.nameAr ?? b.branch.name], active: b.isActive }))
-  return { branches, branch: (branches.find((b) => b.id === w.branch || b.name[0] === branchName(w)[0]) ?? branches[0])?.id ?? w.branch }
+  const items = await readPlaces(signal), branches: Branch[] = items.map((b) => ({ id: b.branch.id, name: [b.branch.name, b.branch.nameAr ?? b.branch.name], active: b.isActive }))
+  return { branches, branch: placeIn(items, w)?.branch.id ?? w.branch }
 }
 
 /** The pages for staff and for roles on the server. */

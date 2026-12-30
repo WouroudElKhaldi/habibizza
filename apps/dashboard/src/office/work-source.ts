@@ -2,7 +2,10 @@ import type { Schemas } from '@hbz/contracts'
 import { ApiError } from '@hbz/contracts/src/client'
 import { branchName, worldFromServer, type Order, type Role, type ServerFacts, type Staff, type World } from '@/lib/api'
 import type { Source } from '@/lib/connect'
+import { placeIn, readPlaces } from '@/lib/places'
+import { askedBranch } from '@/lib/store'
 import { onceKey, staffApi as api } from '@/lib/staff'
+import { refundFromServer } from './money-from-server'
 import { orderFromServer, ticketsFromServer } from './orders-from-server'
 
 /** Staff pages have their own look. */
@@ -15,13 +18,13 @@ function service() {
   return {
     forget: () => { kept = undefined },
     async read(w: World, signal: AbortSignal): Promise<Part> {
-      const asked = branchName(w)[0]
+      const asked = `${askedBranch() ?? ''} ${branchName(w)[0]}`
       if (kept && kept.asked === asked && kept.until > Date.now()) return kept.part
-      const [restaurant, all] = await Promise.all([api.get('/restaurant', { signal }), api.get('/staff/branches', { signal })])
-      const mine = all.items.find((b) => b.branch.name === asked) ?? all.items[0]
+      const [restaurant, all] = await Promise.all([api.get('/restaurant', { signal }), readPlaces(signal)])
+      const mine = placeIn(all, w)
       if (!mine) throw new ApiError('FORBIDDEN', 403, 'This person works in no branch')
       const menu = await api.get('/menu', { query: { branchId: mine.branch.id }, signal })
-      const s = worldFromServer({ restaurant, menu, branches: all.items.map((b) => b.branch), ...noLook }, mine.branch.id)
+      const s = worldFromServer({ restaurant, menu, branches: all.map((b) => b.branch), ...noLook }, mine.branch.id)
       const part: Part = { branch: s.branch, branches: s.branches, products: s.products, soldOut: s.soldOut, soldOutProducts: s.soldOutProducts, settings: { ...s.settings, autoRejectMin: mine.acceptTimeoutMin, approveFirstRound: mine.approveFirstRound }, ...(s.hours ? { hours: s.hours } : {}) }
       kept = { until: Date.now() + 60_000, asked, part }
       return part
@@ -87,6 +90,21 @@ async function open(branchId: string, signal: AbortSignal) {
 /** Until the server knows riders, the page works without them. */
 const noRiders = (e: unknown): Schemas['RiderList'] => { if (e instanceof ApiError && e.status === 404) return { items: [] }; throw e }
 
+/** What runs now, and the refunds that wait. The figures come from the reports. */
+export function overviewSource(): Source {
+  const place = service()
+  let branchId = ''
+  return {
+    async load(w, signal) {
+      const part = await place.read(w, signal), me = await api.get('/staff/me', { signal }), may = (p: string) => me.permissions.includes(p)
+      branchId = part.branch
+      const [found, refunds] = await Promise.all([may('orders.read') ? open(branchId, signal) : [], may('refunds.approve') ? api.get('/staff/refunds', { query: { branchId, status: 'REQUESTED', limit: 100 }, signal }) : { items: [] }])
+      return { ...part, orders: found.map((r): Order => orderFromServer(r, part.settings.prepMin)), refunds: refunds.items.map(refundFromServer), payments: [] }
+    },
+    listen: (again) => follow(() => branchId, again, place.forget),
+    change: (a) => Promise.reject(strange(a.type)),
+  }
+}
 export function deskSource(): Source {
   const place = service()
   let branchId = '', rows = new Map<string, Schemas['StaffOrder']>()
