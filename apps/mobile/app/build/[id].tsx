@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, View, type HostInstance } from 'react-native'
 import Animated, { useAnimatedStyle } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -11,6 +11,7 @@ import { defaultPick, findProduct, halalIn, isHalal, isPizza, nameOf, sceneFor, 
 import { crustName, SizeSwitch } from '../../src/menu/OrderCard'
 import { IngredientPicture, ProductPicture } from '../../src/menu/pictures'
 import { DetailsSheet } from '../../src/menu/sheets'
+import { warmChoices } from '../../src/pizza/art'
 import { PizzaCanvas } from '../../src/pizza/PizzaCanvas'
 import { useApp } from '../../src/state/app'
 import { useUi } from '../../src/state/ui'
@@ -36,6 +37,7 @@ export default function Builder() {
   const cell = pane >= 640 * k ? (pane - sp.x4 * 2 - sp.x2) / 2 : '100%'
   const scale = useSpringValue(product?.variants.find((v) => v.code === pick.size)?.visualScale ?? 1, 'box'), grow = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
   const halvesFor = useMemo(() => visibleProducts(world).filter((p) => isPizza(p) && p.kind === 'PIZZA' && !p.base.split && p.id !== product?.id && (!me.halalOnly || halalFor(p).status === 'HALAL')), [world, product?.id, me.halalOnly])
+  useEffect(() => { const id = setTimeout(() => warmChoices((product?.groups ?? []).flatMap((g) => g.options.map((o) => o.key))), 300); return () => clearTimeout(id) }, [product])
   const back = () => (router.canGoBack() ? router.back() : router.replace('/menu'))
   if (!product) return <Page title={t('Pizza', 'بيتزا')} onBack={back}><Empty title={t('This one is not on the menu', 'هذا الطبق ليس في القائمة')} text={t('It may have been taken off today.', 'ربما أُزيل اليوم.')} action={t('Back to menu', 'العودة إلى القائمة')} onAction={() => router.replace('/menu')} /></Page>
 

@@ -17,6 +17,7 @@ import { OverHost, SnackBar } from '../src/ui/layout'
 import { direction } from '../src/motion/dir'
 import { useFrame } from '../src/ui/frame'
 import { PageIn } from '../src/ui/PageIn'
+import { fetchAllArt } from '../src/pizza/art'
 import { useColors, useTheme } from '../src/ui/theme'
 
 // On the web index.html already painted the right colour, light or dark.
@@ -33,6 +34,7 @@ export default function Root() {
 }
 function Shell() {
   const { lang } = useApp(), c = useColors(), theme = useTheme(), { width } = useFrame()
+  useEffect(() => { const id = setTimeout(fetchAllArt, 1000); return () => clearTimeout(id) }, [])
   useEffect(() => { if (Platform.OS === 'web') { document.documentElement.dataset.theme = theme; document.documentElement.style.colorScheme = theme; document.body.style.backgroundColor = c.bg } }, [theme, c.bg])
   useEffect(() => { if (Platform.OS === 'web') { document.documentElement.lang = lang; document.documentElement.dir = dirOf(lang) } }, [lang])
   return (
