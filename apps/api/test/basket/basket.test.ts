@@ -22,7 +22,8 @@ beforeAll(async () => {
   const url = await freshDatabase('basket'), db = connect(url)
   await seedDemo(db)
   await db.$disconnect()
-  s = await start(url)
+  // The server takes old baskets away by itself as soon as it starts. Here only the test does it.
+  s = await start(url, {}, { JOBS: 'apart' })
   ;[beirut, tripoli] = await Promise.all(['Beirut', 'Tripoli'].map(async (name) => (await s.db.apart.branch.findFirstOrThrow({ where: { name } })).id)) as [string, string]
 })
 beforeEach(() => s.db.apart.rateLimit.deleteMany())
