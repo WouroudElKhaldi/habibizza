@@ -9,9 +9,9 @@
 .demo-start header > div { display: grid; gap: var(--x3); }
 
 /* Phone and table keep their real shape; the staff screen takes the room that is left. */
-.together { height: calc(100dvh - var(--x12) - 2 * var(--x3)); display: grid; grid-template-columns: auto auto minmax(calc(var(--size-hero-m) * 2), 1fr); gap: var(--x5); padding: 0 var(--x5) var(--x4); overflow-x: auto; }
+.together { height: calc(100dvh - var(--x12) - 2 * var(--x3)); display: grid; grid-template-columns: max-content max-content minmax(calc(var(--size-hero-m) * 2), 1fr); gap: var(--x5); padding: 0 var(--x5) var(--x4); overflow-x: auto; }
 .together > section { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--x3); min-width: 0; min-height: 0; }
-.together-staff iframe { width: 100%; height: 100%; border: var(--line); border-radius: var(--r-lg); background: var(--surface); } .together-staff .segmented { overflow-x: auto; max-width: 100%; } .together-staff .track { display: flex; align-items: end; height: 100%; }
+.together-staff iframe { width: 100%; height: 100%; border: var(--line); border-radius: var(--r-lg); background: var(--surface); } .together-staff .track { display: flex; align-items: end; height: 100%; }
 .together-help { color: var(--text-muted); }
 .device-room { min-height: 0; display: grid; justify-items: center; align-items: start; }
 .device { direction: ltr; overflow: hidden; border-radius: var(--r-sheet); box-shadow: 0 0 0 var(--x2) var(--night-bg), var(--lift); margin: var(--x2); } [data-theme=dark] .device { box-shadow: 0 0 0 var(--x2) var(--night-border); } .device iframe { display: block; border: 0; transform-origin: 0 0; background: var(--bg); }
@@ -19,4 +19,13 @@
 .track { display: grid; gap: var(--x2); align-content: start; width: 0; min-width: 100%; } .track-name { display: flex; align-items: center; justify-content: space-between; gap: var(--x3); min-height: var(--size-input); } .track-name b { font: var(--t-title); } .track-name .num { color: var(--text-muted); font: var(--t-label); }
 .track-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--x1); } .track-steps li { height: var(--x2); border-radius: var(--r-full); background: var(--border); transition: background var(--ms-slow) var(--ease-out); } .track-steps span { position: absolute; clip-path: inset(50%); } .track-steps .is-done { background: var(--success); } .track-steps .is-now { background: var(--tomato); } .track-steps .is-now:last-child { background: var(--success); } .is-stopped li { background: var(--border) !important; }
 .track-now { display: flex; align-items: center; justify-content: space-between; gap: var(--x2); min-height: var(--x16); font: var(--t-label); } .track-now p { display: flex; align-items: center; gap: var(--x1); } .track-now .btn { flex: none; }
-@media (max-width: 47.99rem) { .demo-start h1 { font: var(--t-h1); } .demo-start .welcome-mascot { height: calc(var(--size-hero-m) / 2); } .together { grid-template-columns: auto auto calc(100vw - 2 * var(--x5)); } .together-help { display: none; } .demo-main .pizza { display: none; } }
+@media (max-width: 47.99rem) { .demo-start h1 { font: var(--t-h1); } .demo-start .welcome-mascot { height: calc(var(--size-hero-m) / 2); } .together-help { display: none; } .together-word { position: absolute; clip-path: inset(50%); } .plain-tools:has(.together-word) .plain-logo { flex: none; } .plain-tools:has(.together-word) .plain-logo img { width: var(--x10); object-fit: cover; object-position: 0 0; } .plain-slot:has(.together-word) { padding: 0; justify-content: end; } .plain-slot:has(.together-word) .btn { padding-inline: var(--x3); } .demo-main .pizza { display: none; } }
+
+/* Not enough room for three: one at a time. The others stay open behind it at their full size, so an order there goes on. */
+.together-tabs, .track-now .is-here { display: none; }
+@media (max-width: 79.99rem) {
+  .together { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(calc(var(--size-hero-m) * 3), 1fr); overflow-x: hidden; }
+  .together-tabs, .track-now .is-here { display: block; } .together-tabs .segmented { width: 100%; } .together-tabs label { flex: 1; }
+  .together > section { grid-area: 2 / 1; visibility: hidden; } .together > .is-shown { visibility: visible; }
+  .together-staff .track { align-items: start; } .together-staff .track-name { display: none; } .together-staff .segmented { width: 100%; } .together-staff .segmented label { flex: 1 1 auto; padding-inline: var(--x2); }
+}
