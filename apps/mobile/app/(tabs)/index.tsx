@@ -14,6 +14,7 @@ import { BackToTable } from '../../src/room/BackToTable'
 import { labelOf, reaches } from '../../src/map/places'
 import { AddressPicker } from '../../src/me/addresses'
 import { defaultPick, findProduct, isPizza, sceneFor, soldOut, useProducts } from '../../src/menu/data'
+import { dishesForYou } from '../../src/menu/forYou'
 import { DOCK } from '../../src/menu/Dock'
 import { useOpenProduct } from '../../src/menu/Grow'
 import { ProductPicture } from '../../src/menu/pictures'
@@ -91,6 +92,8 @@ export default function Home() {
       : `${place && t(` to ${place}`, ` إلى ${place}`)}${branch && t(`${place ? ',' : ''} from ${branch}`, `${place ? '،' : ''} من ${branch}`)}`
   // Wide screens have room for the whole pizza next to its words; a phone lets it run off the card.
   const big = me.bigText && !wide, heroSize = wide ? Math.round(Math.min(340, col * 0.38)) : Math.min(236, Math.round(col * 0.6))
+  // Below the star and your usual, wherever the owner put those.
+  const forYou = useMemo(() => dishesForYou(products, myOrders).slice(0, 10), [products, myOrders]), under = sections.findIndex((x) => x.type !== 'hero' && x.type !== 'reorder')
   const all1 = wide && { width: '100%' as const }, half = wide && { flexGrow: 1, flexBasis: '40%' as const }
 
   const section = (x: HomeSection) => {
@@ -150,7 +153,7 @@ export default function Home() {
           {live && <Press label={t(`Follow order ${live.number}`, `تابع الطلب ${live.number}`)} onPress={() => router.push(live.payment.status === 'PENDING' ? `/pay/${live.id}` : `/order/${live.id}`)} style={[s.row, { gap: sp.x3, padding: sp.x4, borderRadius: rad.lg, backgroundColor: c.brandDeep }]}><Glow><Icon name="oven" color={c.gold} size={26} /></Glow><View style={s.fill}><Txt v="caption" c="onBrandMuted">{t(`Order ${live.number}`, `طلب ${live.number}`)}</Txt><Txt v="label" c="onBrand">{live.payment.status === 'PENDING' ? t('Waiting for your payment', 'بانتظار الدفع') : orderTitle(live)[i]}</Txt></View><Icon name="chevron" color={c.onBrand} rtl={lang === 'ar'} /></Press>}
         </Animated.View>
         {screen === 'loading' ? <View style={all1}><Loading /></View> : screen === 'empty' ? <Empty title={t('No pizza here right now', 'لا توجد بيتزا هنا الآن')} text={t('The menu is empty at the moment.', 'القائمة فارغة في الوقت الحالي.')} action={t('Show everything', 'اعرض الكل')} onAction={() => dispatch({ type: 'demo.set', patch: { screen: 'normal' } })} />
-          : sections.map((x) => { const body = section(x); return body ? (x.type === 'hero' ? <Fragment key={x.type}><View style={[all1, { zIndex: 2 }]}>{body}</View></Fragment> : <Reveal key={x.type} scroll={scroll} ready={rise} style={['reorder', 'banner', 'builder'].includes(x.type) ? half : all1}>{body}</Reveal>) : null })}
+          : sections.map((x, n) => { const body = section(x); return <Fragment key={x.type}>{n === under && forYou.length > 0 && <Reveal scroll={scroll} ready={rise} style={all1}><View style={{ gap: sp.x3 }}><Head title={t('Dishes for you', 'أطباق لك')} /><Row list={forYou} wide={wide} /></View></Reveal>}{body ? (x.type === 'hero' ? <View style={[all1, { zIndex: 2 }]}>{body}</View> : <Reveal scroll={scroll} ready={rise} style={['reorder', 'banner', 'builder'].includes(x.type) ? half : all1}>{body}</Reveal>) : null}</Fragment> })}
         {screen === 'normal' && <Reveal scroll={scroll} ready={rise} style={[{ paddingHorizontal: sp.x4 }, half]}><Card><View style={[s.row, { gap: sp.x3 }]}><Icon name="crescent" color={c.brandInk} size={26} /><Txt style={s.fill}>{t('Every dish says if it is halal. If it has pork or alcohol, or is not confirmed yet, it says so clearly.', 'كل طبق يوضّح إن كان حلالًا، وإن احتوى على لحم خنزير أو كحول، أو لم يُؤكَّد بعد، فذلك مكتوب بوضوح.')}</Txt></View><View style={{ alignSelf: 'flex-start' }}><Pill title={t('Show halal only', 'اعرض الحلال فقط')} icon="crescent" on={me.halalOnly} onPress={() => setMe({ halalOnly: !me.halalOnly })} /></View></Card></Reveal>}
       </Animated.ScrollView>
       {opening && <Pressable accessibilityLabel={t('Skip', 'تخطي')} onPress={skip} style={[s.abs, { zIndex: 9 }]} />}

@@ -25,6 +25,6 @@
 - The line about the terms before the code is sent (the server asks for it): done in `SignIn.tsx`. **The texts are missing**: there is no page with the terms or the privacy policy yet (`docs/OPEN-DECISIONS.md` 18), so the line has no link. The app cannot go to real customers before they exist.
 - Signed-in devices, and ending one (`/auth/sessions`), FR-03: the screen is there (`me.tsx`, `me.devices`), with pretend devices.
 - The receipt of an order (`GET /orders/{id}/receipt`), FR-26: the screen is there (`src/order/Receipt.tsx`, a button on the page of the order as soon as money was taken).
-- Dishes for you (`GET /me/recommendations`), FR-10. Somebody without a delivered order gets an empty list: then the row is not shown.
+- Dishes for you (`GET /me/recommendations`), FR-10: the row is on Home, chosen by the same rule as on the server (`src/menu/forYou.ts`). Somebody without a delivered order gets an empty list: then the row is not shown.
 - Messages about my orders (`GET /me/notifications`, `POST /me/notifications/read`), with the number of new ones; a tap opens the order (`orderId`). The server part is done.
 - A copy of my data (`POST /me/export`) belongs to phase 16, push to phase 15 (it needs a Firebase project of the owner).
