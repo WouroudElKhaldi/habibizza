@@ -1,5 +1,5 @@
 'use client'
-import { createContext, use, useCallback, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, use, useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { browserStorage, can, createStore, dirOf, openBranches, permissionsOf, worksIn, formatMoney, translator, type Action, type Lang, type Staff, type Store, type Text, type World } from './api'
 import { errorText } from './errors'
 import { fromServer, siteOf, siteState, watchSite } from './server'
@@ -143,6 +143,12 @@ export const useMore = () => use(MoreContext)
 export function useSend(): Send {
   const server = use(SendContext), act = useAct()
   return server ?? ((a, done, undo) => Promise.resolve(act(a, done, undo)))
+}
+
+/** One thing at a time: while the answer is on its way, a second tap does nothing. */
+export function useBusy(): [boolean, (job: () => Promise<unknown>) => void] {
+  const [busy, setBusy] = useState(false), running = useRef(false)
+  return [busy, (job) => { if (running.current) return; running.current = true; setBusy(true); void job().finally(() => { running.current = false; setBusy(false) }) }]
 }
 
 // ---- clock: one timer for the whole window ------
