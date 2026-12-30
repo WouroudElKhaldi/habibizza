@@ -100,6 +100,16 @@ describe('dishes', () => {
     const a = await r.ask<Staff>('PATCH', `/staff/products/${id}`, { name: 'Two halves', description: 'x', kind: 'PIZZA', ingredients: [{ ingredientId: ingredient('mozzarella'), portion: 'LEFT' }, { ingredientId: ingredient('fresh-basil') }] }, boss)
     expect(a.json.product.ingredients.map((i) => [i.key, i.isRemovable, i.portion])).toEqual([['mozzarella', false, 'LEFT'], ['fresh-basil', true, 'WHOLE']])
   })
+  it('meat on a Margherita: no longer vegetarian, whatever tags the screen sends', async () => {
+    const on = (...keys: string[]) => ({ ingredients: keys.map((k) => ({ ingredientId: ingredient(k) })), dietaryTags: ['vegetarian'] }), base = ['classic-hand-tossed', 'mozzarella', 'fresh-basil']
+    const id = await priced('Garden Margherita', on(...base)), plain = async () => (await r.ask<{ items: { id: string }[] }>('GET', '/products?limit=100&dietary=vegetarian')).json.items.map((c) => c.id)
+    await expect.poll(plain, soon).toContain(id)
+    const save = async (...keys: string[]) => (await r.ask<{ product: { card: { dietaryTags: string[] } } }>('PATCH', `/staff/products/${id}`, { name: 'Garden Margherita', description: 'x', kind: 'PIZZA', ...on(...keys) }, boss)).json.product.card.dietaryTags
+    expect(await save(...base, 'beef-pepperoni')).toEqual([])
+    await expect.poll(plain, soon).not.toContain(id)
+    expect(await save(...base)).toEqual(['vegetarian'])
+    await expect.poll(plain, soon).toContain(id)
+  })
   it('an old copy of a dish does not overwrite a newer one, and what is typed in Arabic is saved', async () => {
     type Full = { updatedAt: string; product: { card: { badgeAr: string | null }; popularOptionIds: string[]; variants: { nameAr: string | null }[] } }
     const id = await priced('Two people'), one = await r.prisma.product.findUniqueOrThrow({ where: { id } })

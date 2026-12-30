@@ -73,6 +73,13 @@ export function make(product: Product, wish: Wish, other?: Product): Made {
   }
 }
 
+/** What the filters go by. Worked out from everything on it: one slice of meat and it is no longer vegetarian. Only a dish without ingredients is believed as it was typed. */
+export function tagsOf({ ingredients, dietaryTags }: Pick<Product, 'ingredients' | 'dietaryTags'>): string[] {
+  if (!ingredients.length) return [...dietaryTags]
+  const all = (...of: string[]) => ingredients.every((x) => of.some((t) => x.ingredient.dietaryTags.includes(t)))
+  return [...new Set([...ingredients.flatMap((x) => x.ingredient.dietaryTags).filter((t) => t.startsWith('contains-')), ...(all('vegetarian', 'vegan') ? ['vegetarian'] : []), ...(all('vegan') ? ['vegan'] : [])])]
+}
+
 /** What a guest must know about these dishes with exactly these ingredients. */
 export function safety(products: readonly Product[], on: readonly Ingredient[]): Pick<Made, 'allergens' | 'isHalal' | 'containsHaram'> {
   const tags = [...on.flatMap((i) => i.dietaryTags), ...products.filter((p) => !p.ingredients.length).flatMap((p) => p.dietaryTags)]

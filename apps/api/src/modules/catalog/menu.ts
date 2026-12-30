@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import type { Tx } from '../../database.ts'
 import { DomainError } from '../../errors.ts'
 import type { Prisma } from '../../generated/prisma/client.ts'
-import { safety, type Group, type Ingredient, type Product } from '../customization/customization.rules.ts'
+import { safety, tagsOf, type Group, type Ingredient, type Product } from '../customization/customization.rules.ts'
 
 // The menu as it is now in one branch, read once for the screens and for the rules.
 
@@ -42,7 +42,7 @@ export async function readMenu(q: Tx, branchId: string | undefined, now: Date, f
       groups: row.groups.flatMap((g) => { const found = groups.get(g.groupId); return found ? [{ id: g.groupId, display: found.row.display, allowsHalves: found.row.allowsHalves, minSelect: g.minSelect, maxSelect: g.maxSelect, options: found.options }] : [] }),
     }
     return {
-      row: { ...row, ingredients, categories: row.categories.filter((c) => categoryIds.has(c.categoryId)) }, rule, ...safety([rule], ingredients.map((x): Ingredient => x.ingredient)),
+      row: { ...row, dietaryTags: tagsOf(rule), ingredients, categories: row.categories.filter((c) => categoryIds.has(c.categoryId)) }, rule, ...safety([rule], ingredients.map((x): Ingredient => x.ingredient)),
       isOff: goneDishes.has(row.id), isAvailable: !goneDishes.has(row.id) && !ingredients.some((x) => x.isRequired && gone.has(x.ingredientId)),
     }
   })

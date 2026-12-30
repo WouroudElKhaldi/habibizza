@@ -119,7 +119,10 @@ describe('search', () => {
     const all = (await read<Page>('/products?limit=100')).items, names = (f: (c: Card) => boolean) => all.filter(f).map((c) => c.slug), { categories } = await menu(), veggie = need(categories.find((c) => c.slug === 'veggie')).id
     expect(await search('', '&dietary=halal')).toEqual(names((c) => c.isHalal))
     expect(await search('', '&dietary=halal')).not.toContain('diavola')
-    expect(await search('', '&dietary=vegetarian')).toContain('funghi')
+    const plain = await search('', '&dietary=vegetarian')
+    expect(plain).toEqual(expect.arrayContaining(['funghi', 'margherita']))
+    // The same as the phone says, dish by dish.
+    expect(plain).toEqual(names((c) => need(seedProducts.find((p) => p.slug === c.slug)).tags.some((t) => t === 'vegetarian' || t === 'vegan')))
     expect(await search('', '&maxSpice=0')).toEqual(names((c) => c.spiceLevel === 0))
     expect(await search('', '&maxPriceMinor=400')).toEqual(names((c) => c.fromPriceMinor <= 400))
     expect(await search('', '&category=veggie')).toEqual(names((c) => c.categoryIds.includes(veggie)))
