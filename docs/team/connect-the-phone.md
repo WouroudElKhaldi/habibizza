@@ -23,7 +23,7 @@
 
 ## Missing on the screens
 - The line about the terms before the code is sent (the server asks for it): done in `SignIn.tsx`. **The texts are missing**: there is no page with the terms or the privacy policy yet (`docs/OPEN-DECISIONS.md` 18), so the line has no link. The app cannot go to real customers before they exist.
-- Signed-in devices, and ending one (`/auth/sessions`), FR-03.
+- Signed-in devices, and ending one (`/auth/sessions`), FR-03: the screen is there (`me.tsx`, `me.devices`), with pretend devices.
 - The receipt of an order (`GET /orders/{id}/receipt`), FR-26.
 - Dishes for you (`GET /me/recommendations`), FR-10. Somebody without a delivered order gets an empty list: then the row is not shown.
 - Messages about my orders (`GET /me/notifications`, `POST /me/notifications/read`), with the number of new ones; a tap opens the order (`orderId`). The server part is done.

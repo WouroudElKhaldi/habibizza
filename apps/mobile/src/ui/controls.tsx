@@ -30,12 +30,12 @@ export function Press({ onPress, onLongPress, disabled, label, role = 'button', 
 }
 
 type Kind = 'primary' | 'dark' | 'quiet' | 'danger' | 'cream'
-export function Button({ title, onPress, kind = 'primary', icon, price, loading, disabled, hint, style }: { title: string; onPress?: () => void; kind?: Kind; icon?: IconName; price?: number; loading?: boolean; disabled?: boolean; hint?: string; style?: StyleProp<ViewStyle> }) {
+export function Button({ title, onPress, kind = 'primary', icon, price, loading, disabled, hint, label = title, style }: { title: string; /** For a screen reader, when the title alone does not say which one. */ label?: string; onPress?: () => void; kind?: Kind; icon?: IconName; price?: number; loading?: boolean; disabled?: boolean; hint?: string; style?: StyleProp<ViewStyle> }) {
   const c = useColors(), type = useText(), k = useScale(), { lang, world } = useApp()
   const look: Record<Kind, [ColorToken | null, ColorToken]> = { primary: ['tomato', 'onTomato'], dark: ['brand', 'onBrand'], quiet: [null, 'brandInk'], danger: ['danger', 'onDanger'], cream: ['onBrand', 'brand'] }
   const [bg, fg] = look[kind]
   return (
-    <Press onPress={onPress} disabled={disabled || loading} hint={hint} label={price === undefined ? title : `${title}, ${formatMoney(price, world.settings.currency, lang)}`} style={[s.row, { minHeight: sz.button, borderRadius: rad.full, paddingHorizontal: sp.x6, paddingVertical: sp.x2, gap: sp.x2, justifyContent: price === undefined ? 'center' : 'space-between', backgroundColor: bg ? c[bg] : 'transparent', borderWidth: bg ? 0 : 1.5, borderColor: c.border }, style]}>
+    <Press onPress={onPress} disabled={disabled || loading} hint={hint} label={price === undefined ? label : `${label}, ${formatMoney(price, world.settings.currency, lang)}`} style={[s.row, { minHeight: sz.button, borderRadius: rad.full, paddingHorizontal: sp.x6, paddingVertical: sp.x2, gap: sp.x2, justifyContent: price === undefined ? 'center' : 'space-between', backgroundColor: bg ? c[bg] : 'transparent', borderWidth: bg ? 0 : 1.5, borderColor: c.border }, style]}>
       {loading ? <View style={[s.fill, s.center]}><ActivityIndicator color={c[fg]} /></View> : <>
         <View style={[s.row, { gap: sp.x2, flexShrink: 1 }]}>{icon && <Icon name={icon} color={c[fg]} />}<Txt v="label" c={fg} style={{ fontSize: 16 * k, flexShrink: 1, ...(price === undefined ? { textAlign: 'center' } : {}) }}>{title}</Txt></View>
         {price !== undefined && <RollingPrice text={formatMoney(price, world.settings.currency, lang)} style={[type('label', 800), { color: c[fg], fontSize: 17 * k }]} />}

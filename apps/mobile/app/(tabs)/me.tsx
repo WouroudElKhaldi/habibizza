@@ -19,6 +19,7 @@ export default function MeTab() {
   const theme = useTheme(), themes = [['system', t('Same as my phone', 'مثل هاتفي')], ['light', t('Light', 'فاتح')], ['dark', t('Dark', 'داكن')]] as const
   const close = () => setOpen(null)
   const word = t('DELETE', 'احذف')
+  const day = (ms: number) => new Date(ms).toLocaleDateString(lang === 'ar' ? 'ar-LB-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long' })
   const row = (icon: IconName, title: string, text: string | undefined, onPress: () => void) => (
     <Press key={title} label={title} onPress={onPress} style={[s.row, { gap: sp.x3, minHeight: sz.button }]}><Icon name={icon} color={c.brandInk} size={24} /><View style={s.fill}><Txt v="label">{title}</Txt>{!!text && <Txt v="caption" c="textMuted" numberOfLines={2}>{text}</Txt>}</View><Icon name="chevron" color={c.textMuted} rtl={lang === 'ar'} /></Press>)
   const flip = (icon: IconName, title: string, text: string, on: boolean, onChange: (v: boolean) => void) => <View key={title} style={[s.row, { gap: sp.x3, minHeight: sz.button }]}><Icon name={icon} color={c.brandInk} size={24} /><View style={s.fill}><Txt v="label">{title}</Txt><Txt v="caption" c="textMuted">{text}</Txt></View><Toggle label={title} on={on} onChange={onChange} /></View>
@@ -41,7 +42,7 @@ export default function MeTab() {
         {flip('phone', t('Vibration', 'الاهتزاز'), t('Small taps when things land', 'نقرات خفيفة عند الحركة'), me.haptics, (haptics) => setMe({ haptics }))}
       </Card>
       {me.signedIn && <Card>
-        {row('phone', t('My devices', 'أجهزتي'), t('This phone', 'هذا الهاتف'), () => setOpen('devices'))}
+        {row('phone', t('My devices', 'أجهزتي'), [t('This phone', 'هذا الهاتف'), ...me.devices.map((d) => d.name)].join(t(', ', '، ')), () => setOpen('devices'))}
         {row('close', t('Sign out', 'تسجيل الخروج'), undefined, () => { const before = me; setMe(newcomer); say(t('Signed out', 'تم تسجيل الخروج'), () => setMe(before)) })}
         {row('bin', t('Delete my account', 'احذف حسابي'), undefined, () => { setSure(''); setOpen('delete') })}
       </Card>}
@@ -54,7 +55,9 @@ export default function MeTab() {
       </Sheet>
       <AddressPicker open={open === 'address'} onClose={close} />
       <Sheet open={open === 'favourites'} onClose={close} title={t('Favourites', 'المفضلة')}>{me.favourites.length ? me.favourites.map((id) => { const p = findProduct(world, id); return p && <ProductRow key={id} product={p} onOpen={close} /> }) : <Txt c="textMuted">{t('Tap the heart on a pizza and it waits here.', 'اضغط القلب على أي بيتزا وستنتظرك هنا.')}</Txt>}</Sheet>
-      <Sheet open={open === 'devices'} onClose={close} title={t('My devices', 'أجهزتي')}><View style={[s.row, { gap: sp.x3 }]}><Icon name="phone" color={c.brandInk} /><View style={s.fill}><Txt v="label">{t('This phone', 'هذا الهاتف')}</Txt><Txt v="caption" c="textMuted">{t('Signed in now', 'مسجّل الدخول الآن')}</Txt></View></View><Txt c="textMuted">{t('When you sign in somewhere else, you can close it from here.', 'عند تسجيل الدخول من جهاز آخر، يمكنك إغلاقه من هنا.')}</Txt></Sheet>
+      <Sheet open={open === 'devices'} onClose={close} title={t('My devices', 'أجهزتي')}><View style={[s.row, { gap: sp.x3 }]}><Icon name="phone" color={c.brandInk} /><View style={s.fill}><Txt v="label">{t('This phone', 'هذا الهاتف')}</Txt><Txt v="caption" c="textMuted">{t('Signed in now', 'مسجّل الدخول الآن')}</Txt></View></View>
+        {me.devices.map((d) => <View key={d.id} style={[s.wrap, s.between, { gap: sp.x2 }]}><View style={{ flexShrink: 1 }}><Txt v="label">{d.name}</Txt><Txt v="caption" c="textMuted">{t(`Last used ${day(d.usedAt)}`, `آخر استخدام ${day(d.usedAt)}`)}</Txt></View><Button kind="quiet" style={{ minHeight: sz.touch }} title={t('Sign out', 'تسجيل الخروج')} label={t(`Sign out on ${d.name}`, `تسجيل الخروج من ${d.name}`)} onPress={() => { setMe((m) => ({ devices: m.devices.filter((x) => x.id !== d.id) })); say(t(`Signed out on ${d.name}`, `تم تسجيل الخروج من ${d.name}`)) }} /></View>)}
+        <Txt c="textMuted">{me.devices.length ? t('Is one of them not yours? Sign it out.', 'أحدها ليس لك؟ سجّل خروجه.') : t('When you sign in somewhere else, you can close it from here.', 'عند تسجيل الدخول من جهاز آخر، يمكنك إغلاقه من هنا.')}</Txt></Sheet>
       <Sheet open={open === 'theme'} onClose={close} title={t('Light or dark', 'فاتح أو داكن')}>{themes.map(([k, name]) => <Press key={k} role="radio" checked={me.theme === k} label={name} onPress={() => { setMe({ theme: k }); close() }} style={[s.between, { minHeight: sz.button }]}><Txt v="label">{name}</Txt>{me.theme === k && <Icon name="check" color={c.brandInk} size={24} />}</Press>)}</Sheet>
       <Sheet open={open === 'language'} onClose={close} title={t('Language', 'اللغة')}>{([['en', 'English'], ['ar', 'العربية']] as const).map(([k, name]) => <Press key={k} role="radio" checked={lang === k} label={name} onPress={() => { setMe({ lang: k }); close() }} style={[s.between, { minHeight: sz.button }]}><Txt v="title">{name}</Txt>{lang === k && <Icon name="check" color={c.brandInk} size={24} />}</Press>)}</Sheet>
       <Sheet open={open === 'delete'} onClose={close} title={t('Delete my account', 'احذف حسابي')} footer={<Button kind="danger" title={t('Delete it for good', 'احذفه نهائيًا')} disabled={sure.trim() !== word} onPress={() => { setMe(newcomer); close() }} />}>

@@ -10,6 +10,7 @@ import { setHaptics } from '../motion'
 /** What belongs to this phone and its owner. The restaurant itself lives in World. */
 export type Me = {
   signedIn: boolean; contact: { name: string; phone: string; email: string }
+  /** Where else this person is signed in. */ devices: { id: string; name: string; usedAt: number }[]
   basket: Line[]; fulfilment: 'DELIVERY' | 'PICKUP'; addresses: Address[]; addressId: string; /** The restaurant they go to; empty: the nearest one. */ branchId: string
   method: Method; tipMinor: number; code: string; scheduledFor?: number
   favourites: string[]; recent: string[]; searches: string[]; orders: string[]
@@ -18,12 +19,13 @@ export type Me = {
 const address = (key: string, label: string, line1: string, area: string, inZone: boolean, latitude: number, longitude: number, instructions?: string): Address => ({ id: uid('my-address:' + key), label, line1, area, city: 'Beirut', inZone, latitude, longitude, ...(instructions ? { instructions } : {}) })
 const freshMe = (w: World): Me => ({
   signedIn: true, contact: { name: 'Yara', phone: '+961 70 000 001', email: 'yara@example.com' },
+  devices: [{ id: 'tablet', name: 'iPad', usedAt: Date.now() - 26 * 3_600_000 }, { id: 'computer', name: 'Chrome, Windows', usedAt: Date.now() - 9 * 86_400_000 }],
   basket: [], fulfilment: 'DELIVERY', addresses: [address('home', 'Home', 'Cedar Building, 4th floor', 'Mar Mikhael', true, 33.8987, 35.5268, 'Leave it at the door'), address('work', 'Work', 'Sage Offices, 2nd floor', 'Hamra', true, 33.8969, 35.4812), address('far', 'Grandma', 'The house with the fig tree', 'Batroun', false, 34.2561, 35.6602)],
   addressId: uid('my-address:home'), branchId: '', method: 'WHISH', tipMinor: 0, code: '', favourites: [uid('product:shish-taouk-toum'), uid('product:cocktail-manoushe')], recent: [], searches: [],
   orders: w.orders.filter((o) => o.contact.name === 'Yara' && o.status === 'DELIVERED').slice(0, 4).map((o) => o.id),
   lang: 'en', theme: 'system', haptics: true, bigText: false, notify: { orders: true, offers: false }, splashOn: '', halalOnly: false,
 })
-export const newcomer: Partial<Me> = { signedIn: false, contact: { name: '', phone: '', email: '' }, addresses: [], addressId: '', orders: [], favourites: [], recent: [], basket: [], searches: [] }
+export const newcomer: Partial<Me> = { signedIn: false, contact: { name: '', phone: '', email: '' }, devices: [], addresses: [], addressId: '', orders: [], favourites: [], recent: [], basket: [], searches: [] }
 
 const WORLD = 'habibizza-demo', ME = 'habibizza-me-4'
 function phoneStorage(first: string | null): Storage {
