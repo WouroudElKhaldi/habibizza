@@ -53,15 +53,18 @@ export type ScreenKey = 'ADMIN' | 'CASHIER' | 'WAITER' | 'KITCHEN' | 'RIDER' | '
 export type Role = { id: string; key: string; name: string; home: ScreenKey; permissions: string[]; system: boolean; /** How many people have it, when that is known without the list of people. */ members?: number }
 export type Staff = { id: string; name: string; email: string; title: string; status: 'ACTIVE' | 'SUSPENDED'; roleIds: string[]; overrides: { permission: string; effect: 'ALLOW' | 'DENY'; until?: number }[]; onShift: boolean; /** Where this person works. None: in every branch. */ branches?: string[] }
 export type Cash = { USD: number; LBP: number }
-export type Drawer = { id: string; staffId: string; openedAt: number; closedAt?: number; float: Cash; moves: { at: number; kind: 'IN' | 'OUT' | 'SALE'; cash: Cash; note: string }[]; counted?: Cash }
-export type Payment = { id: string; at: number; orderId?: string; sessionId?: string; shareId?: string; label: string; method: Method; status: PayStatus; amountMinor: number; tipMinor: number; tendered?: Cash; change?: Cash; rate?: number; by: string; refundedMinor: number }
-export type Refund = { id: string; paymentId: string; amountMinor: number; reason: string; status: 'REQUESTED' | 'SUCCEEDED' | 'DENIED'; requestedBy: string; decidedBy?: string; at: number }
+export type Drawer = { id: string; staffId: string; openedAt: number; closedAt?: number; float: Cash; moves: { at: number; kind: 'IN' | 'OUT' | 'SALE'; cash: Cash; note: string }[]; counted?: Cash; /** From the server, instead of the moves. Null: this person must not know it while the drawer is open. */ expected?: Cash | null }
+export type Payment = { id: string; at: number; orderId?: string; sessionId?: string; shareId?: string; label: string; method: Method; status: PayStatus; amountMinor: number; tipMinor: number; tendered?: Cash; change?: Cash; rate?: number; by: string; refundedMinor: number; /** From the server: what can still be given back. */ leftMinor?: number }
+export type Refund = { id: string; paymentId: string; amountMinor: number; reason: string; status: 'REQUESTED' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'DENIED'; requestedBy: string; decidedBy?: string; at: number; /** From the server: what it was for. */ label?: string; /** A person has to send this money back. */ byHand?: boolean }
 export type Audit = { id: string; at: number; by: string; what: string; detail: string; branch?: string; /** The same in Arabic, when it comes from the server. */ ar?: { by: string; what: string; detail: string } }
 export type Promo = { id: string; name: string; type: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'FREE_DELIVERY'; value: number; code?: string; minSubtotalMinor: number; active: boolean; /** Not known for an automatic offer on the server. */ used?: number; /** Other codes of the same offer that work too. */ moreCodes?: number; limit?: number; endsAt?: number }
 export type LookTokens = { brand: string; tomato: string; ember: string; bg: string; surface: string }
 export type HomeSection = { type: 'hero' | 'reorder' | 'categories' | 'best' | 'banner' | 'collection' | 'builder'; on: boolean; title: Text }
 export type Look = { tokens: LookTokens; corners: 'round' | 'soft'; sections: HomeSection[] }
 
+/** Minutes from midnight; a closing time after 1440 is in the next night. 0 is Sunday. */
+export type Hours = { dayOfWeek: number; opensMin: number; closesMin: number }
+export type SpecialDay = { date: string; isClosed: boolean; opensMin?: number; closesMin?: number; reason?: string }
 export type Settings = {
   currency: string; secondCurrency: string; rate: number
   /** Owner's choice: tax already inside menu prices, or added at the end. */
@@ -70,7 +73,7 @@ export type Settings = {
   deliveryFeeMinor: number; minOrderMinor: number; prepMin: number; /** Where the restaurant is, and how far it delivers in a straight line. */ latitude: number; longitude: number; deliveryKm: number
   whishMode: 'SIMULATION' | 'DEMO_API' | 'LIVE'; whishQr: boolean; whishQrText: string
   payTable: 'END' | 'BEFORE'; printAt: 'PAYMENT' | 'ORDER'; loginCode: 'EMAIL' | 'PHONE'
-  openHour: number; closeHour: number; paused: boolean
+  openHour: number; closeHour: number; paused: boolean; /** Only from the server: every day its own hours, and holidays. */ week?: Hours[]; special?: SpecialDay[]
   /** What the website shows under Contact us. An empty one is left out. */
   contactPhone: string; contactEmail: string; addressEn: string; addressAr: string
 }
@@ -129,7 +132,7 @@ export type Action =
   | { type: 'table.save'; by: string; table: Table } | { type: 'table.newQr'; by: string; tableId: string }
   /** The whole plan at once, with the numbers and seats of its tables. A table that is not in the list is taken away. */
   | { type: 'plan.save'; by: string; version: number; floors: Floor[]; tables: PlanTable[] }
-  | { type: 'refund.ask'; by: string; paymentId: string; amountMinor: number; reason: string } | { type: 'refund.decide'; by: string; id: string; ok: boolean }
+  | { type: 'refund.ask'; by: string; paymentId: string; amountMinor: number; reason: string } | { type: 'refund.decide'; by: string; id: string; ok: boolean; /** Why not. */ reason?: string } | { type: 'refund.done'; by: string; id: string; /** The number of the transfer. */ reference: string }
   // demo
   | { type: 'demo.set'; patch: Partial<Demo> } | { type: 'demo.tick' } | { type: 'demo.reset' }
 

@@ -121,6 +121,7 @@ export function isOpen(w: World, now = Date.now()) {
   return !paused && branchOf(w)?.active !== false && w.demo.screen !== 'closed' && h >= openHour && h < closeHour
 }
 export function drawerExpected(d: Drawer): Cash {
+  if (d.expected) return d.expected
   return d.moves.reduce((c, m) => { const k = m.kind === 'OUT' ? -1 : 1; return { USD: c.USD + k * m.cash.USD, LBP: c.LBP + k * m.cash.LBP } }, { ...d.float })
 }
 const sessionOrders = (w: World, id: string) => w.orders.filter((o) => o.sessionId === id && !['REJECTED', 'CANCELLED', 'REFUNDED'].includes(o.status))
@@ -177,7 +178,7 @@ const permissionFor: Partial<Record<Action['type'], string | readonly string[]>>
   'stock.set': 'menu.availability', 'product.stock': 'menu.availability', 'party.open': 'tables.serve', 'party.approve': 'tables.serve', 'party.move': 'tables.serve', 'party.close': ['tables.serve', 'payments.take'], 'guest.add': 'tables.serve', 'call.done': 'tables.serve',
   'cash.take': 'payments.take', 'qr.confirm': 'payments.take', 'drawer.move': 'payments.take', 'drawer.close': 'payments.take', 'drawer.open': 'payments.take', 'delivery.assign': 'deliveries.assign', 'delivery.step': 'deliveries.progress',
   'product.save': 'menu.manage', 'product.show': 'menu.manage', 'catalogue.import': 'menu.manage', 'promo.save': 'promotions.manage', 'settings.save': ['settings.manage', 'branches.manage'], 'look.draft': 'looks.manage', 'look.publish': 'looks.publish', 'look.back': 'looks.publish',
-  'role.save': 'roles.manage', 'role.delete': 'roles.manage', 'staff.save': 'staff.manage', 'staff.shift': 'shifts.own', 'table.save': 'tables.manage', 'table.newQr': 'tables.manage', 'plan.save': 'tables.manage', 'branch.save': 'branches.manage', 'refund.ask': 'refunds.request', 'refund.decide': 'refunds.approve',
+  'role.save': 'roles.manage', 'role.delete': 'roles.manage', 'staff.save': 'staff.manage', 'staff.shift': 'shifts.own', 'table.save': 'tables.manage', 'table.newQr': 'tables.manage', 'plan.save': 'tables.manage', 'branch.save': 'branches.manage', 'refund.ask': 'refunds.request', 'refund.decide': 'refunds.approve', 'refund.done': 'refunds.approve',
 }
 
 function resolve(w: World, given: Line, now: number, guests: Session['guests'] = []): OrderLine {
@@ -539,8 +540,9 @@ function apply(w: World, a: Action, now: number): void {
       if (a.ok && p?.method.startsWith('CASH')) cashOut(need(openDrawer(w, r.requestedBy) ?? openDrawer(w, a.by), 'NO_OPEN_SHIFT'), p, r.amountMinor, now)
       r.status = a.ok ? 'SUCCEEDED' : 'DENIED'; r.decidedBy = a.by
       if (a.ok && p) { p.refundedMinor += r.amountMinor; if (p.refundedMinor >= p.amountMinor + p.tipMinor) p.status = 'REFUNDED' }
-      audit(a.ok ? 'Refund approved' : 'Refund denied', p?.label ?? ''); return
+      audit(a.ok ? 'Refund approved' : 'Refund denied', [p?.label, a.reason].filter(Boolean).join(': ')); return
     }
+    case 'refund.done': return stop('ORDER_STATE_INVALID') // Here all money goes back by itself.
     case 'demo.set': Object.assign(w.demo, a.patch); return
     case 'demo.tick': case 'demo.reset': return
   }
