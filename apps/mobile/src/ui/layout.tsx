@@ -1,5 +1,5 @@
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Image, Platform, Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native'
+import { Image, Platform, Pressable, ScrollView, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -9,6 +9,7 @@ import mascotLight from '../../assets/mascot-light.png'
 import { ms, spring, timing, useReducedMotion } from '../motion'
 import { useApp } from '../state/app'
 import { Button, IconButton } from './controls'
+import { FORM, PHONE, useFrame } from './frame'
 import { Icon, type IconName } from './Icon'
 import { rad, s, shadow, sp, sz, Txt, useColors, useTheme } from './theme'
 
@@ -24,19 +25,18 @@ const ToTop = createContext<(y?: number) => void>(() => {})
 export const useToTop = () => useContext(ToTop)
 function useScroller() { const ref = useRef<ScrollViewInstance>(null); return [ref, useCallback((y = 0) => ref.current?.scrollTo({ y, animated: false }), [])] as const }
 
-/** Wide screens show the phone layout in a readable column. */
-export const useColumn = () => Math.min(useWindowDimensions().width, 480)
-
-export function Page({ title, onBack, close, children, footer, scroll = true }: { title: string; onBack?: () => void; close?: boolean; children: ReactNode; footer?: ReactNode; scroll?: boolean }) {
-  const c = useColors(), inset = useSafeAreaInsets(), { t } = useApp(), [ref, toTop] = useScroller()
+const middle = { width: '100%', maxWidth: FORM, alignSelf: 'center' } as const
+/** On a wide screen words and fields keep a comfortable width; `full` is for lists and plans, which use all of it. */
+export function Page({ title, onBack, close, children, footer, scroll = true, full }: { full?: boolean; title: string; onBack?: () => void; close?: boolean; children: ReactNode; footer?: ReactNode; scroll?: boolean }) {
+  const c = useColors(), inset = useSafeAreaInsets(), { t } = useApp(), { wide } = useFrame(), [ref, toTop] = useScroller(), mid = wide && !full && middle
   return (<ToTop.Provider value={toTop}>
     <View style={[s.fill, { backgroundColor: c.bg, paddingTop: inset.top }]}>
-      <View style={[s.row, { minHeight: sz.button, paddingHorizontal: sp.x2, gap: sp.x1 }]}>
+      <View style={[s.row, { minHeight: sz.button, paddingHorizontal: sp.x2, gap: sp.x1 }, mid]}>
         {onBack ? <IconButton name={close ? 'close' : 'back'} label={close ? t('Close', 'إغلاق') : t('Back', 'رجوع')} onPress={onBack} /> : <View style={{ width: sp.x3 }} />}
         <Txt v={onBack ? 'title' : 'h1'} accessibilityRole="header" style={s.fill}>{title}</Txt>
       </View>
-      {scroll ? <ScrollView ref={ref} showsVerticalScrollIndicator={false} style={s.fill} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: sp.x5, paddingTop: sp.x2, gap: sp.x4, paddingBottom: sp.x10 + (footer ? 0 : 88 + inset.bottom) }}>{children}</ScrollView> : <View style={s.fill}>{children}</View>}
-      {footer && <View style={{ paddingHorizontal: sp.x5, paddingTop: sp.x3, paddingBottom: Math.max(inset.bottom, sp.x4), backgroundColor: c.bg, borderTopWidth: 1, borderColor: c.border }}>{footer}</View>}
+      {scroll ? <ScrollView ref={ref} showsVerticalScrollIndicator={false} style={s.fill} keyboardShouldPersistTaps="handled" contentContainerStyle={[{ padding: sp.x5, paddingTop: sp.x2, gap: sp.x4, paddingBottom: sp.x10 + (footer ? 0 : 88 + inset.bottom) }, mid]}>{children}</ScrollView> : <View style={s.fill}>{children}</View>}
+      {footer && <View style={{ backgroundColor: c.bg, borderTopWidth: 1, borderColor: c.border }}><View style={[{ paddingHorizontal: sp.x5, paddingTop: sp.x3, paddingBottom: Math.max(inset.bottom, sp.x4) }, mid]}>{footer}</View></View>}
     </View>
   </ToTop.Provider>)
 }
@@ -66,7 +66,7 @@ export function Over({ children }: { children: ReactNode }) {
 
 /** Bottom sheet: drag, scrim tap and back all close it. Moves with the measured sheet spring (A13). */
 export function Sheet({ open, onClose, title, children, footer, tall, fixed, onBack, locked, track }: { /** The body fills the sheet and does not scroll, for a map. */ fixed?: boolean; onBack?: () => void; open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; tall?: boolean; locked?: boolean; track?: SharedValue<number> }) {
-  const c = useColors(), { t } = useApp(), inset = useSafeAreaInsets(), { height } = useWindowDimensions(), reduced = useReducedMotion(), [ref, toTop] = useScroller()
+  const c = useColors(), { t } = useApp(), inset = useSafeAreaInsets(), { height, wide } = useFrame(), reduced = useReducedMotion(), [ref, toTop] = useScroller()
   const [here, setHere] = useState(open)
   const own = useSharedValue(height), y = track ?? own, dim = useSharedValue(0)
   useEffect(() => {
@@ -87,7 +87,7 @@ export function Sheet({ open, onClose, title, children, footer, tall, fixed, onB
   return (<Over>
     <View style={[s.abs, { zIndex: 20, justifyContent: 'flex-end' }]} accessibilityViewIsModal>
       <Animated.View style={[s.abs, { backgroundColor: c.scrim }, fade]}><Pressable style={s.fill} accessibilityLabel={t('Close', 'إغلاق')} onPress={locked ? undefined : onClose} /></Animated.View>
-      <Animated.View style={[{ backgroundColor: c.surface, borderTopStartRadius: rad.sheet, borderTopEndRadius: rad.sheet, maxHeight: height * (fixed ? 0.95 : 0.92), ...(fixed ? { height: height * 0.95 } : tall ? { height: height * 0.86 } : {}) }, shadow.sheet, move]}>
+      <Animated.View style={[{ backgroundColor: c.surface, borderTopStartRadius: rad.sheet, borderTopEndRadius: rad.sheet, maxHeight: height * (fixed ? 0.95 : 0.92), ...(fixed ? { height: height * 0.95 } : tall ? { height: height * 0.86 } : {}) }, wide && middle, shadow.sheet, move]}>
         <GestureDetector gesture={drag}>
           <View style={{ paddingHorizontal: sp.x5, paddingTop: sp.x2 }}>
             <View style={{ width: sp.x10, height: sp.x1, borderRadius: rad.full, backgroundColor: c.border, alignSelf: 'center' }} />
@@ -118,13 +118,13 @@ export function Trouble({ kind, onRetry }: { kind: 'offline' | 'error'; onRetry:
   return <Empty icon={kind === 'offline' ? 'globe' : 'warning'} title={kind === 'offline' ? t('You are offline. Your basket is safe.', 'أنت غير متصل. سلتك محفوظة.') : t('Something went wrong on our side.', 'حدث خطأ من جهتنا.')} text={t('Your order is kept on this phone.', 'طلبك محفوظ على هذا الهاتف.')} action={t('Try again', 'حاول مرة أخرى')} onAction={onRetry} />
 }
 export function SnackBar() {
-  const { snack, hush, t } = useApp(), c = useColors(), inset = useSafeAreaInsets(), last = useRef(snack)
+  const { snack, hush, t } = useApp(), { width, wide } = useFrame(), side = wide ? (width - PHONE) / 2 : sp.x4, c = useColors(), inset = useSafeAreaInsets(), last = useRef(snack)
   if (snack) last.current = snack
   const y = useSharedValue(160)
   useEffect(() => { y.value = timing(snack ? 0 : 160, ms.base) }, [snack, y])
   const st = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }], opacity: 1 - y.value / 160 }))
   return (
-    <Animated.View pointerEvents={snack ? 'auto' : 'none'} accessibilityLiveRegion="polite" style={[s.row, { position: 'absolute', zIndex: 40, start: sp.x4, end: sp.x4, bottom: inset.bottom + sz.tabBar + sp.x8, minHeight: sz.input, borderRadius: rad.md, backgroundColor: c.text, paddingStart: sp.x4, paddingEnd: sp.x1 }, st]}>
+    <Animated.View pointerEvents={snack ? 'auto' : 'none'} accessibilityLiveRegion="polite" style={[s.row, { position: 'absolute', zIndex: 40, start: side, end: side, bottom: inset.bottom + sz.tabBar + sp.x8, minHeight: sz.input, borderRadius: rad.md, backgroundColor: c.text, paddingStart: sp.x4, paddingEnd: sp.x1 }, st]}>
       <Txt c="onBrand" style={s.fill}>{last.current?.text}</Txt>
       {last.current?.undo && <Button kind="quiet" style={{ borderWidth: 0, minHeight: sz.touch, paddingHorizontal: sp.x3, backgroundColor: c.gold }} title={t('Undo', 'تراجع')} onPress={() => { last.current?.undo?.(); hush() }} />}
     </Animated.View>

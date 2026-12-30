@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router'
 import { useEffect, type RefObject } from 'react'
-import { useWindowDimensions, type HostInstance } from 'react-native'
+import { type HostInstance } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import type { Product } from '@hbz/fixtures'
 import { FADE_MS, ms, timing, useReducedMotion } from '../motion'
 import { useApp } from '../state/app'
 import { useUi } from '../state/ui'
+import { useFrame } from '../ui/frame'
 import { PizzaPicture } from '../ui/layout'
 import { defaultPick, isPizza, productPage, sceneFor } from './data'
 
@@ -21,10 +22,10 @@ export function useOpenProduct() {
 }
 /** The pizza on its way from the small picture to its place on the pizza page. */
 export function GrowLayer() {
-  const { grow, grown } = useUi(), { width } = useWindowDimensions(), reduced = useReducedMotion(), go = useSharedValue(0), to = grow?.to
+  const { grow, grown } = useUi(), { left } = useFrame(), reduced = useReducedMotion(), go = useSharedValue(0), to = grow?.to
   useEffect(() => { go.value = 0 }, [grow?.id, go])
   useEffect(() => { if (to) go.value = timing(1, reduced ? FADE_MS : ms.slow, 'inOut', (done) => { 'worklet'; if (done) scheduleOnRN(grown) }) }, [to, go, grown, reduced])
-  const from = grow?.from ?? { x: 0, y: 0, size: 1 }, end = to ?? from, size = Math.max(end.size, 224), left = (width - Math.min(width, 480)) / 2
+  const from = grow?.from ?? { x: 0, y: 0, size: 1 }, end = to ?? from, size = Math.max(end.size, 224)
   const st = useAnimatedStyle(() => {
     const p = go.value, d = from.size + (end.size - from.size) * p, x = from.x + from.size / 2 + (end.x + end.size / 2 - from.x - from.size / 2) * p, y = from.y + from.size / 2 + (end.y + end.size / 2 - from.y - from.size / 2) * p
     return { transform: [{ translateX: x - size / 2 - left }, { translateY: y - size / 2 }, { scale: d / size }] }

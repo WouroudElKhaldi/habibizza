@@ -15,6 +15,7 @@ import { AppProvider, useApp } from '../src/state/app'
 import { UiProvider } from '../src/state/ui'
 import { OverHost, SnackBar } from '../src/ui/layout'
 import { direction } from '../src/motion/dir'
+import { useFrame } from '../src/ui/frame'
 import { PageIn } from '../src/ui/PageIn'
 import { useColors, useTheme } from '../src/ui/theme'
 
@@ -31,14 +32,14 @@ export default function Root() {
   return <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaProvider><AppProvider waiting={blank}><UiProvider><Shell /></UiProvider></AppProvider></SafeAreaProvider></GestureHandlerRootView>
 }
 function Shell() {
-  const { lang } = useApp(), c = useColors(), theme = useTheme()
+  const { lang } = useApp(), c = useColors(), theme = useTheme(), { width } = useFrame()
   useEffect(() => { if (Platform.OS === 'web') { document.documentElement.dataset.theme = theme; document.documentElement.style.colorScheme = theme; document.body.style.backgroundColor = c.bg } }, [theme, c.bg])
   useEffect(() => { if (Platform.OS === 'web') { document.documentElement.lang = lang; document.documentElement.dir = dirOf(lang) } }, [lang])
   return (
     <View {...direction(dirOf(lang), { flex: 1, backgroundColor: c.peach, alignItems: 'center' })}>
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
-      {/* A wide window shows the phone app in the middle. */}
-      <View style={{ flex: 1, width: '100%', /* lint-ok: phone frame on a wide browser */ maxWidth: 480, overflow: clip, backgroundColor: c.bg }}>
+      {/* A phone on its side and a very wide window show the app in the middle. */}
+      <View style={{ flex: 1, width: '100%', maxWidth: width, overflow: clip, backgroundColor: c.bg }}>
         {/* The phone has its own page animation; a browser has none. */}
         <Stack {...(Platform.OS === 'web' ? { screenLayout: ({ children }: { children: ReactElement }) => <PageIn>{children}</PageIn> } : {})} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg, ...(Platform.OS === 'web' ? {} : { direction: dirOf(lang) }) } }} />
         <OverHost />

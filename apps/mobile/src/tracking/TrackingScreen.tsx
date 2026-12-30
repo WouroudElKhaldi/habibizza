@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Image, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native'
+import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Order } from '@hbz/fixtures'
@@ -17,6 +17,7 @@ import { Tracker } from './Tracker'
 import { CATCH_UP_MS, canCancel, clock, poseOf, printsTicket, showStages, viewOf, type Pose, type ShowStage } from './timeline'
 import { Button, C, Card, Txt, X, textStyle } from './ui'
 import { said } from '../ui/said'
+import { FORM, PHONE, useFrame } from '../ui/frame'
 import { useScale } from '../ui/theme'
 
 export type TrackingProps = {
@@ -33,13 +34,15 @@ const TICK_MS = 250
 /** Stages were skipped and the box is still open: the seal waits until the lid is down. */
 const LID_MS = 380
 const TIPS = [100, 200, 300, 500]
+/** The pizza is bigger where there is room for it and for the words below. */
+const stageOf = (width: number, { wide, height }: { wide: boolean; height: number }) => Math.min(width, wide ? Math.max(360, Math.min(480, height * 0.4)) : 360)
 
 export function TrackingScreen(p: TrackingProps) {
   const { order, lang } = p
   const t = translator(lang)
   const insets = useSafeAreaInsets()
-  const window = useWindowDimensions()
-  const width = Math.min(window.width, 480) - X.x5 * 2
+  const frame = useFrame()
+  const width = Math.min(frame.width, frame.wide ? FORM : PHONE) - X.x5 * 2, size = stageOf(width, frame)
   const [ticking, setNow] = useState(() => Date.now())
   const now = p.now ?? ticking
   const view = viewOf(order, now)
@@ -72,20 +75,20 @@ export function TrackingScreen(p: TrackingProps) {
           </View>
           {view.kind === 'still' ? <Still {...p} />
             : ticket ? <Ticket order={order} place={p.place} lang={lang} width={width} onDone={endTicket} slow={p.slow} speed={p.speed} hurry={showStages.indexOf(view.stage) >= showStages.indexOf('SLICE')} />
-            : <Show key={order.id} {...p} target={view.stage} progress={view.progress} late={view.late} remainingSec={view.remainingSec} width={width} onParty={() => setBits((n) => n + 1)} />}
+            : <Show key={order.id} {...p} target={view.stage} progress={view.progress} late={view.late} remainingSec={view.remainingSec} width={width} size={size} onParty={() => setBits((n) => n + 1)} />}
           <View style={s.end}>
             {canCancel(order) && !ticket && <Cancel lang={lang} onCancel={p.onCancel} />}
             <Button label={t('Back to menu', 'العودة إلى القائمة')} lang={lang} onPress={p.onBack} />
           </View>
         </View>
       </ScrollView>
-      <Confetti run={bits} width={window.width} height={window.height} y={insets.top + 120 + Math.min(width, 360) / 2} speed={1 / (p.slow ?? 1)} />
+      <Confetti run={bits} width={frame.width} height={frame.height} y={insets.top + 120 + size / 2} speed={1 / (p.slow ?? 1)} />
     </View>
   )
 }
 
-type ShowProps = TrackingProps & { target: ShowStage; progress: number; late: boolean; remainingSec: number; width: number; onParty: () => void }
-function Show({ order, place, counter, scene, lang, speed, target, progress, late, remainingSec, width, slow = 1, onParty, onTip, onRate, onReorder }: ShowProps) {
+type ShowProps = TrackingProps & { target: ShowStage; progress: number; late: boolean; remainingSec: number; width: number; size: number; onParty: () => void }
+function Show({ order, place, counter, scene, lang, speed, target, progress, late, remainingSec, width, size, slow = 1, onParty, onTip, onRate, onReorder }: ShowProps) {
   const t = translator(lang)
   const reduced = useReducedMotion()
   // `shown` follows the real stage. When the kitchen is faster, the rest of the picture plays in 400 ms first.
@@ -121,7 +124,6 @@ function Show({ order, place, counter, scene, lang, speed, target, progress, lat
   }, [shown, reduced, slow])
 
   const real = remainingSec * speed
-  const size = Math.min(width, 360)
   const dine = order.fulfilment === 'DINE_IN'
   const waiting = shown === 'BOX' && progress === 1
   const small = late ? t('Nearly there. Thank you for waiting.', 'أوشكنا على الانتهاء. شكرًا لصبرك.')

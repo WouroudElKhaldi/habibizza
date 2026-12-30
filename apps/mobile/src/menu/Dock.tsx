@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withSequence } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -10,6 +10,7 @@ import { useApp } from '../state/app'
 import { useUi } from '../state/ui'
 import { Icon, type IconName } from '../ui/Icon'
 import { Press } from '../ui/controls'
+import { FORM, useFrame } from '../ui/frame'
 import { PizzaPicture } from '../ui/layout'
 import { rad, s, sp, sz, Txt, useColors } from '../ui/theme'
 
@@ -34,7 +35,7 @@ export function Dock({ tab, go }: { tab: TabName; go: (t: TabName) => void }) {
   ]
   return (
     <Animated.View style={[rise, { position: 'absolute', bottom: 0, start: 0, end: 0, paddingBottom: inset.bottom, backgroundColor: c.surface, borderTopWidth: 1, borderColor: c.border }]}>
-      <View accessibilityRole="tablist" style={s.row}>{items.map((x) => <View key={x.icon} style={s.fill}><Tab {...x} /></View>)}</View>
+      <View accessibilityRole="tablist" style={[s.row, { width: '100%', maxWidth: FORM, alignSelf: 'center' }]}>{items.map((x) => <View key={x.icon} style={s.fill}><Tab {...x} /></View>)}</View>
       {flight?.to === 'bar' && <ToCart key={flight.id} />}
     </Animated.View>
   )
@@ -56,10 +57,10 @@ function Tab({ icon, label, on, onPress, says, count = 0, dot }: Item) {
 }
 /** The pizza shrinks into the cart, which stands in the middle in both languages. */
 function ToCart() {
-  const { flight, landed } = useUi(), { width, height } = useWindowDimensions(), inset = useSafeAreaInsets(), reduced = useReducedMotion(), go = useSharedValue(0)
+  const { flight, landed } = useUi(), { width, left, height } = useFrame(), inset = useSafeAreaInsets(), reduced = useReducedMotion(), go = useSharedValue(0)
   useEffect(() => { go.value = timing(1, reduced ? 150 : 600, 'out', (done) => { 'worklet'; if (done) scheduleOnRN(landed) }) }, [go, landed, reduced])
-  const col = Math.min(width, 480), f = flight?.from ?? { x: 0, y: 0, size: 1 }, left = (width - col) / 2, top = height - DOCK - inset.bottom
-  const tx = col / 2, ty = top + ICON, x0 = f.x - left + f.size / 2, y0 = f.y + f.size / 2
+  const f = flight?.from ?? { x: 0, y: 0, size: 1 }, top = height - DOCK - inset.bottom
+  const tx = width / 2, ty = top + ICON, x0 = f.x - left + f.size / 2, y0 = f.y + f.size / 2
   const st = useAnimatedStyle(() => { const p = go.value, k = reduced ? 0.15 : 1 - 0.88 * p; return { opacity: reduced ? 1 - p : p > 0.9 ? (1 - p) * 10 : 1, transform: [{ translateX: (tx - x0) * p }, { translateY: (ty - y0) * p * p }, { scale: k }] } })
   if (!flight) return null
   return <Animated.View pointerEvents="none" style={[{ /* lint-ok: measured on the screen, so not start */ position: 'absolute', left: x0 - f.size / 2, top: y0 - f.size / 2 - top }, st]}><PizzaPicture scene={flight.scene} size={f.size} /></Animated.View>

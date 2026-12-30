@@ -9,6 +9,7 @@ import { PizzaCanvas, warmPizza } from '../pizza/PizzaCanvas'
 import { useApp } from '../state/app'
 import { Press } from '../ui/controls'
 import { PizzaPicture } from '../pizza/PizzaPicture'
+import { PHONE } from '../ui/frame'
 import { rad, s, sp, sz, useColors } from '../ui/theme'
 
 type SV = SharedValue<number>
@@ -54,7 +55,7 @@ export function Hero({ list, index, onIndex, onShown, pick, size, swipe, build, 
       if (busy.value) return
       const d = e.translationX * flip < 0 ? 1 : -1
       if (d !== dir.value || p.value === 0) { dir.value = d; scheduleOnRN(prepare, d) }
-      p.value = Math.min(0.95, Math.abs(e.translationX) / (Math.min(width, 480) * 0.7))
+      p.value = Math.min(0.95, Math.abs(e.translationX) / (/* as far as a thumb goes, also on a tablet */ Math.min(width, PHONE) * 0.7))
     })
     .onEnd((e) => { if (busy.value) return; if (p.value > 0.28 || Math.abs(e.velocityX) > 500) run(p.value); else p.value = timing(0, ms.base) })
   // Badge, dots and words change half-way.

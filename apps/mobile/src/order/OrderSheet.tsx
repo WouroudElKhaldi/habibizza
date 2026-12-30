@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { useWindowDimensions, View, type HostInstance } from 'react-native'
+import { View, type HostInstance } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import { bestPromo, quoteLines, visibleProducts } from '@hbz/fixtures'
@@ -9,6 +9,7 @@ import { ms, timing, useReducedMotion } from '../motion'
 import { useApp } from '../state/app'
 import { useUi } from '../state/ui'
 import { Button, Field, IconButton, Press, Price } from '../ui/controls'
+import { useFrame } from '../ui/frame'
 import { Empty, Over, PizzaPicture, Sheet } from '../ui/layout'
 import { rad, s, sp, sz, Txt, useColors, useScale } from '../ui/theme'
 import { Icon } from '../ui/Icon'
@@ -22,9 +23,9 @@ export function useQuote() {
 }
 export function OrderSheet() {
   const { t, me, setMe, world, lang, addLine } = useApp(), { orderOpen, closeOrder, flight, landed } = useUi(), router = useRouter(), c = useColors(), k = useScale(), q = useQuote(), i = lang === 'ar' ? 1 : 0
-  const { height, width } = useWindowDimensions(), y = useSharedValue(height), thumb = useRef<HostInstance | null>(null)
+  const { height, left } = useFrame(), y = useSharedValue(height), thumb = useRef<HostInstance | null>(null)
   const [codeOpen, setCodeOpen] = useState(false), [typed, setTyped] = useState(''), [codeError, setCodeError] = useState('')
-  const flying = orderOpen && flight?.to === 'sheet', col = Math.min(width, 480)
+  const flying = orderOpen && flight?.to === 'sheet'
   const use = () => {
     const p = bestPromo(world, q.subtotalMinor, typed)
     if (typed && p.codeOk) { setMe({ code: typed.trim().toUpperCase() }); setCodeError(''); setCodeOpen(false); return }
@@ -46,7 +47,7 @@ export function OrderSheet() {
         <Totals q={q} delivery={me.fulfilment === 'DELIVERY'} />
       </>}
     </Sheet>
-    {flying && flight && <Over><Fly key={flight.id} thumb={thumb} sheetY={y} left={(width - col) / 2} onEnd={landed} /></Over>}
+    {flying && flight && <Over><Fly key={flight.id} thumb={thumb} sheetY={y} left={left} onEnd={landed} /></Over>}
   </>)
 }
 /** Nothing is chosen for the customer: tips start at none. */

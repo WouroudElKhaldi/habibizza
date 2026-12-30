@@ -7,17 +7,19 @@ import { DOCK } from '../../src/menu/Dock'
 import { ProductTile } from '../../src/menu/tiles'
 import { useApp } from '../../src/state/app'
 import { Pill } from '../../src/ui/controls'
-import { Empty, Page, useColumn } from '../../src/ui/layout'
-import { s, sp, Txt } from '../../src/ui/theme'
+import { useFrame } from '../../src/ui/frame'
+import { Empty, Page } from '../../src/ui/layout'
+import { s, sp, Txt, useScale } from '../../src/ui/theme'
 
 export default function Pizzas() {
-  const { category } = useLocalSearchParams<{ category?: string }>(), { t, lang, me, setMe } = useApp(), router = useRouter(), col = useColumn(), i = lang === 'ar' ? 1 : 0
+  const { category } = useLocalSearchParams<{ category?: string }>(), { t, lang, me, setMe } = useApp(), router = useRouter(), { width, wide } = useFrame(), k = useScale(), i = lang === 'ar' ? 1 : 0
   const [cat, setCat] = useState(category ?? 'lebanese'), [green, setGreen] = useState(false), [hot, setHot] = useState(false), [cheap, setCheap] = useState(false)
   const list = useProducts({ category: cat, halal: me.halalOnly, meatFree: green, spicy: hot, under: cheap ? 1200 : undefined })
   const clear = () => { setGreen(false); setHot(false); setCheap(false); setMe({ halalOnly: false }) }
-  const w = (col - sp.x4 * 2 - sp.x3) / 2
+  // Two next to each other on a phone, as many as fit well on a wide screen.
+  const room = width - sp.x4 * 2 + sp.x3, n = wide ? Math.max(2, Math.floor(room / (k > 1 ? 230 : 200))) : 2, w = Math.floor(room / n) - sp.x3
   return (
-    <Page title={categories.find((k) => k.slug === cat)?.name[i] ?? ''} onBack={() => (router.canGoBack() ? router.back() : router.replace('/menu'))} scroll={false}>
+    <Page title={categories.find((k) => k.slug === cat)?.name[i] ?? ''} onBack={() => (router.canGoBack() ? router.back() : router.replace('/menu'))} scroll={false} full>
       <View style={{ gap: 0 }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: sp.x2, paddingHorizontal: sp.x4 }}>
           {categories.map((k) => <Pill key={k.slug} title={k.name[i]} icon={categoryIcon(k.slug)} on={cat === k.slug} onPress={() => setCat(k.slug)} />)}
