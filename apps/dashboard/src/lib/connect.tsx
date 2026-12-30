@@ -17,6 +17,8 @@ export type Source = { load: (w: World, signal: AbortSignal) => Promise<Partial<
 
 export function refusal(e: unknown): Text {
   if (e instanceof ApiError && e.details?.['reason'] === 'SIGN_IN_AGAIN') return ['For this you must sign in again with your password.', 'لهذا عليك تسجيل الدخول مجددًا بكلمة المرور.']
+  const rules = e instanceof ApiError && Array.isArray(e.details?.['fields']) ? (e.details['fields'] as { rule: string }[]).map((f) => f.rule) : []
+  if (rules.includes('rateOfToday')) return ['Nobody has confirmed the dollar rate today. A manager does it under Settings, then you can take cash.', 'لم يؤكد أحد سعر الدولار اليوم. يؤكده المدير من الإعدادات، ثم يمكنك استلام النقد.']
   const taken = e instanceof ApiError && Array.isArray(e.details?.['fields']) ? (e.details['fields'] as { field: string; rule: string }[]).find((f) => f.rule === 'taken') : undefined
   if (taken?.field === 'email') return ['Somebody here already has this email.', 'هذا البريد الإلكتروني مستخدم لشخص آخر هنا.']
   if (taken?.field === 'codes') return ['Another promotion has this code.', 'هذا الرمز مستخدم في عرض آخر.']
