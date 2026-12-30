@@ -1,16 +1,19 @@
 import { createClient } from '@hbz/contracts/src/client'
 import { worldFromServer, type ServerFacts, type World } from './api'
+import { inExample } from './example'
 
 /** The address of the server, ending with /v1. Without it every page shows the pretend restaurant. */
 const base = process.env.NEXT_PUBLIC_API_URL
-export const fromServer = !!base
+export const hasServer = !!base
+/** The same, unless this window plays the example restaurant. */
+export const fromServer = hasServer && !inExample()
 
 /** What the public website shows, read from the server and read again every minute. The staff pages do not use it yet. */
 type Facts = Omit<ServerFacts, 'menu'>
 export type SiteState = { world: World | null; /** The last try got no answer. An older answer stays on the page. */ failed: boolean }
 let facts: Facts | undefined, state: SiteState = { world: null, failed: false }, timer: ReturnType<typeof setInterval> | undefined, turn = 0, reading = 0
 const menus = new Map<string, ServerFacts['menu']>(), listeners = new Set<() => void>()
-const api = base ? createClient({ base }) : undefined
+const api = base && fromServer ? createClient({ base }) : undefined
 let views = new Map<string, World>(), wanted: () => string | null = () => null
 
 const openId = (f: Facts) => { const id = wanted(); return (f.branches.find((b) => b.id === id) ?? f.branches[0])?.id }

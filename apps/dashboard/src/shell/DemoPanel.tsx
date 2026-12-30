@@ -1,5 +1,7 @@
 'use client'
 import { type Demo, type Text } from '@/lib/api'
+import { leaveExample } from '@/lib/example'
+import { hasServer } from '@/lib/server'
 import { getStore, usePick, useT, useWorld } from '@/lib/store'
 import { Button, Dialog, Segmented, Switch } from '@/ui'
 import { toast } from '@/ui/toast'
@@ -14,6 +16,7 @@ export function DemoPanel({ onClose }: { onClose: () => void }) {
   return (
     <Dialog side title={t('Demo controls', 'أدوات العرض')} sub={t('Nothing here is real. Changes reach every open window.', 'لا شيء هنا حقيقي. التغييرات تصل إلى كل النوافذ.')} onClose={onClose}>
       <div className="stack">
+        {hasServer && <Button tone="primary" icon="undo" onClick={leaveExample}>{t('Back to the real restaurant', 'العودة إلى المطعم الحقيقي')}</Button>}
         <fieldset><legend>{t('Screens show', 'حالة الشاشات')}</legend><Segmented label={t('Screens show', 'حالة الشاشات')} value={demo.screen} onChange={(screen) => set({ screen })} options={screens.map(([value, l]) => ({ value, label: say(l) }))} /></fieldset>
         <fieldset><legend>{t('Online payments', 'الدفع الإلكتروني')}</legend><Segmented label={t('Online payments', 'الدفع الإلكتروني')} value={demo.payment} onChange={(payment) => set({ payment })} options={payments.map(([value, l]) => ({ value, label: say(l) }))} /></fieldset>
         <fieldset><legend>{t('Who cooks', 'من يطبخ')}</legend><Segmented label={t('Who cooks', 'من يطبخ')} value={demo.kitchen} onChange={(kitchen) => set({ kitchen })} options={[{ value: 'AUTO', label: t('Orders cook themselves', 'الطلبات تُطهى تلقائيًا') }, { value: 'STAFF', label: t('Staff move them', 'الموظفون يحركونها') }]} /></fieldset>
