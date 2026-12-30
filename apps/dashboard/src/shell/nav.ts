@@ -18,6 +18,10 @@ export const pages: Page[] = [
   { path: '/dashboard/floor-plan', name: ['Floor plan', 'مخطط المطعم'], icon: 'plan', needs: ['tables.manage'], area: 'office' },
   { path: '/dashboard/tables', name: ['Tables and QR', 'الطاولات والرموز'], icon: 'qr', needs: ['tables.manage'], area: 'office' },
   { path: '/dashboard/money', name: ['Money', 'المال'], icon: 'money', needs: ['payments.read'], area: 'office' },
+  ...(fromServer ? [
+    { path: '/dashboard/support', name: ['Messages and reviews', 'الرسائل والتقييمات'], icon: 'chat', needs: ['support.manage'], area: 'office' } satisfies Page,
+    { path: '/dashboard/customers', name: ['Customers', 'الزبائن'], icon: 'user', needs: ['customers.read'], area: 'office' } satisfies Page,
+  ] : []),
   { path: '/dashboard/staff', name: ['Staff', 'الموظفون'], icon: 'people', needs: ['staff.manage'], area: 'office' },
   { path: '/dashboard/roles', name: ['Roles', 'الأدوار'], icon: 'key', needs: ['roles.manage'], area: 'office' },
   ...(fromServer ? [{ path: '/dashboard/tablets', name: ['Tablets', 'الأجهزة اللوحية'], icon: 'mobile', needs: ['devices.manage'], area: 'office' } satisfies Page] : []),
