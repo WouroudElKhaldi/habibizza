@@ -51,7 +51,7 @@ function Settings() {
           {num('deliveryKm', t('We deliver up to', 'نوصل حتى'), { min: 1, max: 50, suffix: t('km', 'كم'), hint: t('In a straight line. The app refuses an address outside.', 'بخط مستقيم. يرفض التطبيق أي عنوان خارجها.') })}
         </Card>
         <Card title={t('Contact us on the website', 'صفحة اتصل بنا في الموقع')}>
-          <div className="two"><Field label={t('Phone', 'الهاتف')} dir="ltr" type="tel" maxLength={30} value={s.contactPhone} error={/^[+\d\s()-]*$/.test(s.contactPhone) ? null : note('contactPhone', t('Only digits', 'أرقام فقط'))} onChange={(e) => set({ contactPhone: e.target.value })} />
+          <div className="two is-long"><Field label={t('Phone', 'الهاتف')} dir="ltr" type="tel" maxLength={30} value={s.contactPhone} error={/^[+\d\s()-]*$/.test(s.contactPhone) ? null : note('contactPhone', t('Only digits', 'أرقام فقط'))} onChange={(e) => set({ contactPhone: e.target.value })} />
             <Field label={t('Email', 'البريد')} dir="ltr" type="email" maxLength={100} value={s.contactEmail} error={!s.contactEmail || /^\S+@\S+\.\S+$/.test(s.contactEmail) ? null : note('contactEmail', t('Not a whole address yet', 'العنوان غير مكتمل'))} onChange={(e) => set({ contactEmail: e.target.value })} /></div>
           <Field label={t('Address in English', 'العنوان بالإنجليزية')} dir="ltr" maxLength={120} value={s.addressEn} error={bad.has('addressEn') ? t('This one is needed', 'هذه الخانة مطلوبة') : null} onChange={(e) => set({ addressEn: e.target.value })} />
           <Field label={t('Address in Arabic', 'العنوان بالعربية')} dir="rtl" maxLength={120} value={s.addressAr} onChange={(e) => set({ addressAr: e.target.value })} />
