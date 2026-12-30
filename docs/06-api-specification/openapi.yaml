@@ -9682,6 +9682,74 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/RefundDone"
+  /staff/promotions/{id}/coupons/{code}:
+    patch:
+      tags:
+      - Promotions
+      summary: Switch a code off or change its limit
+      operationId: patchStaffPromotionsIdCouponsCode
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: promotions.manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Z0-9-]{3,30}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CouponChange"
+            example:
+              isActive: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CouponList"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: VALIDATION_FAILED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     customerToken:
@@ -13949,6 +14017,11 @@ components:
                 type: integer
               isActive:
                 type: boolean
+              maxRedemptions:
+                type:
+                - integer
+                - "null"
+                description: "How often it works in all. Empty: no limit"
             required:
             - code
             - redeemedCount
@@ -14288,6 +14361,12 @@ components:
             - permission
             - effect
             - expiresAt
+        isOwner:
+          type: boolean
+          description: The one owner. Nobody else can change this person
+        onShift:
+          type: boolean
+          description: Clocked in now
       required:
       - id
       - fullName
@@ -15391,3 +15470,15 @@ components:
             - sortOrder
       required:
       - items
+    CouponChange:
+      type: object
+      additionalProperties: false
+      properties:
+        isActive:
+          type: boolean
+        maxRedemptions:
+          type:
+          - integer
+          - "null"
+          minimum: 1
+          description: Empty takes the limit away

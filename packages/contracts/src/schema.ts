@@ -2650,6 +2650,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/promotions/{id}/coupons/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Switch a code off or change its limit */
+        patch: operations["patchStaffPromotionsIdCouponsCode"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4148,6 +4165,8 @@ export interface components {
                 code: string;
                 redeemedCount: number;
                 isActive: boolean;
+                /** @description How often it works in all. Empty: no limit */
+                maxRedemptions?: number | null;
             }[];
         };
         Setting: {
@@ -4290,6 +4309,10 @@ export interface components {
                 effect: "ALLOW" | "DENY";
                 expiresAt: string | null;
             }[];
+            /** @description The one owner. Nobody else can change this person */
+            isOwner?: boolean;
+            /** @description Clocked in now */
+            onShift?: boolean;
         };
         StaffPage: {
             items: components["schemas"]["StaffMember"][];
@@ -4650,6 +4673,11 @@ export interface components {
                 isActive: boolean;
                 sortOrder: number;
             }[];
+        };
+        CouponChange: {
+            isActive?: boolean;
+            /** @description Empty takes the limit away */
+            maxRedemptions?: number | null;
         };
     };
     responses: never;
@@ -17245,6 +17273,83 @@ export interface operations {
                 };
             };
             /** @description VALIDATION_FAILED, IDEMPOTENCY_MISMATCH */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    patchStaffPromotionsIdCouponsCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "isActive": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["CouponChange"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponList"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
             422: {
                 headers: {
                     [name: string]: unknown;

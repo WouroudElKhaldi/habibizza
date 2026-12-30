@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**182 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**183 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -237,6 +237,7 @@
 | `PATCH /staff/promotions/{id}` | Edit a promotion | Staff | `promotions.manage` |  |
 | `GET /staff/promotions/{id}/coupons` | Codes of an offer | Staff | `promotions.manage` |  |
 | `POST /staff/promotions/{id}/coupons` | Create codes | Staff | `promotions.manage` |  |
+| `PATCH /staff/promotions/{id}/coupons/{code}` | Switch a code off or change its limit | Staff | `promotions.manage` |  |
 
 ## Looks and settings
 
