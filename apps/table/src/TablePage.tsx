@@ -136,6 +136,17 @@ function Party() {
   }
   const share = session.shares.find((s) => s.guestId === me.id && s.status === 'LOCKED')
   const [hidden, setHidden] = useState('')
+  // Somebody else took the part of a guest who was too slow, or the waiter gave it up: say it, the page of the payment just closes.
+  const kept = useRef('')
+  useEffect(() => {
+    if (share) { kept.current = share.id; return }
+    const id = kept.current
+    kept.current = ''
+    if (!id || session.shares.some((s) => s.id === id)) return
+    const begun = memory.get('paying') === id
+    memory.drop('paying')
+    say(begun ? t('Your part of the bill was already taken. If money left your account, you get it back.', 'سبق أن دُفعت حصتك من الفاتورة. إن خُصم منك مبلغ فسيُعاد إليك.') : t('Your payment took too long, so your part is free again. Please look at the bill.', 'استغرق الدفع وقتًا طويلًا فأصبحت حصتك متاحة من جديد. راجع الفاتورة من فضلك.'))
+  }, [share, session.shares]) // eslint-disable-line react-hooks/exhaustive-deps
   const count = session.basket.reduce((n, l) => n + l.qty, 0)
   const tabs: [Tab, IconName, string][] = [['menu', 'slice', t('Menu', 'القائمة')], ['basket', 'bag', t('Basket', 'السلة')], ['orders', 'clock', t('Orders', 'الطلبات')], ['bill', 'bill', t('Bill', 'الفاتورة')]]
   return (
@@ -159,7 +170,7 @@ function Party() {
       </nav>
       {open && <Builder key={open.line?.id ?? open.product.id} product={open.product} line={open.line} onSwitch={(product) => setOpen({ product })} onClose={() => setOpen(null)} onDone={done} />}
       {help && <Help onClose={() => setHelp(false)} />}
-      {share && share.id !== hidden && <Pay key={share.id} share={share} onHide={() => setHidden(share.id)} />}
+      {share && share.id !== hidden && <Pay key={share.id} share={share} onHide={() => setHidden(share.id)} onDrop={() => { kept.current = '' }} />}
     </>
   )
 }

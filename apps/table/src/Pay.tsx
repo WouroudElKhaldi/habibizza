@@ -4,10 +4,11 @@ import { toDataURL } from 'qrcode'
 import type { Share } from '@hbz/fixtures'
 import { Button, Notice, Sheet } from '@hbz/ui'
 import { useMoney, useSeat, useWords } from './context'
+import { HOLD } from './data'
 import { memory } from './store'
 
 /** The rest of a payment after the amount is reserved. The Whish page here is a stand-in: no real money, no login. */
-export function Pay({ share, onHide }: { share: Share; onHide: () => void }) {
+export function Pay({ share, onHide, onDrop }: { share: Share; onHide: () => void; /** This guest gives the part up. */ onDrop: () => void }) {
   const { world, session, send } = useSeat()
   const { t } = useWords()
   const { main, second } = useMoney()
@@ -16,6 +17,9 @@ export function Pay({ share, onHide }: { share: Share; onHide: () => void }) {
   // Remembered, so a reload in the middle cannot lead to paying twice.
   const [step, setStep] = useState<'ready' | 'working' | 'failed'>(memory.get('paying') === share.id ? 'working' : 'ready')
   const [qr, setQr] = useState('')
+  // After ten minutes anybody may take these dishes (BR-45). A payment that has started keeps them.
+  const [late, setLate] = useState(() => Date.now() - share.at >= HOLD)
+  useEffect(() => { const timer = setTimeout(() => setLate(true), Math.max(0, share.at + HOLD - Date.now())); return () => clearTimeout(timer) }, [share.at])
   useEffect(() => {
     if (step !== 'working' || outcome === 'unknown') return
     const timer = setTimeout(() => {
@@ -33,9 +37,9 @@ export function Pay({ share, onHide }: { share: Share; onHide: () => void }) {
     return () => { live = false }
   }, [share.method, world.settings.whishQrText])
 
-  const drop = () => { memory.drop('paying'); send({ type: 'share.drop', sessionId: session.id, shareId: share.id }) }
+  const drop = () => { onDrop(); memory.drop('paying'); send({ type: 'share.drop', sessionId: session.id, shareId: share.id }) }
   const start = () => { memory.set('paying', share.id); setStep('working') }
-  const until = new Date(share.at + 600_000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const until = new Date(share.at + HOLD).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   const amount = <div className="amount"><strong className="ui-num">{main(total)}</strong>{second(total) && <span className="ui-num">≈ {second(total)}</span>}{share.tipMinor > 0 && <span>{t('Tip included:', 'تشمل الإكرامية:')} <span className="ui-num">{main(share.tipMinor)}</span></span>}</div>
 
   if (share.method !== 'WHISH') {
@@ -51,6 +55,11 @@ export function Pay({ share, onHide }: { share: Share; onHide: () => void }) {
       </Sheet>
     )
   }
+  if (late && step !== 'working') return (
+    <Sheet title={t('The ten minutes are over', 'انتهت الدقائق العشر')} close={t('Close', 'إغلاق')} onClose={drop} foot={<Button onClick={drop}>{t('Back to the bill', 'العودة إلى الفاتورة')}</Button>}>
+      <Notice icon="clock" tone="warning">{t('This part is free for the others again. Look at the bill and choose once more what you pay.', 'أصبحت هذه الحصة متاحة للآخرين. راجع الفاتورة واختر من جديد ما تدفعه.')}</Notice>
+    </Sheet>
+  )
   return (
     <Sheet title={t('Whish payment (demo)', 'دفع Whish (تجريبي)')} close={t('Cancel payment', 'إلغاء الدفع')} onClose={drop} locked={step === 'working'}
       foot={step === 'working' ? undefined : <div className="stack"><Button busy={false} onClick={start}>{step === 'failed' ? t('Try again', 'حاول مرة أخرى') : t('Confirm payment', 'أكّد الدفع')}</Button>{step === 'failed' && <Button look="quiet" onClick={drop}>{t('Pay another way', 'ادفع بطريقة أخرى')}</Button>}</div>}>
