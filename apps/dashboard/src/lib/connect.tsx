@@ -13,7 +13,7 @@ import { toast } from '@/ui/toast'
  * A staff page that reads from the server. `load` gives the part of the World this page shows, `change` carries out its actions.
  * The page itself stays as it is: it asks `useWorld()` and `useSend()`. Without the server it shows the pretend restaurant.
  */
-export type Source = { load: (w: World, signal: AbortSignal) => Promise<Partial<World>>; change: (...a: Parameters<Send>) => Promise<void> }
+export type Source = { load: (w: World, signal: AbortSignal) => Promise<Partial<World>>; change: (...a: Parameters<Send>) => Promise<void>; /** A long list: takes one more part with the next load. Nothing when all of it is here. */ more?: () => (() => void) | undefined }
 
 export function refusal(e: unknown): Text {
   if (e instanceof ApiError && e.details?.['reason'] === 'SIGN_IN_AGAIN') return ['For this you must sign in again with your password.', 'لهذا عليك تسجيل الدخول مجددًا بكلمة المرور.']
@@ -54,7 +54,8 @@ function Live({ make, children }: { make: () => Source; children: ReactNode }) {
     if (done) toast({ text: done, tone: 'good', ...(undo ? { undo } : {}) })
     return true
   }, [source, read])
+  const next = part && source.more?.(), more = next ? () => { next(); return read() } : undefined
   const world = useMemo(() => (part ? { ...base, ...part } : undefined), [base, part])
   if (!world) return failed ? <Empty icon="alert" title={t(...failed)}><Button tone="dark" onClick={() => void read()}>{t('Try again', 'حاول مجددًا')}</Button></Empty> : <Skeleton rows={8} />
-  return <OfficeContext world={world} send={send}>{failed && <p className="offline-bar" role="status">{t('No answer from the server. You see the last list we received.', 'لا جواب من الخادم. ترى آخر قائمة وصلتنا.')}</p>}{children}</OfficeContext>
+  return <OfficeContext world={world} send={send} more={more}>{failed && <p className="offline-bar" role="status">{t('No answer from the server. You see the last list we received.', 'لا جواب من الخادم. ترى آخر قائمة وصلتنا.')}</p>}{children}</OfficeContext>
 }

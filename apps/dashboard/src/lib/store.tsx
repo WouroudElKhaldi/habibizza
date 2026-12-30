@@ -133,7 +133,10 @@ export function useAct() {
 /** For pages that can stand on the server: true when it is done. `Connected` puts the server behind it. */
 export type Send = (a: Unsigned<Action>, done?: Text, undo?: () => void) => Promise<boolean>
 const SendContext = createContext<Send | null>(null)
-export const OfficeContext = ({ world, send, children }: { world: World; send: Send; children: ReactNode }) => <WorldContext value={world}><SendContext value={send}>{children}</SendContext></WorldContext>
+const MoreContext = createContext<(() => Promise<void>) | undefined>(undefined)
+export const OfficeContext = ({ world, send, more, children }: { world: World; send: Send; more?: (() => Promise<void>) | undefined; children: ReactNode }) => <WorldContext value={world}><SendContext value={send}><MoreContext value={more}>{children}</MoreContext></SendContext></WorldContext>
+/** Gets the next part of a long list from the server, when there is one. */
+export const useMore = () => use(MoreContext)
 export function useSend(): Send {
   const server = use(SendContext), act = useAct()
   return server ?? ((a, done, undo) => Promise.resolve(act(a, done, undo)))
