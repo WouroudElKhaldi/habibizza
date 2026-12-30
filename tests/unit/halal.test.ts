@@ -18,6 +18,10 @@ describe('halal marks', () => {
     const untagged = [...ingredients.values()].filter((i) => (pork.test(i.key) && !i.tags.includes('contains-pork')) || (alcohol.test(i.key) && !i.tags.includes('contains-alcohol')))
     expect(untagged.filter((i) => !/beef|turkey|halal|vegan|free/.test(i.key)).map((i) => i.key)).toEqual([])
   })
+  it('every ingredient with pork says so in both languages, and nothing else does', () => {
+    const says = (i: { name: string; nameAr: string }) => [/\bpork\b/i.test(i.name), /خنزير/.test(i.nameAr)]
+    for (const i of ingredients.values()) expect([i.key, ...says(i)]).toEqual([i.key, i.tags.includes('contains-pork'), i.tags.includes('contains-pork')])
+  })
   it('one pork topping on one half is enough, and taking it off again brings the halal mark back', () => {
     const p = by('margherita'), pork: Choice = { key: 'pork-pepperoni', portion: 'LEFT', intensity: 'LIGHT' }
     expect(halalFor(p, { ...line(w, 'margherita').pick, choices: [pork] })).toEqual({ status: 'NOT_HALAL', because: ['pork'] })
@@ -28,6 +32,8 @@ describe('halal marks', () => {
     const h = halalOf([ingredient('marshmallow').tags])
     expect(h).toEqual({ status: 'NOT_HALAL', because: [] })
     expect([halalLabel(h)[0], halalShort(h)[0]]).toEqual(['Not confirmed as halal', 'Halal not confirmed'])
+    // A label that starts with the word halal is read as halal.
+    expect([halalLabel(h)[1], halalShort(h)[1]]).toEqual(['لم يُؤكَّد أنه حلال', 'لم يُؤكَّد أنه حلال'])
   })
   it('pork and alcohol together are both named', () => {
     const h = halalFor(by('vodka-pie'), line(w, 'vodka-pie', { choices: [{ key: 'pork-bacon', portion: 'WHOLE', intensity: 'NORMAL' }] }).pick)

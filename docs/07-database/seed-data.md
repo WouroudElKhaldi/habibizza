@@ -9,6 +9,7 @@
 
 - The seed refuses to run Demo or Load when `NODE_ENV=production`.
 - Base and Catalogue only add what is missing, so they never undo what the owner or the chef changed. The one exception: the owner role always gets every permission.
+- A better name in the catalogue does not reach a database that already has the old one. It needs a migration that changes only names that are still ours, as `names_that_say_pork` does.
 - Catalogue pizzas have no price yet. Demo switches on the pizzas it needs, whether Catalogue ran or not. A second Demo changes nothing, because orders cannot be deleted.
 - Branches, plans, tables and people come from `packages/fixtures`, so the demo and the screens show the same restaurant. Phone numbers and emails of the branches are made up.
 - A demo from before the three branches has to be made again: the seed says so and changes nothing.

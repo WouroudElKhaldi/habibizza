@@ -94,33 +94,33 @@ Spice: 0 none, 3 very hot.
 | Margherita | مارغريتا | neapolitan | San Marzano crushed | Fior di latte, Fresh basil | 0 | halal-possible, vegetarian |
 | Margherita di bufala | مارغريتا بوفالا | neapolitan | San Marzano crushed | Buffalo mozzarella, Fresh basil | 0 | halal-possible, vegetarian |
 | Marinara | مارينارا | neapolitan | San Marzano crushed | Roasted garlic, Oregano | 0 | halal-possible, vegan |
-| Diavola | ديافولا | neapolitan | San Marzano crushed | Mozzarella, Spicy salami, Chili oil | 2 | **pork** |
+| Diavola | ديافولا | neapolitan | San Marzano crushed | Mozzarella, Spicy salami (pork), Chili oil | 2 | **pork** |
 | Napoletana with anchovy | نابوليتانا | romana-tonda | Tomato sauce | Mozzarella, Anchovies, Capers, Oregano | 0 | halal-possible |
-| Capricciosa | كابريتشوزا | romana-tonda | Tomato sauce | Mozzarella, Cooked ham, Mushrooms, Artichoke, Black olives | 0 | **pork** |
-| Quattro stagioni | الفصول الأربعة | romana-tonda | Tomato sauce | Mozzarella, Cooked ham, Mushrooms, Artichoke, Black olives | 0 | **pork** |
+| Capricciosa | كابريتشوزا | romana-tonda | Tomato sauce | Mozzarella, Cooked ham (pork), Mushrooms, Artichoke, Black olives | 0 | **pork** |
+| Quattro stagioni | الفصول الأربعة | romana-tonda | Tomato sauce | Mozzarella, Cooked ham (pork), Mushrooms, Artichoke, Black olives | 0 | **pork** |
 | Quattro formaggi | أربع أجبان | neapolitan | Garlic olive oil | Mozzarella, Gorgonzola, Fontina, Parmesan | 0 | halal-possible |
 | Funghi | فطر | neapolitan | Tomato sauce | Mozzarella, Mushrooms, Oregano | 0 | halal-possible, vegetarian |
-| Prosciutto e funghi | بروشوتو وفطر | neapolitan | Tomato sauce | Mozzarella, Cooked ham, Mushrooms | 0 | **pork** |
-| Prosciutto e rucola | بروشوتو وجرجير | neapolitan | Tomato sauce | Mozzarella, Prosciutto crudo, Rocket, Parmesan | 0 | **pork** |
+| Prosciutto e funghi | بروشوتو وفطر | neapolitan | Tomato sauce | Mozzarella, Cooked ham (pork), Mushrooms | 0 | **pork** |
+| Prosciutto e rucola | بروشوتو وجرجير | neapolitan | Tomato sauce | Mozzarella, Prosciutto crudo (pork), Rocket, Parmesan | 0 | **pork** |
 | Bresaola, rocket and parmesan | بريزاولا وجرجير | romana-tonda | Garlic olive oil | Mozzarella, Bresaola, Rocket, Parmesan | 0 | halal-possible |
 | Ortolana | أورتولانا | neapolitan | Tomato sauce | Mozzarella, Aubergine, Courgette, Roasted red pepper | 0 | halal-possible, vegetarian |
 | Parmigiana | بارميجانا | neapolitan | San Marzano crushed | Mozzarella, Aubergine, Parmesan, Fresh basil | 0 | halal-possible |
-| Salsiccia e friarielli | سجق وبروكولي | neapolitan | Garlic olive oil | Provola affumicata, Italian sausage, Broccoli | 1 | **pork** |
-| Nduja and honey | ندويا وعسل | neapolitan | San Marzano crushed | Fior di latte, Nduja, Honey | 3 | **pork** |
-| Carbonara pizza | كاربونارا | neapolitan | White cream sauce | Mozzarella, Guanciale, Egg, Pecorino | 0 | **pork** |
+| Salsiccia e friarielli | نقانق خنزير وبروكولي | neapolitan | Garlic olive oil | Provola affumicata, Italian sausage (pork), Broccoli | 1 | **pork** |
+| Nduja and honey | ندويا وعسل | neapolitan | San Marzano crushed | Fior di latte, Nduja (pork), Honey | 3 | **pork** |
+| Carbonara pizza | كاربونارا | neapolitan | White cream sauce | Mozzarella, Guanciale (pork), Egg, Pecorino | 0 | **pork** |
 | Cacio e pepe | كاتشو إي بيبي | al-taglio | White cream sauce | Pecorino, Mozzarella | 0 | halal-possible |
-| Amatriciana | أماتريتشانا | romana-tonda | Tomato sauce | Mozzarella, Guanciale, Pecorino | 1 | **pork** |
+| Amatriciana | أماتريتشانا | romana-tonda | Tomato sauce | Mozzarella, Guanciale (pork), Pecorino | 1 | **pork** |
 | Tartufo | كمأة | neapolitan | Truffle cream | Fior di latte, Porcini, Truffle | 0 | halal-possible, vegetarian |
 | Burrata e pomodorini | بوراتا وطماطم كرزية | neapolitan | Basil pesto | Burrata, Cherry tomato, Fresh basil | 0 | halal-possible, vegetarian |
-| Mortadella and pistachio | مرتديلا وفستق | neapolitan | Garlic olive oil | Burrata, Mortadella with pistachio, Pistachio | 0 | **pork** |
+| Mortadella and pistachio | مرتديلا وفستق | neapolitan | Garlic olive oil | Burrata, Mortadella with pistachio (pork), Pistachio | 0 | **pork** |
 | Tonno e cipolla | تونا وبصل | romana-tonda | Tomato sauce | Mozzarella, Tuna, Red onion | 0 | halal-possible |
 | Frutti di mare | فواكه البحر | neapolitan | San Marzano crushed | Shrimp, Calamari, Mussels, Parsley | 1 | halal-possible |
 | Patate e rosmarino | بطاطا وإكليل الجبل | al-taglio | Garlic olive oil | Potato slices, Rosemary, Provola affumicata | 0 | halal-possible, vegetarian |
 | Gorgonzola e pere | غورغونزولا وإجاص | pinsa | Garlic olive oil | Gorgonzola, Mozzarella, Pear, Walnuts | 0 | halal-possible, vegetarian |
-| Fichi e prosciutto | تين وبروشوتو | pinsa | Garlic olive oil | Goat cheese, Fig, Prosciutto crudo | 0 | **pork** |
+| Fichi e prosciutto | تين وبروشوتو | pinsa | Garlic olive oil | Goat cheese, Fig, Prosciutto crudo (pork) | 0 | **pork** |
 | Sfincione palermitano | سفينتشوني | sfincione | Tomato sauce | Anchovies, Caramelised onion, Pecorino, Oregano | 0 | halal-possible |
 | Montanara | مونتانارا مقلية | fritta | San Marzano crushed | Provola affumicata, Fresh basil | 0 | halal-possible, vegetarian |
-| Calzone classico | كالزوني | calzone | Tomato sauce | Ricotta, Mozzarella, Cooked ham | 0 | **pork** |
+| Calzone classico | كالزوني | calzone | Tomato sauce | Ricotta, Mozzarella, Cooked ham (pork) | 0 | **pork** |
 | Focaccia genovese | فوكاشيا | focaccia | Garlic olive oil | Rosemary | 0 | halal-possible, vegan |
 
 ### American
@@ -139,7 +139,7 @@ Spice: 0 none, 3 very hot.
 | Cheeseburger | تشيز برغر | greek-pan | Honey mustard | Cheddar, Ground beef, Pickles, Red onion, Fresh tomato | 0 | halal-possible |
 | White clam | محار أبيض | new-haven | Garlic olive oil | Clams, Pecorino, Oregano | 0 | halal-possible |
 | Detroit red top | ديترويت | detroit | Tomato sauce | Brick cheese, Beef pepperoni | 1 | halal-possible |
-| Chicago deep dish sausage | شيكاغو | chicago-deep | San Marzano crushed | Mozzarella, Italian sausage, Parmesan | 0 | **pork** |
+| Chicago deep dish sausage | شيكاغو | chicago-deep | San Marzano crushed | Mozzarella, Italian sausage (pork), Parmesan | 0 | **pork** |
 | St. Louis deluxe | سانت لويس | st-louis | Tomato sauce | Provel, Beef pepperoni, Green pepper | 0 | halal-possible |
 | Hot honey pepperoni | بيبروني وعسل حار | detroit | Tomato sauce | Mozzarella, Beef pepperoni, Hot honey | 2 | halal-possible |
 | Vodka sauce pie | صلصة الفودكا | grandma | Vodka sauce | Fior di latte, Fresh basil | 0 | **alcohol**, vegetarian |
@@ -158,7 +158,7 @@ Spice: 0 none, 3 very hot.
 |---|---|---|---|---|---|---|
 | Mexicana | مكسيكية | mexican | Salsa roja | Mozzarella, Ground beef, Jalapeño, Red onion, Sweetcorn, Black beans | 2 | halal-possible |
 | Taco pizza | تاكو | quad-cities | Refried beans | Cheddar, Ground beef, Fresh tomato, Crushed chips | 1 | halal-possible |
-| Al pastor | ال باستور | mexican | Salsa roja | Oaxaca, Al pastor pork, Pineapple, Coriander | 2 | **pork** |
+| Al pastor | ال باستور (خنزير) | mexican | Salsa roja | Oaxaca, Al pastor pork, Pineapple, Coriander | 2 | **pork** |
 | Chicken tinga | دجاج تينغا | mexican | Chipotle cream | Oaxaca, Chicken tinga, Red onion, Queso fresco | 2 | halal-possible |
 | Birria | بيريا | mexican | Salsa roja | Oaxaca, Birria beef, Coriander, Red onion | 2 | halal-possible |
 | Carne asada | كارني أسادا | mexican | Salsa verde | Oaxaca, Carne asada, Avocado, Cotija | 1 | halal-possible |
@@ -187,7 +187,7 @@ Spice: 0 none, 3 very hot.
 | Gyros | جيروس | greek-pan | White cream sauce | Feta, Kebab doner, Red onion, Fresh tomato | 0 | halal-possible |
 | Swedish kebab pizza | كباب سويدية | swedish | Tomato sauce | Mozzarella, Kebab doner, Red onion, Pepperoncini | 1 | halal-possible |
 | Swedish banana curry | موز وكاري | swedish | Tomato sauce | Mozzarella, Turkey ham, Banana, Curry sauce, Peanuts | 1 | halal-possible |
-| Magyaros | مجرية | langos | Tomato sauce | Mozzarella, Spicy salami, Pork bacon, Red onion, Fresh chili | 2 | **pork** |
+| Magyaros | مجرية | langos | Tomato sauce | Mozzarella, Spicy salami (pork), Pork bacon, Red onion, Fresh chili | 2 | **pork** |
 | Lángos | لانغوش | langos | Creme fraiche | Emmental, Roasted garlic | 0 | halal-possible, vegetarian |
 | Zapiekanka | زابيكانكا | zapiekanka | Tomato sauce | Mushrooms, Emmental, Spring onion | 0 | halal-possible, vegetarian |
 | Khachapuri adjaruli | خاتشابوري | khachapuri | Garlic olive oil | Mozzarella, Feta, Egg | 0 | halal-possible, vegetarian |
@@ -237,7 +237,7 @@ Spice: 0 none, 3 very hot.
 | Mandi lamb | مندي لحم | yemeni | Tomato sauce | Mozzarella, Boiled lamb, Crispy onion, Shatta | 1 | halal-possible |
 | Iraqi kebab and amba | كباب عراقي وعمبة | iraqi | Amba | Minced lamb, Red onion, Parsley | 1 | halal-possible |
 | Tunisian harissa tuna | تونسية تونا وهريسة | maghreb | Harissa | Mozzarella, Tuna, Egg, Black olives | 3 | halal-possible |
-| Algerian carré | كاري جزائرية | maghreb | Tomato sauce | Emmental, Black olives, Anchovies | 0 | halal-possible |
+| Algerian carré | كاريه جزائرية | maghreb | Tomato sauce | Emmental, Black olives, Anchovies | 0 | halal-possible |
 | Moroccan merguez | مرقاز مغربي | maghreb | Harissa | Mozzarella, Merguez, Roasted red pepper, Egg | 3 | halal-possible |
 | Moroccan kefta tagine | طاجين كفتة | maghreb | Tomato sauce | Kafta, Egg, Coriander | 1 | halal-possible |
 | Turkish pide kıymalı | بيده باللحم | pide | Tomato sauce | Minced lamb, Green pepper, Kashkaval | 1 | halal-possible |
@@ -296,7 +296,7 @@ Spice: 0 none, 3 very hot.
 | Peppered kangaroo | كنغر بالفلفل | Tomato sauce, Kangaroo, Roasted red pepper, Mozzarella | Australian Heritage Hotel, Sydney | found in sources | halal-possible |
 | Haggis | هاغيس | Tomato sauce, Haggis, Cheddar | Scotland | found in sources | halal-possible |
 | Snails and garlic butter | حلزون بالثوم | Garlic olive oil, Escargot, Parsley, Emmental | France-inspired | found in sources | **check halal** |
-| Crickets | صراصير | Salsa roja, Crickets, Avocado, Oaxaca | United Kingdom and beyond | found in sources | **check halal** |
+| Crickets | صراصير الليل | Salsa roja, Crickets, Avocado, Oaxaca | United Kingdom and beyond | found in sources | **check halal** |
 | Crown crust of mini burgers | تاج البرغر | Tomato sauce, Mini burgers, Cheddar, Fresh tomato | Pizza Hut Middle East | found in sources | halal-possible |
 | Chicken nugget crown | تاج الناغتس | Ranch, Crispy chicken, Mozzarella | Pizza Hut Middle East | found in sources | halal-possible |
 | Hundreds of cheeses | مئات الأجبان | Creme fraiche, Mozzarella, Brie, Camembert, Gruyere, Reblochon, Goat cheese, Blue cheese | France, Guinness record: 1,001 cheeses | found in sources | halal-possible, vegetarian |
@@ -499,20 +499,20 @@ Spice: 0 none, 3 very hot.
 |---|---|---|---|
 | Beef pepperoni | بيبروني بقري | halal-possible |  |
 | Pork pepperoni | بيبروني خنزير | **pork** |  |
-| Spicy salami | سلامي حار | **pork** |  |
-| Prosciutto crudo | بروشوتو | **pork** |  |
-| Cooked ham | جامبون خنزير | **pork** |  |
+| Spicy salami (pork) | سلامي خنزير حار | **pork** |  |
+| Prosciutto crudo (pork) | بروشوتو (خنزير) | **pork** |  |
+| Cooked ham (pork) | جامبون خنزير | **pork** |  |
 | Turkey ham | حبش مدخن | halal-possible |  |
 | Bresaola | بريزاولا بقري | halal-possible |  |
 | Beef bacon | بيكون بقري | halal-possible |  |
 | Pork bacon | بيكون خنزير | **pork** |  |
-| Guanciale | غوانتشالي | **pork** |  |
-| Nduja | ندويا | **pork** |  |
-| Mortadella with pistachio | مرتديلا بالفستق | **pork** | nuts |
+| Guanciale (pork) | غوانتشالي (خنزير) | **pork** |  |
+| Nduja (pork) | ندويا (خنزير) | **pork** |  |
+| Mortadella with pistachio (pork) | مرتديلا خنزير بالفستق | **pork** | nuts |
 | Beef mortadella | مرتديلا بقري | halal-possible |  |
-| Italian sausage | سجق إيطالي | **pork** |  |
-| Speck | سبيك | **pork** |  |
-| Porchetta | بوركيتا | **pork** |  |
+| Italian sausage (pork) | نقانق خنزير إيطالية | **pork** |  |
+| Speck (pork) | سبيك (خنزير) | **pork** |  |
+| Porchetta (pork) | بوركيتا (خنزير) | **pork** |  |
 | Meatballs | كرات لحم | halal-possible | egg, gluten |
 | Ground beef | لحم مفروم | halal-possible |  |
 | Steak strips | شرائح ستيك | halal-possible |  |
@@ -544,7 +544,7 @@ Spice: 0 none, 3 very hot.
 | Boiled lamb | لحم غنم مسلوق | halal-possible |  |
 | Chorizo beef | تشوريزو بقري | halal-possible |  |
 | Chorizo pork | تشوريزو خنزير | **pork** |  |
-| Al pastor pork | ال باستور | **pork** |  |
+| Al pastor pork | ال باستور (خنزير) | **pork** |  |
 | Carne asada | كارني أسادا | halal-possible |  |
 | Chicken tinga | دجاج تينغا | halal-possible |  |
 | Birria beef | بيريا بقري | halal-possible |  |
@@ -687,7 +687,7 @@ Spice: 0 none, 3 very hot.
 | Chili oil | زيت حار | halal-possible, vegan |  |
 | Tajin | تاهين | halal-possible, vegan |  |
 | Edible gold | ذهب للأكل | halal-possible, vegan |  |
-| Crickets | صراصير | **check halal** |  |
+| Crickets | صراصير الليل | **check halal** |  |
 | Popcorn | بوشار | halal-possible, vegan |  |
 | Crushed chips | تشيبس | halal-possible, vegan |  |
 | Fried chicken skin | جلد دجاج مقرمش | halal-possible |  |

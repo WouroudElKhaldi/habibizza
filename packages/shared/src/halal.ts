@@ -18,7 +18,7 @@ export function halalLabel(h: Halal): Text {
 }
 export function halalShort(h: Halal): Text {
   if (h.status === 'HALAL') return ['Halal', 'حلال']
-  if (!h.because.length) return ['Halal not confirmed', 'حلال غير مؤكد']
+  if (!h.because.length) return ['Halal not confirmed', 'لم يُؤكَّد أنه حلال']
   if (h.because.length === 2) return ['Not halal · pork, alcohol', 'غير حلال · خنزير وكحول']
   return h.because[0] === 'pork' ? ['Not halal · pork', 'غير حلال · خنزير'] : ['Not halal · alcohol', 'غير حلال · كحول']
 }

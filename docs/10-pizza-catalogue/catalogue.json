@@ -2155,8 +2155,8 @@
   },
   {
    "key": "spicy-salami",
-   "name": "Spicy salami",
-   "nameAr": "سلامي حار",
+   "name": "Spicy salami (pork)",
+   "nameAr": "سلامي خنزير حار",
    "kind": "meat",
    "tags": [
     "contains-pork"
@@ -2165,8 +2165,8 @@
   },
   {
    "key": "prosciutto-crudo",
-   "name": "Prosciutto crudo",
-   "nameAr": "بروشوتو",
+   "name": "Prosciutto crudo (pork)",
+   "nameAr": "بروشوتو (خنزير)",
    "kind": "meat",
    "tags": [
     "contains-pork"
@@ -2175,7 +2175,7 @@
   },
   {
    "key": "cooked-ham",
-   "name": "Cooked ham",
+   "name": "Cooked ham (pork)",
    "nameAr": "جامبون خنزير",
    "kind": "meat",
    "tags": [
@@ -2225,8 +2225,8 @@
   },
   {
    "key": "guanciale",
-   "name": "Guanciale",
-   "nameAr": "غوانتشالي",
+   "name": "Guanciale (pork)",
+   "nameAr": "غوانتشالي (خنزير)",
    "kind": "meat",
    "tags": [
     "contains-pork"
@@ -2235,8 +2235,8 @@
   },
   {
    "key": "nduja",
-   "name": "Nduja",
-   "nameAr": "ندويا",
+   "name": "Nduja (pork)",
+   "nameAr": "ندويا (خنزير)",
    "kind": "meat",
    "tags": [
     "contains-pork"
@@ -2245,8 +2245,8 @@
   },
   {
    "key": "mortadella-with-pistachio",
-   "name": "Mortadella with pistachio",
-   "nameAr": "مرتديلا بالفستق",
+   "name": "Mortadella with pistachio (pork)",
+   "nameAr": "مرتديلا خنزير بالفستق",
    "kind": "meat",
    "tags": [
     "contains-pork"
@@ -2267,8 +2267,8 @@
   },
   {
    "key": "italian-sausage",
-   "name": "Italian sausage",
-   "nameAr": "سجق إيطالي",
+   "name": "Italian sausage (pork)",
+   "nameAr": "نقانق خنزير إيطالية",
    "kind": "meat",
    "tags": [
     "contains-pork"
@@ -2277,8 +2277,8 @@
   },
   {
    "key": "speck",
-   "name": "Speck",
-   "nameAr": "سبيك",
+   "name": "Speck (pork)",
+   "nameAr": "سبيك (خنزير)",
    "kind": "meat",
    "tags": [
     "contains-pork"
@@ -2287,8 +2287,8 @@
   },
   {
    "key": "porchetta",
-   "name": "Porchetta",
-   "nameAr": "بوركيتا",
+   "name": "Porchetta (pork)",
+   "nameAr": "بوركيتا (خنزير)",
    "kind": "meat",
    "tags": [
     "contains-pork"
@@ -2628,7 +2628,7 @@
   {
    "key": "al-pastor-pork",
    "name": "Al pastor pork",
-   "nameAr": "ال باستور",
+   "nameAr": "ال باستور (خنزير)",
    "kind": "meat",
    "tags": [
     "contains-pork"
@@ -4029,7 +4029,7 @@
   {
    "key": "crickets",
    "name": "Crickets",
-   "nameAr": "صراصير",
+   "nameAr": "صراصير الليل",
    "kind": "finish",
    "tags": [
     "religious-review"
@@ -4557,7 +4557,7 @@
   },
   {
    "name": "Salsiccia e friarielli",
-   "nameAr": "سجق وبروكولي",
+   "nameAr": "نقانق خنزير وبروكولي",
    "region": "Italian",
    "style": "neapolitan",
    "sauce": "garlic-olive-oil",
@@ -6920,7 +6920,7 @@
   },
   {
    "name": "Algerian carré",
-   "nameAr": "كاري جزائرية",
+   "nameAr": "كاريه جزائرية",
    "region": "Arabic and Middle Eastern",
    "style": "maghreb",
    "sauce": "tomato-sauce",
@@ -7858,7 +7858,7 @@
   },
   {
    "name": "Crickets",
-   "nameAr": "صراصير",
+   "nameAr": "صراصير الليل",
    "sauce": "salsa-roja",
    "toppings": [
     "crickets",
