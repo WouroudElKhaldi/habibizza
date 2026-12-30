@@ -29,7 +29,7 @@ export default function Builder() {
   const product = findProduct(world, params.id), line = me.basket.find((l) => l.id === params.line)
   const [pick, setPick] = useState<Pick>(() => { const given = safeParse(params.pick); return line?.pick ?? (given && given.productId === params.id ? given : product ? defaultPick(product) : { productId: '', size: 'M', choices: [], removed: [] }) })
   const [qty, setQty] = useState(line?.qty ?? 1), [step, setStep] = useState<Step>('size'), [details, setDetails] = useState(false), pizzaRef = useRef<HostInstance | null>(null)
-  const col = Math.min(win.width, 480), size = Math.max(150, Math.min(220, win.height * 0.27))
+  const col = Math.min(win.width, 480), low = win.height < 500, size = low ? 72 : Math.max(150, Math.min(220, win.height * 0.27))
   const scale = useSpringValue(product?.variants.find((v) => v.code === pick.size)?.visualScale ?? 1, 'box'), grow = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
   const halvesFor = useMemo(() => visibleProducts(world).filter((p) => isPizza(p) && p.kind === 'PIZZA' && !p.base.split && p.id !== product?.id && (!me.halalOnly || halalFor(p).status === 'HALAL')), [world, product?.id, me.halalOnly])
   const back = () => (router.canGoBack() ? router.back() : router.replace('/menu'))
@@ -59,6 +59,13 @@ export default function Builder() {
   const group = product.groups.find((g) => g.key === step), keys = new Set(group?.options.map((o) => o.key))
   const options = group?.options.filter((o) => !me.halalOnly || isHalal(o.key)) ?? [], hidden = (group?.options.length ?? 0) - options.length
   const count = (k: Step) => { const g = product.groups.find((x) => x.key === k); return k === 'off' ? pick.removed.length : g?.display === 'multiple' ? pick.choices.filter((x) => g.options.some((o) => o.key === x.key)).length : 0 }
+  // A folded phone or one on its side: a small pizza that scrolls away, so the choices keep their room.
+  const hero = (
+    <View style={low && [s.row, { gap: sp.x3 }]}>
+      <View style={[s.center, { height: size * 1.14 }]}><View ref={pizzaRef} collapsable={false} style={{ width: size, height: size }}><Animated.View style={grow}>{scene ? <PizzaCanvas scene={scene} size={size} plate /> : <ProductPicture product={product} size={size} />}</Animated.View></View></View>
+      <View style={[s.wrap, low ? s.fill : { justifyContent: 'center', paddingHorizontal: sp.x4 }, { gap: sp.x2, minHeight: sp.x8, alignItems: 'center' }]} accessibilityLiveRegion="polite"><HalalMark halal={halal} />{allergens.length > 0 && <Txt v="caption" c="textMuted">{t('Contains: ', 'يحتوي على: ')}{allergens.map((a) => allergenNames[a]?.[i] ?? a).join(t(', ', '، '))}</Txt>}</View>
+    </View>
+  )
   return (
     <View style={[s.fill, { backgroundColor: c.bg, paddingTop: inset.top }]}>
       <View style={[s.row, { minHeight: sz.button, paddingHorizontal: sp.x2 }]}>
@@ -67,19 +74,19 @@ export default function Builder() {
         <IconButton name="info" label={t('Details and allergens', 'التفاصيل ومسببات الحساسية')} onPress={() => setDetails(true)} />
         {pizza && <IconButton name="swap" tone="filled" label={t('Surprise me', 'فاجئني')} onPress={surprise} />}
       </View>
-      <View style={[s.center, { height: size * 1.14 }]}><View ref={pizzaRef} collapsable={false} style={{ width: size, height: size }}><Animated.View style={grow}>{scene ? <PizzaCanvas scene={scene} size={size} plate /> : <ProductPicture product={product} size={size} />}</Animated.View></View></View>
-      <View style={[s.wrap, { justifyContent: 'center', gap: sp.x2, paddingHorizontal: sp.x4, minHeight: sp.x8, alignItems: 'center' }]} accessibilityLiveRegion="polite"><HalalMark halal={halal} />{allergens.length > 0 && <Txt v="caption" c="textMuted">{t('Contains: ', 'يحتوي على: ')}{allergens.map((a) => allergenNames[a]?.[i] ?? a).join(t(', ', '، '))}</Txt>}</View>
+      {!low && hero}
       {pizza && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: sp.x1 }} contentContainerStyle={{ paddingHorizontal: sp.x4, paddingVertical: sp.x1, gap: sp.x2 }}>
         {steps.map(([k, label]) => <Pill key={k} title={label[i] + (count(k) ? ` · ${count(k)}` : '')} on={step === k} onPress={() => setStep(k)} />)}
       </ScrollView>}
       <ScrollView showsVerticalScrollIndicator={false} style={s.fill} contentContainerStyle={{ padding: sp.x4, gap: sp.x2 }}>
+        {low && hero}
         {!pizza && <Txt v="bodyLg">{product.description[i]}</Txt>}
         {pizza && step === 'size' && <View style={{ gap: sp.x4 }}>
           <View style={{ alignItems: 'center' }}><SizeSwitch product={product} pick={pick} setPick={setPick} light width={Math.min(col - sp.x4 * 2, 96 * 3 * k + 8)} /></View>
           {!product.base.split && <View style={{ gap: sp.x2 }}>
             <Txt v="label">{t('Half and half', 'نصف ونصف')}</Txt><Txt v="caption" c="textMuted">{t('Pick a second pizza for the right side. You pay for the dearer half.', 'اختر بيتزا ثانية للنصف الأيمن. تدفع سعر النصف الأعلى.')}</Txt>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -sp.x4 }} contentContainerStyle={{ gap: sp.x2, paddingHorizontal: sp.x4, paddingVertical: sp.x1 }}>
-              {halvesFor.map((p) => { const on = pick.other === p.id; return <Press key={p.id} role="checkbox" checked={on} label={p.name[i]} disabled={soldOut(world, p)} onPress={() => setPick((x) => { const { other: _old, ...rest } = x; return on ? rest : { ...rest, other: p.id, removed: [] } })} style={{ width: 112 * k, padding: sp.x2, alignItems: 'center', gap: sp.x1, borderRadius: rad.lg, borderWidth: 2, borderColor: on ? c.brandInk : c.border, backgroundColor: c.surfaceRaised }}><ProductPicture product={p} size={68} /><Txt v="caption" numberOfLines={2} style={{ textAlign: 'center', minHeight: 36 * k }}>{p.name[i]}</Txt></Press> })}
+              {halvesFor.map((p) => { const on = pick.other === p.id; return <Press key={p.id} role="checkbox" checked={on} label={p.name[i]} disabled={soldOut(world, p)} onPress={() => setPick((x) => { const { other: _old, ...rest } = x; return on ? rest : { ...rest, other: p.id, removed: [] } })} style={{ width: 112 * k, padding: sp.x2, alignItems: 'center', gap: sp.x1, borderRadius: rad.lg, borderWidth: 2, borderColor: on ? c.brandInk : c.border, backgroundColor: c.surfaceRaised }}><ProductPicture product={p} size={68} /><Txt v="caption" numberOfLines={3} style={{ textAlign: 'center', minHeight: 36 * k }}>{p.name[i]}</Txt></Press> })}
             </ScrollView>
           </View>}
         </View>}
