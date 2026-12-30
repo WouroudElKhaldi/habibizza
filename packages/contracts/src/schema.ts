@@ -9978,6 +9978,8 @@ export interface operations {
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
                 status?: "PENDING" | "CONFIRMED" | "PREPARING" | "READY" | "OUT_FOR_DELIVERY" | "DELIVERED" | "PAYMENT_FAILED" | "REJECTED" | "CANCELLED" | "REFUNDED";
+                /** @description True: only orders that somebody still has to do something for, from PENDING to OUT_FOR_DELIVERY. False: only the others */
+                open?: boolean;
                 fulfilment?: "DELIVERY" | "PICKUP" | "DINE_IN";
                 q?: string;
                 /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */

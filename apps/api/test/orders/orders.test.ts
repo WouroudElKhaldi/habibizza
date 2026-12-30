@@ -129,6 +129,11 @@ describe('the order desk', () => {
     expect([seen.contactPhone, seen.deliveryAddress, seen.order.status]).toEqual([null, null, 'CANCELLED'])
     expect((await get<Page>('owner', '/staff/orders')).code).toBe('VALIDATION_FAILED')
     expect((await get<Page>('owner', `/staff/orders?branchId=${r.B}`)).json.items).toEqual([])
+    // One question instead of five for everything that is still running.
+    const running = await placed({ status: 'READY' }), states = async (rest: string) => new Set((await get<Page>('cashier', `/staff/orders?limit=100&${rest}`)).json.items.map((o) => o.order.status))
+    const over = ['DELIVERED', 'PAYMENT_FAILED', 'REJECTED', 'CANCELLED', 'REFUNDED'], [on, off] = [await states('open=true'), await states('open=false')]
+    expect([on.has('READY'), over.some((x) => on.has(x)), off.has('CANCELLED'), [...off].every((x) => over.includes(x)), running.id.length]).toEqual([true, false, true, true, 36])
+    expect([(await states('open=true&status=CANCELLED')).size, (await get('cashier', '/staff/orders?open=maybe')).code]).toEqual([0, 'VALIDATION_FAILED'])
     expect((await get('cashier', '/staff/orders?cursor=nonsense')).code).toBe('VALIDATION_FAILED')
   })
 })

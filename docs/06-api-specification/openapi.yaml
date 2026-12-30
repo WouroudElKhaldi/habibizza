@@ -3697,6 +3697,11 @@ paths:
           - REJECTED
           - CANCELLED
           - REFUNDED
+      - name: open
+        in: query
+        description: "True: only orders that somebody still has to do something for, from PENDING to OUT_FOR_DELIVERY. False: only the others"
+        schema:
+          type: boolean
       - name: fulfilment
         in: query
         schema:

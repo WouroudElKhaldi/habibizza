@@ -43,6 +43,9 @@ const kitchenItem = (i: Dish, now = new Date()) => ({
 export const actorIn = (branchId: string): Actor => { const { userId, access } = me(); return { type: 'STAFF', userId, permissions: new Set([...access.keys()].filter((p) => may(access, p, branchId))) } }
 
 /** The orders of a branch and its kitchen. */
+/** Somebody still has to do something. */
+const running: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY']
+
 export class Desk {
   private readonly db: Database
   readonly books: Books
@@ -54,14 +57,14 @@ export class Desk {
   private async read(id: string) { const [o] = await this.view([await this.db.q.order.findUniqueOrThrow({ where: { id }, include: parts })]); return o }
 
   async list({ query }: Input) {
-    const { branchId: asked, status, fulfilment, q } = query as { branchId?: string; status?: OrderStatus; fulfilment?: FulfilmentType; q?: string }
+    const { branchId: asked, status, open, fulfilment, q } = query as { branchId?: string; status?: OrderStatus; open?: boolean; fulfilment?: FulfilmentType; q?: string }
     const branchId = oneBranch('orders.read', asked), limit = Number(query['limit'] ?? 20), after = pageAfter(query['cursor']), text = q && clean(q, 'q')
     const looksFor: Prisma.OrderWhereInput[] = text ? [
       ...(/^#?\d{1,15}$/.test(text) ? [{ orderNumber: BigInt(text.replace('#', '')) }] : []), { contactName: { contains: text, mode: 'insensitive' as const } },
       // Whoever may not see a phone number cannot find out by searching whose it is.
       ...(/^\+?\d{4,}$/.test(text) && may(me().access, 'customers.read', branchId) ? [{ contactPhone: { contains: text } }] : []),
     ] : []
-    const rows = await this.db.q.order.findMany({ where: { branchId, ...(after ? { id: { lt: after } } : {}), ...(status ? { status } : {}), ...(fulfilment ? { fulfilment } : {}), ...(looksFor.length ? { OR: looksFor } : {}) }, orderBy: { id: 'desc' }, take: limit + 1, include: parts })
+    const rows = await this.db.q.order.findMany({ where: { branchId, ...(after ? { id: { lt: after } } : {}), AND: [...(status ? [{ status }] : []), ...(open === undefined ? [] : [{ status: open ? { in: running } : { notIn: running } }])], ...(fulfilment ? { fulfilment } : {}), ...(looksFor.length ? { OR: looksFor } : {}) }, orderBy: { id: 'desc' }, take: limit + 1, include: parts })
     return { items: await this.view(rows.slice(0, limit)), nextCursor: rows.length > limit ? rows[limit - 1]?.id ?? null : null }
   }
   /** Before `one`: Nest takes the first address that fits, and "events" would be the id of an order. */
