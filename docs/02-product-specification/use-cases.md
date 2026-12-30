@@ -101,7 +101,7 @@ Other paths:
 4. Customer reads a 4-digit code; rider types it; done.
 
 Other paths:
-- Customer absent: FAILED with a reason; desk decides.
+- Customer absent: FAILED with a reason; the order is cancelled and paid money goes back.
 - Phone without position: map hides, time stays.
 
 ## UC-08 Change what someone can do
