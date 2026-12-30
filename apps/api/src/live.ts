@@ -35,6 +35,8 @@ export class Live {
     res.once('close', reader.end)
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
     res.setHeader('X-Accel-Buffering', 'no')
+    // Without no-transform a web server in between (the dashboard's) packs the line and keeps every word until the packet is full.
+    res.setHeader('Cache-Control', 'no-store, no-transform')
     res.status(200).write('retry: 3000\n\n')
     // First listen, then read what was missed: nothing can fall in between.
     this.readers.set(channel, set.add(reader))
