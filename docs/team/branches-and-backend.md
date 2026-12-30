@@ -40,8 +40,8 @@ B builds
 | Contract, `openapi.yaml` | A | `docs/06-api-specification/openapi.yaml`, `packages/contracts` |
 | Pure rules of 10 to 13 | C, done | `*.rules.ts`, `apps/api/test/rules`; task in `backend-rules.md` |
 | 9 Sign-in and permissions | D, done | modules auth, users, access. Codes by email (free), no SMS. The open staff list goes away only in phase 14 (ADR-026) |
-| 10 Menu, 11 Basket | C; 10 done but for the leftovers, 11 now | modules catalog, customization, inventory, looks, branches, pricing, cart, promotions, addresses |
-| 12 Payments, 13 Orders and tables | D, 12 now (drawer, cash, refunds, simulated Whish); 13 after 11 | Whish only simulated, own QR code confirmed by hand |
+| 10 Menu, 11 Basket | C, done; `basket.md` says how to use it | modules catalog, customization, inventory, looks, branches, pricing, cart, promotions, addresses |
+| 12 Payments, 13 Orders and tables | D, 12 done, `till-and-payments.md`; 13 now | Whish only simulated, own QR code confirmed by hand |
 | 14 Connect the screens | A dashboard and website, B phone and table page | one screen at a time. The website is first: `NEXT_PUBLIC_API_URL` switches it to the server, without it everything stays pretend |
 
 - Contract gaps in `docs/design-review/contract-changes.md`: not in the first round. C and D build the base first: what does not depend on branches, the floor plan or ordering at a table. When A and B are done with those, A writes here what the schema and the contract need.
@@ -63,3 +63,6 @@ B builds
 | 30 Dec | D | Phase 9: customers with email codes, staff with password and second step, tablets with a PIN, one owner. `sign-in.md` |
 | 30 Dec | C | Phase 10: menu, prices, branches, plan and looks for guests and for staff |
 | 30 Dec | A | The website reads from the server when it is told to. The three pages say the same words as the pretend restaurant (compared in a browser, only the demo phone and email differ); every dish, price and halal mark is compared in a test |
+| 30 Dec | D | Phase 12: drawer, cash, refunds with two people, pretended Whish. The bottom bar of the phone with the cart in the middle |
+| 30 Dec | C | Phase 11: basket, offers, codes, addresses, delivery areas. 629 of 629 server tests in a clean copy |
+| 30 Dec | A | Staff sign-in and the menu page on the server, tried in a browser. The other staff pages still show the pretend restaurant |
