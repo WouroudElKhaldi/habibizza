@@ -3,7 +3,7 @@ import { halalFor, isOpen, sceneOf, type Line } from '@hbz/fixtures'
 import { Avatar, Button, Dish, Empty, HalalMark, Icon, IconButton, Notice, PizzaArt, Stepper } from '@hbz/ui'
 import { useMoney, useSeat, useWords } from './context'
 import { basketQuote, pickAvailable, pickPrice } from './data'
-import { pickWords } from './words'
+import { opensAt, pickWords } from './words'
 
 export function Basket({ adding, sending, onSend, onEdit, onMenu }: { adding: string[]; sending: boolean; onSend: () => void; onEdit: (l: Line) => void; onMenu: () => void }) {
   const { world, session, me, send, say } = useSeat()
@@ -62,7 +62,7 @@ export function Basket({ adding, sending, onSend, onEdit, onMenu }: { adding: st
           <dl><dt>{t('This round', 'هذه الجولة')}</dt><dd className="ui-num">{main(total)}{second(total) && <small>≈ {second(total)}</small>}</dd></dl>
           {!session.approved && session.rounds === 0 && world.settings.approveFirstRound && <Notice icon="person">{t('A waiter says yes to your first round. After that it goes straight to the kitchen.', 'يوافق النادل على جولتكم الأولى، وبعدها تصل الطلبات مباشرة إلى المطبخ.')}</Notice>}
           {quote.discountMinor > 0 && <p className="hint">{t('Includes your discount:', 'يشمل الخصم:')} <span className="ui-num">{main(quote.discountMinor)}</span></p>}
-          {!open && <Notice icon="clock" tone="warning">{t('The kitchen is closed now. Your basket is safe.', 'المطبخ مغلق الآن. سلتك محفوظة.')}</Notice>}
+          {!open && <Notice icon="clock" tone="warning">{t('The kitchen is closed now. Your basket is safe.', 'المطبخ مغلق الآن. سلتك محفوظة.')}{opensAt(world, t)}</Notice>}
           <Button disabled={sending || blocked || !open} onClick={onSend}>{t('Send to kitchen', 'أرسل إلى المطبخ')}</Button>
           <p className="hint">{t('This sends everyone’s dishes. You pay at the end.', 'يرسل هذا أطباق الجميع. الدفع في النهاية.')}</p>
         </div>

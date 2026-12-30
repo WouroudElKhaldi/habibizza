@@ -6,6 +6,7 @@ import { useMoney, useSeat, useWords } from './context'
 import { menuOf, plainPick, unavailable } from './data'
 import { onlyWanted } from './filter'
 import { memory } from './store'
+import { opensAt } from './words'
 
 type Filter = 'halal' | 'veggie' | 'spicy'
 export function Menu({ onOpen, onQuickAdd }: { onOpen: (p: Product) => void; onQuickAdd: (p: Product, pick: Pick) => void }) {
@@ -37,7 +38,7 @@ export function Menu({ onOpen, onQuickAdd }: { onOpen: (p: Product) => void; onQ
         <Pill on={only.includes('veggie')} onClick={() => flip('veggie')}><Icon name="leaf" size="sm" />{t('Veggie', 'نباتي')}</Pill>
         <Pill on={only.includes('spicy')} onClick={() => flip('spicy')}><Icon name="flame" size="sm" />{t('Spicy', 'حار')}</Pill>
       </div>
-      {closed && <Notice icon="clock" tone="warning">{t('The kitchen is closed now. You can look, but not send.', 'المطبخ مغلق الآن. يمكنك التصفح دون إرسال الطلب.')}</Notice>}
+      {closed && <Notice icon="clock" tone="warning">{t('The kitchen is closed now. You can look, but not send.', 'المطبخ مغلق الآن. يمكنك التصفح دون إرسال الطلب.')}{opensAt(world, t)}</Notice>}
       {here && !searching && <div className="section-head"><IconButton icon="back" label={t('All categories', 'كل الأقسام')} onClick={() => visit('')} /><h1>{tx(here.name)}</h1></div>}
       {!shown && all.length > 0 && <h1 className="section-title">{t('What are you in the mood for?', 'ماذا تشتهي اليوم؟')}</h1>}
       {searching && <h1 className="section-title">{t('Search results', 'نتائج البحث')}</h1>}

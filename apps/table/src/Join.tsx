@@ -6,6 +6,7 @@ import { useWords } from './context'
 import { memory } from './store'
 import { errorText } from './errors'
 import { hereText } from './here'
+import { opensAt } from './words'
 
 export function Join({ place, world, table, session, onJoin }: { /** The branch, if there are several. */ place: string; world: World; table: Table; session?: Session; onJoin: (name: string, code?: string) => Result }) {
   const { t, tx } = useWords()
@@ -26,7 +27,7 @@ export function Join({ place, world, table, session, onJoin }: { /** The branch,
       <h1>{t('Table', 'طاولة')} <span className="ui-num">{table.number}</span></h1>
       {place && <strong>{t('Habibizza', 'حبيبيتزا')} {place}</strong>}
       <p>{session ? hereText(session.guests.length, t) : t('Welcome, habibi. Order from your phone, pay at the end.', 'أهلًا حبيبي. اطلب من هاتفك وادفع في النهاية.')}</p>
-      {!isOpen(world) && <Notice icon="clock" tone="warning">{t('The kitchen is closed now, so you cannot order at the moment.', 'المطبخ مغلق الآن، لذلك لا يمكنك الطلب حاليًا.')}</Notice>}
+      {!isOpen(world) && <Notice icon="clock" tone="warning">{t('The kitchen is closed now, so you cannot order at the moment.', 'المطبخ مغلق الآن، لذلك لا يمكنك الطلب حاليًا.')}{opensAt(world, t)}</Notice>}
       <form onSubmit={submit} noValidate>
         <TextField label={t('Your name', 'اسمك')} value={name} maxLength={24} autoComplete="given-name" enterKeyHint={session ? 'next' : 'go'} onChange={(e) => { setName(e.target.value); setBad(null) }} error={bad === 'NAME' ? t('Type your name, so the kitchen knows whose pizza it is.', 'اكتب اسمك ليعرف المطبخ لمن البيتزا.') : undefined} />
         {session && <TextField label={t('4-digit code', 'الرمز من 4 أرقام')} hint={t('It is shown at the top of the first phone.', 'يظهر في أعلى الهاتف الأول.')} value={code} inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={4} onChange={(e) => { setCode(e.target.value.replace(/\D/g, '')); setBad(null) }} error={codeError ? tx(errorText(bad)) : undefined} />}
