@@ -22,7 +22,7 @@
 | 8 | Me | `/me`, `/me/favorites`, `POST /support/tickets`, delete my account |
 
 ## Missing on the screens
-- The line about the terms before the code is sent. The server asks for it.
+- The line about the terms before the code is sent (the server asks for it): done in `SignIn.tsx`. **The texts are missing**: there is no page with the terms or the privacy policy yet (`docs/OPEN-DECISIONS.md` 18), so the line has no link. The app cannot go to real customers before they exist.
 - Signed-in devices, and ending one (`/auth/sessions`), FR-03.
 - The receipt of an order (`GET /orders/{id}/receipt`), FR-26.
 - Dishes for you (`GET /me/recommendations`), FR-10. Somebody without a delivered order gets an empty list: then the row is not shown.

@@ -37,6 +37,8 @@ export function SignIn({ onDone }: { onDone?: () => void }) {
       <Field label={t('Your name', 'اسمك')} value={form.name} onChangeText={(name) => setForm({ ...form, name })} autoComplete="name" error={error.name} />
       <Field label={t('Phone, for the rider', 'الهاتف، للسائق')} value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} keyboardType="phone-pad" autoComplete="tel" placeholder="+961 70 000 000" error={error.phone} />
       {!byPhone && <Field label={t('E-mail, for the code', 'البريد الإلكتروني، للرمز')} value={form.email} onChangeText={(email) => setForm({ ...form, email: email.trim() })} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="name@example.com" error={error.email} />}
+      {/* The server asks for this before it sends a code. The texts themselves are not written yet: no link. */}
+      <Txt v="caption" c="textMuted">{t('By asking for a code you accept our terms and our privacy policy.', 'بطلب الرمز فإنك توافق على شروطنا وعلى سياسة الخصوصية.')}</Txt>
       <Button title={t('Send me a code', 'أرسل لي رمزًا')} onPress={send} />
     </View>
   )
