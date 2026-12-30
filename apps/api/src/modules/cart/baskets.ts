@@ -25,8 +25,16 @@ export type Line = Awaited<ReturnType<Baskets['lines']>>[number]
 
 const MOST_LINES = 50, MOST = 20
 /** Baskets that nobody touched for this long are over (BR-23). */
-const DAYS = 30
-export const alive = (now = new Date()) => ({ status: 'ACTIVE', OR: [{ tableSessionId: { not: null } }, { updatedAt: { gt: new Date(now.getTime() - DAYS * 86_400_000) } }] }) satisfies Prisma.CartWhereInput
+const DAYS = 30, since = (now: Date) => new Date(now.getTime() - DAYS * 86_400_000)
+export const alive = (now = new Date()) => ({ status: 'ACTIVE', OR: [{ tableSessionId: { not: null } }, { updatedAt: { gt: since(now) } }] }) satisfies Prisma.CartWhereInput
+/** For the worker: takes away the baskets that are over, some at a time. Never one that became an order, and never one of a table that is still open. Says whether there may be more. */
+export async function dropOld(db: Database, now = new Date(), most = 500) {
+  const over = { status: { in: ['ACTIVE', 'MERGED', 'ABANDONED'] }, updatedAt: { lte: since(now) }, order: null, OR: [{ tableSessionId: null }, { tableSession: { closedAt: { not: null } } }] } satisfies Prisma.CartWhereInput
+  const found = await db.apart.cart.findMany({ where: over, select: { id: true }, orderBy: { updatedAt: 'asc' }, take: most })
+  // Asked once more: somebody may have used it since it was found.
+  if (found.length) await db.apart.cart.deleteMany({ where: { id: { in: found.map((c) => c.id) }, ...over } })
+  return found.length === most
+}
 
 const inside = {
   branch: { include: { ...withZones, restaurant: true } }, coupon: { include: { promotion: true } }, user: { select: { addresses: { where: { isDefault: true, deletedAt: null } } } },

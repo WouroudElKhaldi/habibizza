@@ -5,6 +5,7 @@ import { Limits } from './limits.ts'
 import { makeHandlers } from './jobs.ts'
 import { senderFor } from './mail.ts'
 import { KeyRing } from './modules/auth/secrets.ts'
+import { dropOld } from './modules/cart/baskets.ts'
 import { lateOrders } from './modules/orders/end.ts'
 import { Books } from './modules/payments/books.ts'
 import { PayAt, Payments } from './modules/payments/payments.ts'
@@ -16,7 +17,7 @@ import { readSettings } from './settings.ts'
 
 try {
   const settings = readSettings(process.env), db = new Database(settings.databaseUrl), worker = new Worker(db, makeHandlers(settings.keys, senderFor(settings.production)), print)
-  const books = new Books(db, print), ring = new KeyRing(settings.keys), promotions = new Promotions(db, ring), payments = new Payments(books, new Limits(db), ring, new PayAt(providerFor(settings.production, settings.publicUrl), settings.publicUrl)), rounds = [new Rounds(() => payments.round(), print), new Rounds(() => lateOrders({ books, promotions }), print)]
+  const books = new Books(db, print), ring = new KeyRing(settings.keys), promotions = new Promotions(db, ring), payments = new Payments(books, new Limits(db), ring, new PayAt(providerFor(settings.production, settings.publicUrl), settings.publicUrl)), rounds = [new Rounds(() => payments.round(), print), new Rounds(() => lateOrders({ books, promotions }), print), new Rounds(() => dropOld(db), print, 3_600_000)]
   await worker.start()
   rounds.forEach((r) => r.start())
   const stop = async () => { await Promise.all([worker.stop(), ...rounds.map((r) => r.stop())]); await db.close(); process.exit(0) }

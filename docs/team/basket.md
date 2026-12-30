@@ -23,7 +23,7 @@ Its lines are named like the columns of `order_items`, and their `choices` like 
 - **Codes:** `COUPON_INVALID` has `details.reason`: `unknown`, `notStarted`, `ended`, `usedUp`, `alreadyUsed`, or `minimum` with `needMinor`. A code that stops fitting stays in the basket without a discount.
 - **Delivery fee in the basket:** to the customer's default address when the branch goes there. Otherwise the highest fee of the branch, so that nobody pays more at the end than was shown.
 - **Areas:** a branch without drawn areas delivers in a circle. With areas only they count, and the highest `priority` wins.
+- **Old baskets:** hidden after 30 days, and taken away by the worker once an hour (`dropOld`). Baskets with an order, and those of a table that is still open, stay.
 
 ## Not there yet
-- Old baskets are no longer shown after 30 days, but nothing deletes them yet.
 - Orders use this from phase 13 on.

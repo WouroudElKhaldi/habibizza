@@ -16,7 +16,7 @@ import { StaffAuth } from './modules/auth/staff.ts'
 import { Branches } from './modules/branches/branches.ts'
 import { BranchOffice, TablePage } from './modules/branches/office.ts'
 import { Addresses } from './modules/addresses/addresses.ts'
-import { Baskets } from './modules/cart/baskets.ts'
+import { Baskets, dropOld } from './modules/cart/baskets.ts'
 import { Carts } from './modules/cart/cart.ts'
 import { CashDesk } from './modules/cash/cash.ts'
 import { Catalog } from './modules/catalog/catalog.ts'
@@ -76,7 +76,7 @@ export async function createApp(env: Env, { controllers = [], log = print, signI
   const parts = [Auth, Catalog, Payments, Promotions, Baskets, Placing, { provide: Books, useValue: new Books(db, log) }, { provide: PayAt, useValue: new PayAt(provider ?? providerFor(settings.production, settings.publicUrl), settings.publicUrl) }, { provide: Database, useValue: db }, { provide: Limits, useValue: limits }, { provide: Live, useValue: live }, { provide: Media, useValue: media }, { provide: KeyRing, useValue: ring }, { provide: TablePage, useValue: new TablePage(settings.tableOrigin) }, { provide: Dashboard, useValue: new Dashboard(settings.dashboardOrigin) }, { provide: PublicUrl, useValue: new PublicUrl(settings.publicUrl) }]
   Module({ controllers: [...controllers, HealthController, MediaController, Auth, StaffAuth, People, Users, Branches, Catalog, Looks, Inventory, MenuEditor, BranchOffice, LookOffice, History, Reports, Customers, Favorites, Reviews, Tickets, Inbox, CashDesk, Payments, Refunds, Orders, Desk, Deliveries, Again, Placing, Tables, Floor, Promotions, Addresses, Carts], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn ?? identity(db, settings.keys), limits) }] })(AppModule)
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'], bodyParser: false, abortOnError: false })
-  const payments = app.get(Payments), rounds = settings.runJobs ? [new Rounds(() => payments.round(), log), new Rounds(() => lateOrders(app.get(Desk)), log)] : []
+  const payments = app.get(Payments), rounds = settings.runJobs ? [new Rounds(() => payments.round(), log), new Rounds(() => lateOrders(app.get(Desk)), log), new Rounds(() => dropOld(db), log, 3_600_000)] : []
   app.disable('x-powered-by')
   app.set('trust proxy', settings.proxyHops)
   app.setGlobalPrefix('v1')

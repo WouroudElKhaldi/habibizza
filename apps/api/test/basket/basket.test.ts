@@ -5,9 +5,10 @@ import { seedDemo } from '../../prisma/seed-demo.ts'
 import { Database } from '../../src/database.ts'
 import { newId } from '../../src/ids.ts'
 import { KeyRing, makeAccess, newToken, sha256 } from '../../src/modules/auth/secrets.ts'
-import { Baskets } from '../../src/modules/cart/baskets.ts'
+import { Baskets, dropOld } from '../../src/modules/cart/baskets.ts'
 import { freshDatabase } from '../base/database.ts'
 import { start } from '../base/start.ts'
+import { order } from '../money/order.ts'
 import { need } from '../rules/screens.ts'
 
 type Headers = Record<string, string>
@@ -47,6 +48,22 @@ async function dish(slug: string, code = 'M') {
 async function option(key: string) { const o = await s.db.apart.customizationOption.findFirstOrThrow({ where: { ingredient: { key }, group: { allowsHalves: true } } }); return { id: o.id, price: Number(o.priceDeltaMinor), ingredientId: need(o.ingredientId) } }
 const add = (by: Headers, cartVersion: number, body: object) => ok('POST', '/carts/current/items', { quantity: 1, choices: [], cartVersion, ...body }, by)
 const adds = (c: Cart) => { const q = c.quote; return q.totalMinor === q.subtotalMinor - q.discountMinor + q.deliveryFeeMinor + q.taxMinor + q.serviceChargeMinor + q.tipMinor && q.subtotalMinor === c.items.reduce((a, l) => a + l.lineTotalMinor, 0) }
+
+describe('old baskets (BR-23)', () => {
+  it('are taken away after 30 days, but not with an order or while the table is open', async () => {
+    const db = s.app.get(Database), { cart } = db.apart, days = (n: number) => new Date(Date.now() - n * 86_400_000), m = await dish('margherita'), table = await db.apart.diningTable.findFirstOrThrow({ where: { branchId: beirut, sessions: { none: {} } } })
+    const make = async (more: object = {}, updatedAt = days(31)) => { const id = newId(); await cart.create({ data: { id, branchId: beirut, guestTokenHash: sha256(newToken()), updatedAt, items: { create: { id: newId(), productId: m.id, variantId: m.variantId, configurationKey: sha256(id), quantity: 1 } }, ...more } }); return id }
+    const party = async (closedAt: Date | null) => { const id = newId(); await db.apart.tableSession.create({ data: { id, tableId: table.id, joinCode: '1234', openedAt: days(40), status: closedAt ? 'CLOSED' : 'OPEN', closedAt } }); return { guestTokenHash: null, tableSessionId: id } }
+    const old = [await make(), await make({ status: 'MERGED' }), await make({}, days(40)), await make(await party(days(31)))]
+    const stays = [await make({}, days(29)), await make(await party(null)), await make({ status: 'CONVERTED' })], ordered = await make(), paid = await order({ prisma: db.apart }, beirut, { cartId: ordered })
+    const left = async () => (await cart.findMany({ where: { id: { in: [...old, ...stays, ordered] } } })).map((c) => c.id).sort()
+    // The oldest first, some at a time, and two workers do no harm.
+    expect([await dropOld(db, new Date(), 1), await left()]).toEqual([true, [...old.filter((_, i) => i !== 2), ...stays, ordered].sort()])
+    await Promise.all([dropOld(db), dropOld(db)])
+    expect([await dropOld(db), await left()]).toEqual([false, [...stays, ordered].sort()])
+    expect([await db.apart.cartItem.count({ where: { cartId: { in: old } } }), (await db.apart.order.findUniqueOrThrow({ where: { id: paid } })).cartId]).toEqual([0, ordered])
+  })
+})
 
 describe('AC-04', () => {
   it('the same pizza with other choices is a second line, the same choices add up in any order', async () => {
