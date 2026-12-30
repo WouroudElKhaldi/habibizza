@@ -7,6 +7,8 @@ const open: readonly PaymentStatus[] = ['PENDING', 'REQUIRES_ACTION', 'AUTHORIZE
 export const isOpen = (s: PaymentStatus) => open.includes(s)
 /** Money that is in our books. */
 export const isPaid = (s: PaymentStatus) => ['CAPTURED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(s)
+/** The tip inside an amount. It is not part of the price, so after a correction it can be more than what was left to pay. */
+export const tipIn = (amountMinor: bigint, tipMinor: bigint) => (tipMinor < amountMinor ? tipMinor : amountMinor)
 /** The company has another sum than ours. It goes back by hand before anybody pays again, or the guest pays twice. */
 export const isWrong = (p: { failureCode: string | null }) => p.failureCode === 'AMOUNT_MISMATCH'
 /** Whatever the company still says about such a payment, a person has it in hand. */

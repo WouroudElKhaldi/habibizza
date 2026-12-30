@@ -2,7 +2,7 @@ import type { Database } from '../../database.ts'
 import type { Input } from '../../http.ts'
 import { wrong } from '../../text.ts'
 import { branchFilter } from '../access/access.ts'
-import { isWrong, refundable } from './payments.rules.ts'
+import { isWrong, refundable, tipIn } from './payments.rules.ts'
 
 /** Payments for the staff, newest first: what it was for, who took it, and what can still be given back. */
 export async function paymentsForStaff(db: Database, { query }: Input) {
@@ -19,7 +19,7 @@ export async function paymentsForStaff(db: Database, { query }: Input) {
       const { order, billShare, collectedByUserId: by } = p, table = billShare?.session.table, tip = order?.tipMinor ?? billShare?.tipMinor ?? 0n
       return {
         id: p.id, status: p.status, method: p.method, amountMinor: Number(p.amountMinor), currency: p.currency, branchId: order?.branchId ?? table?.branchId ?? '', label: order ? `#${order.orderNumber}` : `Table ${table?.number ?? ''}`,
-        createdAt: p.createdAt.toISOString(), capturedAt: p.capturedAt?.toISOString() ?? null, tipMinor: Number(tip < p.amountMinor ? tip : p.amountMinor), refundedMinor: Number(p.refundedMinor), refundableMinor: p.capturedAt ? Number(refundable(p.amountMinor, p.refunds)) : 0,
+        createdAt: p.createdAt.toISOString(), capturedAt: p.capturedAt?.toISOString() ?? null, tipMinor: Number(tipIn(p.amountMinor, tip)), refundedMinor: Number(p.refundedMinor), refundableMinor: p.capturedAt ? Number(refundable(p.amountMinor, p.refunds)) : 0,
         toSendBack: isWrong(p) && p.receivedMinor !== null ? { amountMinor: Number(p.receivedMinor), currency: p.receivedCurrency ?? '' } : null,
         tendered: p.tendered, takenBy: by ? { id: by, fullName: names.get(by) ?? '' } : null,
       }

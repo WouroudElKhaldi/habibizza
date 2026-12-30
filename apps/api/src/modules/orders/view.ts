@@ -35,6 +35,7 @@ const line = (i: Item) => ({
 })
 /** What is still in the order, without what was taken off. */
 export const linesOf = (o: Pick<Row, 'items' | 'adjustments'>) => o.items.filter((i) => !o.adjustments.some((a) => a.type === 'VOID' && a.orderItemId === i.id)).map(line)
+export const paymentsOf = (o: Pick<Row, 'payments' | 'tipMinor'>) => o.payments.map((p) => payment({ ...p, order: o, billShare: null }))
 const canCancel = (o: Row, now: Date) => { try { transition(factsOf(o), 'CANCELLED', { type: 'CUSTOMER' }, now); return true } catch (e) { if (e instanceof DomainError) return false; throw e } }
 
 /** An order as guests and staff read it. With `keys` for the guest: only they get the code for the rider. */
@@ -62,7 +63,7 @@ export async function shownToStaff(db: Database, rows: Row[], seesCustomers: (br
   const who = { CUSTOMER: 'Customer', STAFF: 'Staff', SYSTEM: 'System', PROVIDER: 'Payment provider' } as const
   return rows.map((o) => ({
     order: shown(o), source: o.source, tableNumber: o.tableSession?.table.number ?? null, contactName: o.contactName, version: o.version, scheduledFor: o.scheduledFor?.toISOString() ?? null, dueAt: dueAt(o).toISOString(), note: o.deliveryNote,
-    delivery: o.delivery && { id: o.delivery.id, status: o.delivery.status, riderUserId: o.delivery.riderUserId, riderName: o.delivery.rider?.fullName ?? null }, payments: o.payments.map(payment),
+    delivery: o.delivery && { id: o.delivery.id, status: o.delivery.status, riderUserId: o.delivery.riderUserId, riderName: o.delivery.rider?.fullName ?? null }, payments: paymentsOf(o),
     ...(seesCustomers(o.branchId) ? { contactPhone: o.contactPhone, deliveryAddress: o.deliveryAddress } : { contactPhone: null, deliveryAddress: null }),
     history: o.history.toReversed().map((h) => ({ toStatus: h.toStatus, actor: names.get(h.actorUserId ?? '') ?? who[h.actorType], reason: h.reason, at: h.createdAt.toISOString() })),
   }))

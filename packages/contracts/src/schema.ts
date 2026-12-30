@@ -3576,6 +3576,16 @@ export interface components {
              * @description Minor units, for example cents
              */
             amountMinor: number;
+            /**
+             * Format: int64
+             * @description The tip inside amountMinor
+             */
+            tipMinor: number;
+            /**
+             * Format: int64
+             * @description What was really given back. A request that still waits does not count
+             */
+            refundedMinor: number;
             currency: string;
         };
         PaymentPage: {
@@ -3786,6 +3796,11 @@ export interface components {
              * @description Minor units, for example cents
              */
             tipMinor: number;
+            /**
+             * Format: int64
+             * @description What was really given back of amountMinor and tipMinor together. A request that still waits does not count
+             */
+            refundedMinor: number;
             items: {
                 /** Format: uuid */
                 orderItemId: string;

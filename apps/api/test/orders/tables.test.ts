@@ -12,7 +12,7 @@ import { need } from '../rules/screens.ts'
 
 type Headers = Record<string, string>
 type Cart = { version: number; items: { id: string; guestId: string | null; guestName: string | null; quantity: number }[] }
-type Share = { id: string; label: string; status: string; amountMinor: number; tipMinor: number; method: string | null; guestId: string | null; items: { orderItemId: string; allocatedMinor: number }[] }
+type Share = { id: string; label: string; status: string; amountMinor: number; tipMinor: number; refundedMinor: number; method: string | null; guestId: string | null; items: { orderItemId: string; allocatedMinor: number }[] }
 type Bill = { items: { orderItemId: string; guestId: string | null; guestName: string | null; lineTotalMinor: number; coveredMinor: number; paidMinor: number }[]; totals: { totalMinor: number; tipMinor: number }; paidMinor: number; reservedMinor: number; remainingMinor: number; shares: Share[] }
 type Round = { id: string; status: string; roundNumber: number; tableNumber: string; items: { id: string; guestId: string | null; guestName: string | null }[]; totals: { totalMinor: number } }
 type Party = { id: string; tableId: string; tableNumber: string; status: string; joinCode: string; approved: boolean; openedAt: string; closedAt: string | null; guests: { id: string; displayName: string; colorIndex: number; isMe: boolean; byStaff: boolean }[]; cart: Cart | null; rounds: Round[]; bill: Bill }
@@ -32,9 +32,9 @@ beforeAll(async () => {
   await q.businessHourException.deleteMany()
   await q.branch.update({ where: { id: beirut }, data: { approveFirstRound: true } })
   pizza = need((await q.product.findUniqueOrThrow({ where: { slug: 'margherita' }, include: { variants: true } })).variants.find((v) => v.code === 'M')).id
-  for (const key of ['manager', 'cashier', 'waiter', 'chef']) {
-    const userId = newId(), id = newId(), token = newToken(), { id: roleId } = await q.role.findUniqueOrThrow({ where: { key } })
-    await q.user.create({ data: { id: userId, kind: 'STAFF', email: `${key}@test.example`, fullName: `Test ${key}`, roles: { create: { id: newId(), roleId, branchId: beirut } }, staffProfile: { create: { jobTitle: key, branchId: beirut } } } })
+  for (const key of ['manager', 'manager 2', 'cashier', 'waiter', 'chef']) {
+    const userId = newId(), id = newId(), token = newToken(), { id: roleId } = await q.role.findUniqueOrThrow({ where: { key: key.replace(' 2', '') } })
+    await q.user.create({ data: { id: userId, kind: 'STAFF', email: `${key.replace(' ', '')}@test.example`, fullName: `Test ${key}`, roles: { create: { id: newId(), roleId, branchId: beirut } }, staffProfile: { create: { jobTitle: key, branchId: beirut } } } })
     await q.session.create({ data: { id, userId, refreshTokenHash: sha256(token), expiresAt: new Date(Date.now() + 3_600_000) } })
     people[key] = { cookie: `__Host-staff=${token}`, 'x-csrf-token': csrfOf(keys, id) }
   }
@@ -354,6 +354,31 @@ describe('a bill that is corrected', () => {
     expect((await need(lina).go('POST', '/shares', { mode: 'BY_ITEM', orderItems: [{ orderItemId: dish }] })).code).toBe('ITEM_ALREADY_CLAIMED')
     expect((await staff<{ status: string }>('manager', 'POST', `/staff/payments/${id}/sent-back`, { amountMinor: 1, currency: 'USD', reason: 'Sent back' })).json.status).toBe('FAILED')
     expect((await cash(share.id, share.amountMinor)).json.payment.status).toBe('CAPTURED')
+  })
+  it('the bill says how much went back to whom, once it did, and never who asked or why', async () => {
+    const x = await eating('Omar', 'Lina'), [omar, lina] = x.phones, share = await takes(omar, (await items(omar)).of(omar.id).orderItemId), other = await takes(need(lina), (await items(omar)).of(need(lina).id).orderItemId)
+    const back = async (p: Phone) => { const { shares } = (await look(p)).bill; return [share.id, other.id].map((id) => shares.find((q) => q.id === id)?.refundedMinor) }
+    await cash(share.id, share.amountMinor + 200, { tipMinor: 200 }); await cash(other.id, other.amountMinor)
+    const { id } = await s.db.apart.payment.findFirstOrThrow({ where: { billShareId: share.id, status: 'CAPTURED' } }), asked = await staff<{ id: string }>('manager', 'POST', `/staff/payments/${id}/refunds`, { amountMinor: 500, reason: 'A hair in it' })
+    // Somebody still has to agree.
+    expect([asked.status, await back(omar)]).toEqual([201, [0, 0]])
+    expect((await staff('manager 2', 'POST', '/staff/cash-shifts', { branchId: beirut, openingFloat: { USD: '5000', LBP: '0' } })).status).toBeLessThan(300)
+    expect((await staff<{ status: string }>('manager 2', 'POST', `/staff/refunds/${asked.json.id}/approve`)).json.status).toBe('SUCCEEDED')
+    expect([await back(omar), await back(need(lina))]).toEqual([[500, 0], [500, 0]])
+    expect(JSON.stringify(await look(omar))).not.toMatch(/A hair in it|Test manager/)
+    // The rest too, with the tip.
+    await s.db.transaction(() => s.app.get(Books).giveBack(id, 'All of it'))
+    expect(await back(omar)).toEqual([share.amountMinor + 200, 0])
+  })
+  it('money that came too late and went back was never the money of this part', async () => {
+    const x = await eating('Omar'), [omar] = x.phones, share = await takes(omar, (await items(omar)).of(omar.id).orderItemId)
+    expect((await omar.go('POST', `/shares/${share.id}/pay`, { method: 'WHISH', tipMinor: 0 })).status).toBe(200)
+    const late = await s.db.apart.payment.findFirstOrThrow({ where: { billShareId: share.id } })
+    await s.app.get(Books).settle(late.id, { status: 'FAILED' })
+    expect((await cash(share.id, share.amountMinor)).status).toBe(200)
+    // Whish took it after all, and it has gone back.
+    await s.db.apart.payment.update({ where: { id: late.id }, data: { status: 'CANCELLED', capturedAt: new Date(), refundedMinor: late.amountMinor } })
+    expect((await look(omar)).bill.shares).toMatchObject([{ id: share.id, status: 'PAID', refundedMinor: 0 }])
   })
   it('the tip that the guest changes at that moment is the tip that is paid', async () => {
     const x = await eating('Omar'), [omar] = x.phones, share = (await omar.go<Share>('POST', '/shares', { mode: 'FULL' })).json

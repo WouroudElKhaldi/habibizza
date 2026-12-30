@@ -7,7 +7,7 @@ import { clean, wrong } from '../../text.ts'
 import { branchFilter, me, mustBeIn } from '../access/access.ts'
 import { Books } from './books.ts'
 import { isWrong, refundable } from './payments.rules.ts'
-import { shown as shownPayment } from './payments.ts'
+import { shown as shownPayment, withTip } from './payments.ts'
 import { isCash } from './ways.ts'
 
 const shown = (r: { id: string; amountMinor: bigint; status: string; reason: string }) => ({ id: r.id, amountMinor: Number(r.amountMinor), status: r.status, reason: r.reason })
@@ -103,7 +103,7 @@ export class Refunds {
       if (p.receivedMinor !== BigInt(body.amountMinor) || p.receivedCurrency !== body.currency) throw wrong('amountMinor', 'received')
       await this.books.wrongIsBack(l)
       await record(this.db, { action: 'payment.sent-back', entity: 'payment', entityId: p.id, branchId: l.branchId, changes: { amountMinor: body.amountMinor, currency: body.currency, reason } })
-      return shownPayment(await tx.payment.findUniqueOrThrow({ where: { id: p.id } }))
+      return shownPayment(await tx.payment.findUniqueOrThrow({ where: { id: p.id }, include: withTip }))
     })
   }
 }

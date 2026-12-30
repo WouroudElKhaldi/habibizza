@@ -7,7 +7,7 @@ import { emit } from '../../outbox.ts'
 import type { Baskets } from '../cart/baskets.ts'
 import { taxInside } from '../orders/adjust.rules.ts'
 import { nameOfDish, nameOfDishAr, parts, shown } from '../orders/view.ts'
-import { isOpen, isWrong } from '../payments/payments.rules.ts'
+import { isOpen, isPaid, isWrong } from '../payments/payments.rules.ts'
 import { bill, holds, newShare, type Ask, type Round, type Share } from './tables.rules.ts'
 
 // The party at a table and its bill, for the guests and for the staff.
@@ -38,8 +38,10 @@ type ShareRow = Prisma.BillShareGetPayload<{ include: typeof shareParts }>
 const shareFacts = (s: ShareRow): Share => ({ id: s.id, guestId: s.guestId, mode: s.mode, status: s.status, lockedUntil: s.lockedUntil, items: s.items, paymentPending: s.payments.some((p) => isWrong(p) || (isOpen(p.status) && slow.includes(p.method))) })
 /** Waiting does not help here, so it is not called SHARE_LOCKED. */
 export const noWrongAmount = (shares: readonly { status: string; payments: readonly { failureCode: string | null }[] }[]) => { if (shares.some((s) => s.status !== 'PAID' && s.payments.some(isWrong))) throw new DomainError('WRONG_AMOUNT') }
+/** Money that came too late and went back by itself was never the money of this part, so it does not count. */
+const wentBack = (s: ShareRow) => s.payments.reduce((n, p) => (isPaid(p.status) ? n + p.refundedMinor : n), 0n)
 export const shownShare = (s: ShareRow) => ({
-  id: s.id, label: s.label, mode: s.mode, status: s.status, amountMinor: Number(s.amountMinor), tipMinor: Number(s.tipMinor), guestId: s.guestId, method: s.payments[0]?.method ?? null, expiresAt: s.lockedUntil?.toISOString() ?? null,
+  id: s.id, label: s.label, mode: s.mode, status: s.status, amountMinor: Number(s.amountMinor), tipMinor: Number(s.tipMinor), refundedMinor: Number(wentBack(s)), guestId: s.guestId, method: s.payments[0]?.method ?? null, expiresAt: s.lockedUntil?.toISOString() ?? null,
   items: s.items.map((i) => ({ orderItemId: i.orderItemId, allocatedMinor: Number(i.allocatedMinor) })),
 })
 

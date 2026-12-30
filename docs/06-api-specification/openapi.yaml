@@ -12531,6 +12531,16 @@ components:
           format: int64
           minimum: 0
           description: Minor units, for example cents
+        tipMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The tip inside amountMinor
+        refundedMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: What was really given back. A request that still waits does not count
         currency:
           type: string
       required:
@@ -12538,6 +12548,8 @@ components:
       - status
       - method
       - amountMinor
+      - tipMinor
+      - refundedMinor
       - currency
     PaymentPage:
       type: object
@@ -13191,6 +13203,11 @@ components:
           format: int64
           minimum: 0
           description: Minor units, for example cents
+        refundedMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: What was really given back of amountMinor and tipMinor together. A request that still waits does not count
         items:
           type: array
           items:
@@ -13238,6 +13255,7 @@ components:
       - status
       - amountMinor
       - tipMinor
+      - refundedMinor
       - items
       - guestId
       - method

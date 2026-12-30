@@ -7,11 +7,10 @@ import { clean, wrong } from '../../text.ts'
 import { customer, whose } from '../access/access.ts'
 import { KeyRing } from '../auth/secrets.ts'
 import { Books } from '../payments/books.ts'
-import { shown as payment } from '../payments/payments.ts'
 import { Promotions } from '../promotions/promotions.ts'
 import { endOrder } from './end.ts'
 import { lockOrder } from './move.ts'
-import { parts, shown } from './view.ts'
+import { parts, paymentsOf, shown } from './view.ts'
 
 /** The orders of the person who asks. An order of somebody else looks as if it did not exist. */
 export class Orders {
@@ -33,7 +32,7 @@ export class Orders {
     return { items: rows.slice(0, limit).map((o) => shown(o, this.ring.keys)), nextCursor: rows.length > limit ? rows[limit - 1]?.id ?? null : null }
   }
   async one({ params }: Input) { return shown(await this.mine(params['id']), this.ring.keys) }
-  async receipt({ params }: Input) { const o = await this.mine(params['id']); return { order: shown(o, this.ring.keys), payments: o.payments.map(payment) } }
+  async receipt({ params }: Input) { const o = await this.mine(params['id']); return { order: shown(o, this.ring.keys), payments: paymentsOf(o) } }
   /** BR-32: until the first dish is in the oven. */
   cancel({ params, body }: Input<{ reason: string }>) {
     const id = params['id'] ?? '', reason = reasonOf(body)

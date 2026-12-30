@@ -425,6 +425,33 @@ describe('refunds need two people', () => {
   })
 })
 
+describe('the receipt of the guest', () => {
+  type Paid = Shown & { tipMinor: number; refundedMinor: number }
+  const receipt = async (b: Awaited<ReturnType<typeof buying>>) => (await r.ask<{ payments: Paid[] }>('GET', `/orders/${b.orderId}/receipt`, undefined, b.headers)).json
+  const sums = async (b: Awaited<ReturnType<typeof buying>>) => (await receipt(b)).payments.map((p) => [p.status, p.amountMinor, p.tipMinor, p.refundedMinor])
+  it('says how much of it was the tip and how much went back, not before it did, and never who or why', async () => {
+    const b = await atWhish({ subtotalMinor: 1_500n, tipMinor: 150n }), [m, other] = [await staff('manager'), await staff('manager')]
+    await whish.behave(b.paymentId, { status: 'CAPTURED', refund: 'NOT_SUPPORTED' }); await payments.check(b.paymentId)
+    expect(await sums(b)).toEqual([['CAPTURED', 1_650, 150, 0]])
+    const { id } = (await m.post<{ id: string }>(`/payments/${b.paymentId}/refunds`, { amountMinor: 500, reason: 'A hair in it' })).json
+    expect(await sums(b)).toEqual([['CAPTURED', 1_650, 150, 0]])
+    await other.post(`/refunds/${id}/approve`)
+    await expect.poll(() => alarms(b.paymentId), { timeout: 9_000, interval: 200 }).toEqual(['by-hand'])
+    // Whish cannot do it. It counts when somebody has sent it.
+    expect(await sums(b)).toEqual([['CAPTURED', 1_650, 150, 0]])
+    await other.post(`/refunds/${id}/done`, { reference: 'TR-77' })
+    expect(await sums(b)).toEqual([['PARTIALLY_REFUNDED', 1_650, 150, 500]])
+    expect((await b.ask()).json).toEqual((await receipt(b)).payments[0])
+    expect(JSON.stringify(await receipt(b))).not.toMatch(/hair|TR-77|requestedBy/)
+  })
+  it('a wrong amount that was sent back was never a payment, so nothing was refunded', async () => {
+    const b = await atWhish(), m = await staff('manager')
+    await whish.behave(b.paymentId, { status: 'CAPTURED', amountMinor: '1600' }); await payments.check(b.paymentId)
+    expect((await m.post<Paid>(`/payments/${b.paymentId}/sent-back`, { amountMinor: 1_600, currency: 'USD', reason: 'Whish transfer 1042' })).json).toMatchObject({ status: 'FAILED', refundedMinor: 0 })
+    expect(await sums(b)).toEqual([['FAILED', 1_650, 0, 0]])
+  })
+})
+
 describe('what the guest reads in the app', () => {
   type Message = { type: string; title: string; body: string; orderId: string | null }
   /** Everything that happened has been worked off, so what is missing now never comes. */

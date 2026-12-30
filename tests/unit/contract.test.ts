@@ -51,13 +51,13 @@ describe('fake data against openapi.yaml', () => {
   it('sections of the home screen', () => w.look.live.sections.forEach((s) => expect(enumOf('HomeSection', 'type')).toContain(s.type)))
   it('guests, shares and bills', () => Object.values(w.sessions).forEach((s) => {
     s.guests.forEach((g) => conforms('TableGuest', { id: g.id, displayName: g.name, colorIndex: g.color, isMe: false, byStaff: g.byStaff ?? false }))
-    s.shares.forEach((x) => conforms('BillShare', { id: x.id, label: x.label, mode: x.mode, status: x.status, amountMinor: x.amountMinor, tipMinor: x.tipMinor, guestId: guestId(x.guestId), method: x.method, expiresAt: x.status === 'PAID' ? null : iso(x.at + 600_000), items: x.items.map((i) => ({ orderItemId: i.lineId, allocatedMinor: i.minor })) }))
+    s.shares.forEach((x) => conforms('BillShare', { id: x.id, label: x.label, mode: x.mode, status: x.status, amountMinor: x.amountMinor, tipMinor: x.tipMinor, refundedMinor: 0, guestId: guestId(x.guestId), method: x.method, expiresAt: x.status === 'PAID' ? null : iso(x.at + 600_000), items: x.items.map((i) => ({ orderItemId: i.lineId, allocatedMinor: i.minor })) }))
     const known = Object.keys(must(doc.components.schemas['Bill']?.properties)), mine = bill(w, s.id)
     expect(Object.keys(mine).filter((k) => !known.includes(k))).toEqual([])
     conforms('Quote', mine.totals)
   }))
   it('payments, also with the owner’s own QR code', () => {
-    w.payments.forEach((p: Payment) => conforms('Payment', { id: p.id, status: p.status === 'UNPAID' ? 'PENDING' : p.status, method: p.method, amountMinor: p.amountMinor, currency: w.settings.currency }))
+    w.payments.forEach((p: Payment) => conforms('Payment', { id: p.id, status: p.status === 'UNPAID' ? 'PENDING' : p.status, method: p.method, amountMinor: p.amountMinor, tipMinor: p.tipMinor, refundedMinor: p.refundedMinor, currency: w.settings.currency }))
   })
   it('every refusal the screens react to is a code of the contract', () => {
     const codes = must(doc.components.schemas['Error']?.properties?.['error']?.properties?.['code']?.enum)

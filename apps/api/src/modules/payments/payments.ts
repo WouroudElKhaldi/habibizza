@@ -16,13 +16,17 @@ import { lockOrder, moveOrder } from '../orders/move.ts'
 import { fromSecondCurrency } from '../pricing/pricing.rules.ts'
 import { Books } from './books.ts'
 import { checkWay, isCash } from './ways.ts'
-import { isOpen, isPaid, isWrong, LINK_MINUTES } from './payments.rules.ts'
+import { isOpen, isPaid, isWrong, LINK_MINUTES, tipIn } from './payments.rules.ts'
 import { asked, PretendWhish, type PaymentProvider } from './provider.ts'
 import { paymentsForStaff } from './staff-list.ts'
 
 export class PayAt { readonly provider: PaymentProvider; readonly url: string; constructor(provider: PaymentProvider, url: string) { this.provider = provider; this.url = url } }
-type Row = { id: string; status: string; method: string; amountMinor: bigint; currency: string }
-export const shown = (p: Row) => ({ id: p.id, status: p.status, method: p.method, amountMinor: Number(p.amountMinor), currency: p.currency })
+type Tipped = { tipMinor: bigint } | null
+type Row = { id: string; status: string; method: string; amountMinor: bigint; refundedMinor: bigint; currency: string; order: Tipped; billShare: Tipped }
+/** What `shown` needs beside the payment. */
+export const withTip = { order: { select: { tipMinor: true } }, billShare: { select: { tipMinor: true } } } as const
+/** Guests read this too: how much went back, never who asked for it or why. */
+export const shown = (p: Row) => ({ id: p.id, status: p.status, method: p.method, amountMinor: Number(p.amountMinor), tipMinor: Number(tipIn(p.amountMinor, (p.order ?? p.billShare)?.tipMinor ?? 0n)), refundedMinor: Number(p.refundedMinor), currency: p.currency })
 type Money = { currency: string; amountMinor: number }[]
 type AtTill = { orderId?: string; billShareId?: string; tipMinor?: number }
 
@@ -76,7 +80,7 @@ export class Payments {
   /** For everything that anybody can call as often as they like: the provider hears one question in 2 seconds. */
   private async checkSoon(id: string) { if (await this.limits.first('pay-check', id, 2)) await this.check(id) }
   async one({ params }: Input) {
-    const order = whose(), find = () => this.db.q.payment.findFirst({ where: { id: params['id'] ?? '', order } }), p = await find()
+    const order = whose(), find = () => this.db.q.payment.findFirst({ where: { id: params['id'] ?? '', order }, include: withTip }), p = await find()
     if (!p) throw new DomainError('NOT_FOUND')
     if (p.method !== 'WHISH' || !p.providerReference || !isOpen(p.status)) return shown(p)
     await this.checkSoon(p.id)
@@ -135,7 +139,7 @@ export class Payments {
       if (p.method !== 'WHISH_QR') throw new DomainError('ORDER_STATE_INVALID')
       await tx.payment.update({ where: { id: p.id }, data: { collectedByUserId: me().userId } })
       await this.books.settle(p.id, { status: 'CAPTURED', amountMinor: p.amountMinor, currency: p.currency })
-      return shown(await tx.payment.findUniqueOrThrow({ where: { id: p.id } }))
+      return shown(await tx.payment.findUniqueOrThrow({ where: { id: p.id }, include: withTip }))
     })
   }
 
@@ -179,7 +183,7 @@ export class Payments {
       if (order) await checkWay(this.db, 'WHISH_QR', order, branch)
       const l = await by('WHISH_QR', 'whish-qr')
       await this.books.capture(l, { collectedByUserId: userId })
-      return shown(await tx.payment.findUniqueOrThrow({ where: { id: l.p.id } }))
+      return shown(await tx.payment.findUniqueOrThrow({ where: { id: l.p.id }, include: withTip }))
     })
   }
 
@@ -201,7 +205,7 @@ export class Payments {
       // An old rate loses money on every sale, so a person confirms it each day (docs/team/till-lessons.md).
       if (usesRate && t.rateSince && businessDay(t.rateSince, branch.timezone) !== businessDay(new Date(), branch.timezone)) throw wrong('tendered', 'rateOfToday')
       await this.books.capture(l, { tendered: toText(given), changeGiven: toText(cash), exchangeRate: t.rate ?? null, roundingMinor: value - due - over + kept, cashShiftId: drawer.id, collectedByUserId: userId })
-      return { payment: shown(await tx.payment.findUniqueOrThrow({ where: { id: l.p.id } })), change: Object.entries(difference(cash, {})).map(([c, amount]) => ({ currency: c, amountMinor: Number(amount) })) }
+      return { payment: shown(await tx.payment.findUniqueOrThrow({ where: { id: l.p.id }, include: withTip })), change: Object.entries(difference(cash, {})).map(([c, amount]) => ({ currency: c, amountMinor: Number(amount) })) }
     })
   }
 
