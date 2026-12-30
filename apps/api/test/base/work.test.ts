@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { record } from '../../src/audit.ts'
 import { changeSetting, setting, settingKeys } from '../../src/business.ts'
 import { Database } from '../../src/database.ts'
+import { newId } from '../../src/ids.ts'
 import { Limits } from '../../src/limits.ts'
 import { emit, pause, tidy, Worker, type Handler } from '../../src/outbox.ts'
 import { settings as seeded } from '../../prisma/seed-base.ts'
@@ -100,12 +101,15 @@ describe('jobs', () => {
     await w.stop()
     expect(at - asked).toBeLessThan(1_000)
   })
-  it('that are old are tidied up, those that gave up stay', async () => {
+  it('that are old are tidied up with the messages of last year, those that gave up stay', async () => {
     await add('test', 3)
     const [a, b] = await db.apart.outboxEvent.findMany()
     await db.apart.$executeRaw`UPDATE outbox_events SET published_at = now() - interval '31 days' WHERE id = ${a?.id}::uuid`
     await db.apart.$executeRaw`UPDATE outbox_events SET failed_at = now() - interval '31 days' WHERE id = ${b?.id}::uuid`
+    const userId = newId(), message = (days: number) => ({ id: newId(), channel: 'IN_APP' as const, type: 'order.READY', title: 'x', body: 'x', dedupeKey: `test:${days}`, createdAt: new Date(Date.now() - days * 864e5) })
+    await db.apart.user.create({ data: { id: userId, email: 'last-year@example.com', notifications: { createMany: { data: [message(364), message(367)] } } } })
     await tidy(db)
+    expect((await db.apart.notification.findMany({ where: { userId } })).map((m) => m.dedupeKey)).toEqual(['test:364'])
     expect((await db.apart.outboxEvent.findMany()).map((e) => e.id)).not.toContain(a?.id)
     expect(await db.apart.outboxEvent.count()).toBe(2)
   })

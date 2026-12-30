@@ -8,6 +8,7 @@
 | Orders and payments without personal data | Accounting | 10 years (**ask the accountant**) | Deleted by a written procedure |
 | Rider position | Live map | 24 hours | Removed |
 | Guest names at tables | Split bill | 30 days | Replaced by "Guest" |
+| Messages in the app's inbox | What happened to an order or its money | 12 months | Deleted |
 | Codes, repeat keys | Safety | 24 hours | Deleted |
 | Sessions with IP | Safety | 90 days after end | Deleted |
 | Audit log | Control | 24 months | Archived |
