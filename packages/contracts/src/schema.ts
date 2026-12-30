@@ -3441,7 +3441,7 @@ export interface components {
             currency: string;
         };
         PaymentPage: {
-            items: components["schemas"]["Payment"][];
+            items: components["schemas"]["StaffPayment"][];
             nextCursor?: string | null;
         };
         PaymentRetry: {
@@ -3539,7 +3539,12 @@ export interface components {
             cart: components["schemas"]["Cart"];
             skipped: {
                 name: string;
-                reason: string;
+                /**
+                 * @description changed: also when something the guest left out is not known any more, because of allergies
+                 * @enum {string}
+                 */
+                reason: "unavailable" | "changed" | "basketFull";
+                nameAr?: string | null;
             }[];
         };
         Receipt: {
@@ -4149,7 +4154,7 @@ export interface components {
                 delivered: number;
                 /**
                  * Format: int64
-                 * @description Cash that was taken today and has to be handed in
+                 * @description Cash the rider still carries. It goes down when the till takes it, and stays over night
                  */
                 cashMinor: number;
             };
@@ -4926,12 +4931,50 @@ export interface components {
             contact: string;
             customerName: string | null;
             orderNumber: string | null;
-            reply?: string | null;
-            repliedAt?: string | null;
+            reply: string | null;
+            repliedAt: string | null;
         };
         StaffTicketPage: {
             items: components["schemas"]["StaffTicket"][];
             nextCursor: string | null;
+        };
+        StaffPayment: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "PENDING" | "REQUIRES_ACTION" | "AUTHORIZED" | "CAPTURED" | "FAILED" | "CANCELLED" | "PARTIALLY_REFUNDED" | "REFUNDED";
+            /** @enum {string} */
+            method: "CASH_ON_DELIVERY" | "CASH_ON_PICKUP" | "CASH_AT_TABLE" | "WHISH" | "WHISH_QR" | "ONLINE_CARD";
+            /**
+             * Format: int64
+             * @description Minor units, for example cents
+             */
+            amountMinor: number;
+            currency: string;
+            /** Format: uuid */
+            branchId: string;
+            /** @description The order or the table it is about, for example "#1042" or "Table 7" */
+            label: string;
+            /** Format: date-time */
+            createdAt: string;
+            capturedAt: string | null;
+            /**
+             * Format: int64
+             * @description The part of amountMinor that is the tip
+             */
+            tipMinor: number;
+            /** Format: int64 */
+            refundedMinor: number;
+            /**
+             * Format: int64
+             * @description What can still be asked back: without refunds that are done or wait
+             */
+            refundableMinor: number;
+            tendered: components["schemas"]["CashAmounts"] | null;
+            takenBy: {
+                id: unknown;
+                fullName: string;
+            } | null;
         };
     };
     responses: never;
@@ -16435,7 +16478,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TicketPage"];
+                    "application/json": components["schemas"]["StaffTicketPage"];
                 };
             };
             /** @description UNAUTHENTICATED */
@@ -16503,7 +16546,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Ticket"];
+                    "application/json": components["schemas"]["StaffTicket"];
                 };
             };
             /** @description UNAUTHENTICATED */

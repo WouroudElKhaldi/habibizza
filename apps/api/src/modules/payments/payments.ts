@@ -6,7 +6,7 @@ import { route, type Input, type Next, type Request, type Response } from '../..
 import { newId } from '../../ids.ts'
 import { Limits, Strict } from '../../limits.ts'
 import { wrong } from '../../text.ts'
-import { branchFilter, me, mustBeIn, whose } from '../access/access.ts'
+import { me, mustBeIn, whose } from '../access/access.ts'
 import { KeyRing, makeTicket, readTicket } from '../auth/secrets.ts'
 import { difference, handOut, toText, type Cash } from '../cash/cash.rules.ts'
 import { openDrawer, till } from '../cash/cash.ts'
@@ -16,6 +16,7 @@ import { Books } from './books.ts'
 import { checkWay, isCash } from './ways.ts'
 import { isOpen, isPaid, LINK_MINUTES } from './payments.rules.ts'
 import { asked, PretendWhish, type PaymentProvider } from './provider.ts'
+import { paymentsForStaff } from './staff-list.ts'
 
 export class PayAt { readonly provider: PaymentProvider; readonly url: string; constructor(provider: PaymentProvider, url: string) { this.provider = provider; this.url = url } }
 type Row = { id: string; status: string; method: string; amountMinor: bigint; currency: string }
@@ -116,12 +117,7 @@ export class Payments {
   /** Whish signs nothing that we know of, and there is no card company yet. So every notice is refused, until there is a signature to check. */
   webhook(): never { throw new DomainError('SIGNATURE_INVALID') }
 
-  async list({ query }: Input) {
-    const branches = branchFilter('payments.read', query['branchId'] as string | undefined), limit = Number(query['limit'] ?? 20), after = query['cursor'] as string | undefined
-    if (after && !/^[0-9a-f-]{36}$/.test(after)) throw wrong('cursor', 'format')
-    const rows = await this.db.q.payment.findMany({ where: { ...(after ? { id: { lt: after } } : {}), ...(branches ? { OR: [{ order: { branchId: { in: branches } } }, { billShare: { session: { table: { branchId: { in: branches } } } } }] } : {}) }, orderBy: { id: 'desc' }, take: limit + 1 })
-    return { items: rows.slice(0, limit).map(shown), nextCursor: rows.length > limit ? rows[limit - 1]?.id ?? null : null }
-  }
+  list(input: Input) { return paymentsForStaff(this.db, input) }
   /** Our own QR code: a person looks at the phone of the restaurant and says that the money is there. */
   confirm({ params }: Input) {
     return this.db.transaction(async (tx) => {

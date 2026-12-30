@@ -263,6 +263,14 @@ describe('refunds need two people', () => {
     expect(no.json.status).toBe('DENIED')
     expect((await ask(m, id, 950)).status).toBe(201)
   })
+  it('the list says what it was for, who took it, and what can still be given back', async () => {
+    const c = await staff('cashier', '0'), m = await staff('manager'), id = await byCash(c), waits = (await buying()).paymentId
+    await ask(m, id, 500)
+    const { items } = (await r.ask<{ items: { id: string }[] }>('GET', `/staff/payments?branchId=${r.A}&limit=50`, undefined, m.headers)).json, find = (x: string) => items.find((p) => p.id === x)
+    expect(find(id)).toMatchObject({ status: 'CAPTURED', amountMinor: 1_650, tipMinor: 0, refundedMinor: 0, refundableMinor: 1_150, branchId: r.A, label: expect.stringMatching(/^#\d+$/), tendered: { USD: '1650' }, takenBy: { id: c.id } })
+    // Nothing came in yet, so there is nothing to give back.
+    expect(find(waits)).toMatchObject({ refundableMinor: 0, capturedAt: null, takenBy: null, tendered: null })
+  })
   it('cash leaves the drawer of who asked, else of who agrees, else nothing happens', async () => {
     const c = await staff('cashier', '9000'), [asks, agrees] = [await staff('manager'), await staff('manager')], id = await byCash(c), one = (await ask(asks, id, 725)).json.id
     expect((await agrees.post(`/refunds/${one}/approve`)).code).toBe('NO_OPEN_SHIFT')

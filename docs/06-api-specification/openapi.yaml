@@ -8827,7 +8827,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TicketPage'
+                $ref: "#/components/schemas/StaffTicketPage"
         '401':
           description: UNAUTHENTICATED
           content:
@@ -8884,7 +8884,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Ticket'
+                $ref: "#/components/schemas/StaffTicket"
         '401':
           description: UNAUTHENTICATED
           content:
@@ -12056,7 +12056,7 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/Payment'
+            $ref: "#/components/schemas/StaffPayment"
         nextCursor:
           type:
           - string
@@ -12414,6 +12414,15 @@ components:
                 type: string
               reason:
                 type: string
+                enum:
+                - unavailable
+                - changed
+                - basketFull
+                description: "changed: also when something the guest left out is not known any more, because of allergies"
+              nameAr:
+                type:
+                - string
+                - "null"
             required:
             - name
             - reason
@@ -14092,7 +14101,7 @@ components:
               type: integer
               format: int64
               minimum: 0
-              description: Cash that was taken today and has to be handed in
+              description: Cash the rider still carries. It goes down when the till takes it, and stays over night
           required:
           - delivered
           - cashMinor
@@ -16238,6 +16247,8 @@ components:
       - contact
       - customerName
       - orderNumber
+      - reply
+      - repliedAt
     StaffTicketPage:
       type: object
       additionalProperties: false
@@ -16253,3 +16264,97 @@ components:
       required:
       - items
       - nextCursor
+    StaffPayment:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - PENDING
+          - REQUIRES_ACTION
+          - AUTHORIZED
+          - CAPTURED
+          - FAILED
+          - CANCELLED
+          - PARTIALLY_REFUNDED
+          - REFUNDED
+        method:
+          type: string
+          enum:
+          - CASH_ON_DELIVERY
+          - CASH_ON_PICKUP
+          - CASH_AT_TABLE
+          - WHISH
+          - WHISH_QR
+          - ONLINE_CARD
+        amountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Minor units, for example cents
+        currency:
+          type: string
+        branchId:
+          type: string
+          format: uuid
+        label:
+          type: string
+          description: The order or the table it is about, for example "#1042" or "Table 7"
+        createdAt:
+          type: string
+          format: date-time
+        capturedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: "null"
+        tipMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The part of amountMinor that is the tip
+        refundedMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        refundableMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: "What can still be asked back: without refunds that are done or wait"
+        tendered:
+          anyOf:
+          - $ref: "#/components/schemas/CashAmounts"
+          - type: "null"
+        takenBy:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            properties:
+              id:
+                source: a1
+              fullName:
+                type: string
+            required:
+            - id
+            - fullName
+          - type: "null"
+      required:
+      - id
+      - status
+      - method
+      - amountMinor
+      - currency
+      - branchId
+      - label
+      - createdAt
+      - capturedAt
+      - tipMinor
+      - refundedMinor
+      - refundableMinor
+      - tendered
+      - takenBy
