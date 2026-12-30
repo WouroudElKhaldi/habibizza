@@ -17,7 +17,7 @@ export function DishRow({ l, guestColor, stage, price = true, end }: { l: OrderL
       <div className="grow">
         <p className="label">{l.qty > 1 && <span className="num">{l.qty} × </span>}{say(lineTitle(l))}</p>
         {(l.removed.length > 0 || otherLabels(l).length > 0) && <p className="small muted">{[...l.removed.map((r) => t(`no ${r[0]}`, `بدون ${r[1]}`)), ...otherLabels(l).map(say)].join(' · ')}</p>}
-        <div className="wrap">{stage && !l.voided && <Chip tone={stageTone[l.stage]}>{say(stageName[l.stage])}</Chip>}{l.voided && <Chip tone="bad">{t('Voided', 'ملغى')}</Chip>}{!l.halal && <HalalMark halal={halalOfLine(l)} short />}</div>
+        <div className="wrap">{stage && !l.voided && <Chip tone={stageTone[l.stage]}>{say(stageName[l.stage])}</Chip>}{l.voided && <Chip tone="bad">{t('Voided', 'ملغى')}</Chip>}{l.gift && <Chip tone="gold">{t('On the house', 'ضيافة')}</Chip>}{!l.halal && <HalalMark halal={halalOfLine(l)} short />}</div>
       </div>
       {price && <Money minor={l.totalMinor} />}
       {end}

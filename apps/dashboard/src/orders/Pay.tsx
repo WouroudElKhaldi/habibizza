@@ -2,13 +2,13 @@
 import QRCode from 'qrcode'
 import { paper } from '@/lib/theme-page'
 import { useEffect, useState } from 'react'
-import { billOf, branchName, drawerExpected, formatMoney, lbpToUsd, newId, toLbp, type Cash, type Drawer, type Order, type Payment, type Session, type World } from '@/lib/api'
+import { billOf, branchName, drawerExpected, formatMoney, lbpToUsd, toLbp, type Cash, type Drawer, type Order, type Payment, type Session } from '@/lib/api'
 import { dayClock, toMinor } from '@/lib/format'
-import { getStore, useAct, useCan, useLang, useMe, useMoney, useNow, usePick, useT, useWorld } from '@/lib/store'
+import { useBusy, useCan, useLang, useMe, useMoney, useNow, usePick, useSend, useT, useWorld } from '@/lib/store'
 import { Button, cx, Dialog, Field, Icon, Money, Segmented } from '@/ui'
 import { lineTitle, live, methodName } from './order'
 
-export type Due = { title: string; minor: number; orderId?: string; sessionId?: string; shareId?: string }
+export type Due = { title: string; minor: number; orderId?: string; sessionId?: string; shareId?: string; /** The staff made this part for the payment, so it goes when nobody pays. */ mine?: boolean }
 /** What should be in a drawer. Whoever counts it does not see that before (threat model, T-33); it is for those who may read the list of changes, where it is written too. */
 export const useSeesExpected = () => useCan()('audit.read')
 export const useMyDrawer = () => { const w = useWorld(), me = useMe(); return w.drawers.find((d) => d.staffId === me?.id && !d.closedAt) }
@@ -21,10 +21,14 @@ export function changeFor(dueMinor: number, given: Cash, rate: number, changeIn:
 }
 const usdNotes = [100, 500, 1000, 2000, 5000, 10000], lbpNotes = [50_000, 100_000, 500_000, 1_000_000]
 
-export function PayDialog({ due, onClose, onPaid }: { due: Due; onClose: () => void; onPaid?: () => void }) {
-  const t = useT(), w = useWorld(), drawer = useMyDrawer(), act = useAct(), money = useMoney(), rate = w.settings.rate
+export function PayDialog({ due: asked, onClose, onPaid }: { due: Due; onClose: () => void; onPaid?: () => void }) {
+  const t = useT(), w = useWorld(), drawer = useMyDrawer(), send = useSend(), [busy, run] = useBusy(), money = useMoney(), rate = w.settings.rate
   // Opens on what the guest chose on their own phone.
-  const chosen = due.shareId ? w.sessions[due.sessionId ?? '']?.shares.find((x) => x.id === due.shareId)?.method : w.orders.find((o) => o.id === due.orderId)?.payment.method
+  const share = asked.shareId ? w.sessions[asked.sessionId ?? '']?.shares.find((x) => x.id === asked.shareId) : undefined
+  // The bill says what a part costs, not the button that opened this.
+  const order = asked.orderId ? w.orders.find((o) => o.id === asked.orderId) : undefined
+  const due = share ? { ...asked, minor: share.amountMinor + share.tipMinor } : order ? { ...asked, title: t(`Order ${order.number}`, `الطلب ${order.number}`), minor: order.quote.totalMinor } : asked
+  const chosen = due.shareId ? share?.method : order?.payment.method
   const [how, setHow] = useState<'cash' | 'qr'>(chosen === 'WHISH_QR' && w.settings.whishQr ? 'qr' : 'cash'), [usd, setUsd] = useState(''), [lbp, setLbp] = useState(''), [field, setField] = useState<'USD' | 'LBP'>('USD'), [changeIn, setChangeIn] = useState<'USD' | 'LBP'>('USD')
   const [paid, setPaid] = useState<{ change?: Cash } | null>(null)
   const given: Cash = { USD: toMinor(usd) ?? 0, LBP: toMinor(lbp, 0) ?? 0 }, any = given.USD + given.LBP > 0
@@ -35,8 +39,8 @@ export function PayDialog({ due, onClose, onPaid }: { due: Due; onClose: () => v
   if (paid) return <PaidDialog due={due} {...(paid.change ? { change: paid.change } : {})} onClose={() => { onPaid?.(); onClose() }} />
   return (
     <Dialog wide title={due.title} sub={<span className="due"><Money minor={due.minor} /><Money minor={toLbp(due.minor, rate)} currency={w.settings.secondCurrency} /></span>} onClose={onClose}
-      footer={how === 'cash' ? (drawer ? <Button tone="primary" disabled={!any || missing > 0} onClick={() => { if (act({ type: 'cash.take', ...target, tendered: given, changeIn })) setPaid({ change }) }}>{!any ? t('Type what they give you', 'أدخل المبلغ المستلم') : missing ? t(`${money(missing)} missing`, `ينقص ${money(missing)}`) : t('Take the cash', 'استلم النقد')}</Button> : undefined)
-        : <Button tone="primary" icon="check" onClick={() => { if (act({ type: 'qr.confirm', ...target })) setPaid({}) }}>{t(`I see ${money(due.minor)} on our Whish`, `أرى ${money(due.minor)} في حساب ويش`)}</Button>}>
+      footer={how === 'cash' ? (drawer ? <Button tone="primary" disabled={!any || missing > 0 || busy} onClick={() => run(async () => { if (await send({ type: 'cash.take', ...target, tendered: given, changeIn })) setPaid({ change }) })}>{!any ? t('Type what they give you', 'أدخل المبلغ المستلم') : missing ? t(`${money(missing)} missing`, `ينقص ${money(missing)}`) : t('Take the cash', 'استلم النقد')}</Button> : undefined)
+        : <Button tone="primary" icon="check" disabled={busy} onClick={() => run(async () => { if (await send({ type: 'qr.confirm', ...target })) setPaid({}) })}>{t(`I see ${money(due.minor)} on our Whish`, `أرى ${money(due.minor)} في حساب ويش`)}</Button>}>
       {w.settings.whishQr && (due.orderId || due.shareId) && <Segmented label={t('How they pay', 'طريقة الدفع')} value={how} onChange={setHow} options={[{ value: 'cash', label: t('Cash', 'نقدًا') }, { value: 'qr', label: t('Whish QR', 'رمز ويش') }]} />}
       {how === 'qr' ? <WhishQr /> : !drawer ? <DrawerOpen /> : (
         <div className="cash">
@@ -87,7 +91,7 @@ export function Receipt({ order, session }: { order?: Order; session?: Session }
   const bill = session && billOf(w, session.id), q = bill?.totals ?? order?.quote
   if (!q) return null
   const pays: Payment[] = w.payments.filter((p) => (session ? p.sessionId === session.id : p.orderId === order?.id) && p.status === 'CAPTURED')
-  const rows: [string, number][] = [[t('Subtotal', 'المجموع الفرعي'), q.subtotalMinor], [t('Discount', 'الخصم'), -q.discountMinor], [t('Delivery', 'التوصيل'), q.deliveryFeeMinor], [t('Service', 'الخدمة'), q.serviceChargeMinor], [t('Tax', 'الضريبة'), q.taxMinor], [t('Tip', 'إكرامية'), q.tipMinor]]
+  const rows: [string, number][] = [[t('Subtotal', 'المجموع الفرعي'), q.subtotalMinor], [t('Discount', 'الخصم'), -q.discountMinor], [t('Delivery', 'التوصيل'), q.deliveryFeeMinor], [t('Service', 'الخدمة'), q.serviceChargeMinor], [t('Tax', 'الضريبة'), q.taxMinor], [t('Taken off', 'حُسم'), -(bill ? bill.adjustedMinor ?? 0 : order?.adjustedMinor ?? 0)], [t('Tip', 'إكرامية'), q.tipMinor]]
   const f = (m: number, c = q.currency) => formatMoney(m, c, lang)
   // The number it had that evening: the table may have moved or gone since.
   const number = session && (orders[0]?.tableNumber ?? w.tables.find((x) => x.id === session.tableId)?.number ?? ''), open = !!bill && bill.remainingMinor > 0
@@ -114,15 +118,15 @@ function CashFields({ value, onChange, labels }: { value: { usd: string; lbp: st
 const cashOf = (v: { usd: string; lbp: string }): Cash | null => { const USD = v.usd ? toMinor(v.usd) : 0, LBP = v.lbp ? toMinor(v.lbp, 0) : 0; return USD === null || LBP === null ? null : { USD, LBP } }
 
 export function DrawerOpen() {
-  const t = useT(), act = useAct(), [v, setV] = useState({ usd: '', lbp: '' }), cash = cashOf(v)
+  const t = useT(), send = useSend(), [busy, run] = useBusy(), [v, setV] = useState({ usd: '', lbp: '' }), cash = cashOf(v)
   return (
     <div className="stack-s"><p className="note">{t('Your drawer is closed. Count what is inside and open it, then you can take cash.', 'درجك مغلق. عدّ ما بداخله وافتحه لتتمكن من استلام النقد.')}</p>
       <CashFields value={v} onChange={setV} labels={[t('Dollars inside', 'الدولار في الدرج'), t('Pounds inside', 'الليرة في الدرج')]} />
-      <Button tone="dark" icon="till" disabled={!cash} onClick={() => cash && act({ type: 'drawer.open', float: cash }, ['Drawer open.', 'فُتح الدرج.'])}>{t('Open my drawer', 'افتح درجي')}</Button></div>
+      <Button tone="dark" icon="till" disabled={!cash || busy} onClick={() => cash && run(() => send({ type: 'drawer.open', float: cash }, ['Drawer open.', 'فُتح الدرج.']))}>{t('Open my drawer', 'افتح درجي')}</Button></div>
   )
 }
 export function DrawerDialog({ drawer, onClose }: { drawer?: Drawer; onClose: () => void }) {
-  const t = useT(), act = useAct(), [lang] = useLang(), sees = useSeesExpected(), [closed, setClosed] = useState<{ has: Cash; counted: Cash } | null>(null)
+  const t = useT(), w = useWorld(), send = useSend(), [busy, run] = useBusy(), [lang] = useLang(), sees = useSeesExpected(), [done, setDone] = useState(''), over = w.drawers.find((d) => d.id === done), closed = over?.counted && { has: drawerExpected(over), counted: over.counted }
   const [tab, setTab] = useState<'now' | 'move' | 'close'>('now'), [kind, setKind] = useState<'IN' | 'OUT'>('OUT'), [v, setV] = useState({ usd: '', lbp: '' }), [note, setNote] = useState('')
   if (closed) return <Dialog title={t('Drawer closed', 'أُغلق الدرج')} onClose={onClose} footer={<Button tone="dark" onClick={onClose}>{t('Done', 'تم')}</Button>}><div className="stack-s"><div className="row between"><span>{t('Counted', 'المعدود')}</span><span className="label"><Cashes cash={closed.counted} /></span></div><div className="row between"><span>{t('Expected', 'المتوقع')}</span><span className="label"><Cashes cash={closed.has} /></span></div><Difference has={closed.has} counted={closed.counted} /></div></Dialog>
   if (!drawer) return <Dialog title={t('Drawer', 'درج النقود')} onClose={onClose}><DrawerOpen /></Dialog>
@@ -134,9 +138,9 @@ export function DrawerDialog({ drawer, onClose }: { drawer?: Drawer; onClose: ()
       {tab === 'now' && <>{sees ? <div className="change"><span className="label">{t('Should be inside', 'يجب أن يحتوي')}</span><ChangeAmount cash={has} /></div> : <div className="row between"><span>{t('Started with', 'بدأ بـ')}</span><span className="label"><Cashes cash={drawer.float} /></span></div>}
         <ul>{drawer.moves.filter((m) => sees || m.kind !== 'SALE').reverse().slice(0, 30).map((m, i) => <li key={i} className="dish-row"><div className="grow"><p className="label">{m.note}</p><p className="small muted">{dayClock(m.at, lang)}</p></div><span dir="ltr" className={cx('num', m.kind === 'OUT' && 'danger')}>{m.kind === 'OUT' ? '−' : ''}<Cashes cash={m.cash} /></span></li>)}</ul></>}
       {tab === 'move' && <div className="stack-s"><Segmented label={t('Direction', 'الاتجاه')} value={kind} onChange={setKind} options={[{ value: 'OUT', label: t('Take out', 'إخراج') }, { value: 'IN', label: t('Put in', 'إدخال') }]} /><CashFields value={v} onChange={setV} labels={[t('Dollars', 'دولار'), t('Pounds', 'ليرة')]} /><Field label={t('What for', 'السبب')} value={note} onChange={(e) => setNote(e.target.value)} />
-        <Button tone="dark" disabled={!cash || cash.USD + cash.LBP === 0 || note.trim().length < 3} onClick={() => { if (cash && act({ type: 'drawer.move', kind, cash, note: note.trim() }, ['Written down.', 'تم التسجيل.'])) go('now') }}>{kind === 'OUT' ? t('Take this out', 'إخراج المبلغ') : t('Put this in', 'إدخال المبلغ')}</Button></div>}
+        <Button tone="dark" disabled={!cash || cash.USD + cash.LBP === 0 || note.trim().length < 3 || busy} onClick={() => run(async () => { if (cash && await send({ type: 'drawer.move', kind, cash, note: note.trim() }, ['Written down.', 'تم التسجيل.'])) go('now') })}>{kind === 'OUT' ? t('Take this out', 'إخراج المبلغ') : t('Put this in', 'إدخال المبلغ')}</Button></div>}
       {tab === 'close' && <div className="stack-s"><p>{t('Count everything in the drawer, then type both amounts. You see afterwards whether it matches.', 'عدّ كل ما في الدرج ثم أدخل المبلغين. سترى بعدها إن كان المبلغ مطابقًا.')}</p><CashFields value={v} onChange={setV} labels={[t('Dollars counted', 'الدولار المعدود'), t('Pounds counted', 'الليرة المعدودة')]} />
-        <Button tone="danger" disabled={!counted} onClick={() => { if (counted && act({ type: 'drawer.close', counted }, ['Drawer closed.', 'أُغلق الدرج.'])) setClosed({ has, counted }) }}>{t('Close my drawer', 'أغلق درجي')}</Button></div>}
+        <Button tone="danger" disabled={!counted || busy} onClick={() => run(async () => { if (counted && await send({ type: 'drawer.close', counted }, ['Drawer closed.', 'أُغلق الدرج.'])) setDone(drawer.id) })}>{t('Close my drawer', 'أغلق درجي')}</Button></div>}
     </Dialog>
   )
 }
@@ -145,10 +149,4 @@ export { Cashes }
 export function Difference({ has, counted }: { has: Cash; counted: Cash }) {
   const t = useT(), d = { USD: counted.USD - has.USD, LBP: counted.LBP - has.LBP }
   return d.USD === 0 && d.LBP === 0 ? <p className="note"><Icon name="check" />{t('It matches exactly.', 'المبلغ مطابق تمامًا.')}</p> : <p className="note note-warn"><Icon name="alert" /><span>{t('Difference', 'الفرق')}: <Cashes cash={d} /></span></p>
-}
-/** Locks a part of a table bill for cash, and hands back what has to be taken. */
-export function lockShare(w: World, sessionId: string, title: string, part: { mode: 'FULL' | 'BY_ITEM' | 'EQUAL' | 'AMOUNT'; guestId: string; items?: { lineId: string; splitWith: number }[]; people?: number; amountMinor?: number }): Due | null {
-  const shareId = newId(), r = getStore().dispatch({ type: 'share.make', sessionId, shareId, method: 'CASH_AT_TABLE', tipMinor: 0, ...part })
-  const s = r.ok && getStore().get().sessions[sessionId]?.shares.find((x) => x.id === shareId)
-  return s ? { title, minor: s.amountMinor + s.tipMinor, sessionId, shareId } : null
 }
