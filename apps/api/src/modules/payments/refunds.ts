@@ -7,7 +7,8 @@ import { newId } from '../../ids.ts'
 import { emit } from '../../outbox.ts'
 import { clean, wrong } from '../../text.ts'
 import { branchFilter, me, mustBeIn } from '../access/access.ts'
-import { Books, isCash } from './books.ts'
+import { Books } from './books.ts'
+import { isCash } from './ways.ts'
 import { refundable } from './payments.rules.ts'
 
 const shown = (r: { id: string; amountMinor: bigint; status: string; reason: string }) => ({ id: r.id, amountMinor: Number(r.amountMinor), status: r.status, reason: r.reason })

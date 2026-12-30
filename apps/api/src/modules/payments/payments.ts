@@ -6,19 +6,20 @@ import { route, type Input, type Next, type Request, type Response } from '../..
 import { newId } from '../../ids.ts'
 import { Limits, Strict } from '../../limits.ts'
 import { wrong } from '../../text.ts'
-import { branchFilter, customer, me, mustBeIn } from '../access/access.ts'
+import { branchFilter, me, mustBeIn, whose } from '../access/access.ts'
 import { KeyRing, makeTicket, readTicket } from '../auth/secrets.ts'
 import { difference, handOut, toText, type Cash } from '../cash/cash.rules.ts'
 import { openDrawer, till } from '../cash/cash.ts'
 import { lockOrder, moveOrder } from '../orders/move.ts'
 import { fromSecondCurrency } from '../pricing/pricing.rules.ts'
-import { Books, isCash } from './books.ts'
+import { Books } from './books.ts'
+import { checkWay, isCash } from './ways.ts'
 import { isOpen, isPaid, LINK_MINUTES } from './payments.rules.ts'
 import { asked, PretendWhish, type PaymentProvider } from './provider.ts'
 
 export class PayAt { readonly provider: PaymentProvider; readonly url: string; constructor(provider: PaymentProvider, url: string) { this.provider = provider; this.url = url } }
 type Row = { id: string; status: string; method: string; amountMinor: bigint; currency: string }
-const shown = (p: Row) => ({ id: p.id, status: p.status, method: p.method, amountMinor: Number(p.amountMinor), currency: p.currency })
+export const shown = (p: Row) => ({ id: p.id, status: p.status, method: p.method, amountMinor: Number(p.amountMinor), currency: p.currency })
 type Money = { currency: string; amountMinor: number }[]
 
 /** A small page of our own for the moments around the page of the provider. Every text is ours, nothing comes from the address. */
@@ -46,15 +47,14 @@ export class Payments {
   }
   /** One more try, or another way to pay, while the order waits for its money. */
   retry({ params, body }: Input<{ paymentMethod: PaymentMethod }>) {
-    const { userId } = customer(), id = params['id'] ?? ''
+    const who = whose(), id = params['id'] ?? ''
     return this.db.transaction(async (tx) => {
       const { facts, branchId } = await lockOrder(this.db, id), o = await tx.order.findUniqueOrThrow({ where: { id }, include: { payments: true } })
-      if (o.userId !== userId || o.fulfilment === 'DINE_IN') throw new DomainError('NOT_FOUND')
+      if (('userId' in who ? o.userId !== who.userId : o.cartId !== who.cartId) || o.fulfilment === 'DINE_IN') throw new DomainError('NOT_FOUND')
       if (o.payments.some((p) => isPaid(p.status))) throw new DomainError('ALREADY_PAID')
       if (o.payments.some((p) => isOpen(p.status)) || !['PENDING', 'PAYMENT_FAILED'].includes(facts.status)) throw new DomainError('ORDER_STATE_INVALID')
       const method = body.paymentMethod
-      if (isCash(method) && method !== (o.fulfilment === 'DELIVERY' ? 'CASH_ON_DELIVERY' : 'CASH_ON_PICKUP')) throw wrong('paymentMethod', 'fulfilment')
-      if (method === 'CASH_ON_DELIVERY' && o.totalMinor > (await tx.branch.findUniqueOrThrow({ where: { id: branchId } })).codLimitMinor) throw wrong('paymentMethod', 'cashLimit')
+      await checkWay(this.db, method, o, await tx.branch.findUniqueOrThrow({ where: { id: branchId } }))
       await tx.order.update({ where: { id }, data: { paymentMethod: method } })
       if (facts.status === 'PAYMENT_FAILED') await moveOrder(this.db, id, 'PENDING', { type: 'CUSTOMER' })
       return this.start({ orderId: id }, method, o.totalMinor, o.currency)
@@ -71,7 +71,7 @@ export class Payments {
   /** For everything that anybody can call as often as they like: the provider hears one question in 2 seconds. */
   private async checkSoon(id: string) { if (await this.limits.first('pay-check', id, 2)) await this.check(id) }
   async one({ params }: Input) {
-    const { userId } = customer(), find = () => this.db.q.payment.findFirst({ where: { id: params['id'] ?? '', order: { userId } } }), p = await find()
+    const order = whose(), find = () => this.db.q.payment.findFirst({ where: { id: params['id'] ?? '', order } }), p = await find()
     if (!p) throw new DomainError('NOT_FOUND')
     if (p.method !== 'WHISH' || !p.providerReference || !isOpen(p.status)) return shown(p)
     await this.checkSoon(p.id)

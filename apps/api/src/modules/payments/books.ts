@@ -7,13 +7,13 @@ import { emit } from '../../outbox.ts'
 import { handOut, toText } from '../cash/cash.rules.ts'
 import { till } from '../cash/cash.ts'
 import { lockOrder, moveOrder } from '../orders/move.ts'
+import { isCash } from './ways.ts'
 import { decide, isOpen, isPaid, nextCheck, refundable, type Step } from './payments.rules.ts'
 import type { Answer, RefundAnswer } from './provider.ts'
 
 // Everything that writes payments and refunds. All of it runs inside a transaction, and nothing here talks to a provider.
 
 const inSeconds = (s: number | undefined) => (s === undefined ? null : new Date(Date.now() + s * 1_000))
-export const isCash = (method: string) => method.startsWith('CASH')
 const targets = { order: { select: { id: true, status: true, branchId: true, orderNumber: true, userId: true } }, billShare: { select: { id: true, status: true, sessionId: true, session: { select: { table: { select: { branchId: true } } } } } } } as const
 
 export class Books {
