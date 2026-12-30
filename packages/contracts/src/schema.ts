@@ -10761,7 +10761,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description ORDER_STATE_INVALID, SHARE_LOCKED, IDEMPOTENCY_IN_PROGRESS */
+            /** @description ORDER_STATE_INVALID, ALREADY_PAID, SHARE_LOCKED, IDEMPOTENCY_IN_PROGRESS */
             409: {
                 headers: {
                     [name: string]: unknown;

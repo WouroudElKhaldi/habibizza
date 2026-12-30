@@ -45,7 +45,11 @@ export async function adjustOrder(ending: Ending, id: string, { type, orderItemI
   }
   if (party) {
     const { shares } = await money(db, party), unpaid = shares.filter((s) => s.status !== 'PAID' && s.items.some((x) => o.items.some((i) => i.id === x.orderItemId)))
-    if (type !== 'DISCOUNT' && dish) mayTakeOff(dish.id, shares, now)
+    if (type !== 'DISCOUNT' && dish) {
+      // Waiting helps while somebody pays, not after it.
+      if (shares.some((s) => s.status === 'PAID' && s.items.some((x) => x.orderItemId === dish.id))) throw new DomainError('ALREADY_PAID')
+      mayTakeOff(dish.id, shares, now)
+    }
     // Somebody is about to pay the price of before.
     if (unpaid.some((s) => holds(s, now))) throw new DomainError('SHARE_LOCKED')
     // Their time is over. Nobody may pay them at the old price, and money that still comes for them goes back.

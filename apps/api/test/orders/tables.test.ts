@@ -264,7 +264,7 @@ describe('a bill that is corrected', () => {
     const share = (await nour.go<{ id: string; amountMinor: number }>('POST', '/shares', { mode: 'BY_ITEM', orderItems: [{ orderItemId: one.orderItemId }] })).json
     expect([(await adjust(x, { type: 'VOID', orderItemId: one.orderItemId })).code, (await adjust(x, { type: 'DISCOUNT', amountMinor: 1 })).code]).toEqual(['SHARE_LOCKED', 'SHARE_LOCKED'])
     await cash(share.id, share.amountMinor)
-    expect((await adjust(x, { type: 'VOID', orderItemId: one.orderItemId })).code).toBe('SHARE_LOCKED')
+    expect((await adjust(x, { type: 'VOID', orderItemId: one.orderItemId })).code).toBe('ALREADY_PAID')
     // More off than what is still open: the rest comes out of what was paid.
     expect((await adjust(x, { type: 'DISCOUNT', amountMinor: two.lineTotalMinor + 70 })).status).toBe(201)
     const refunds = await s.db.apart.refund.findMany({ where: { payment: { billShareId: share.id } } })

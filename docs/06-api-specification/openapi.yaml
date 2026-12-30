@@ -4320,7 +4320,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: ORDER_STATE_INVALID, SHARE_LOCKED, IDEMPOTENCY_IN_PROGRESS
+          description: ORDER_STATE_INVALID, ALREADY_PAID, SHARE_LOCKED, IDEMPOTENCY_IN_PROGRESS
           content:
             application/json:
               schema:
