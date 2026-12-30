@@ -1,4 +1,5 @@
 import type { ScreenKey, Text } from '@/lib/api'
+import { fromServer } from '@/lib/server'
 import type { IconName } from '@/ui/icons'
 
 export type Page = { path: string; name: Text; icon: IconName; needs: string[]; area: 'floor' | 'office' }
@@ -19,6 +20,7 @@ export const pages: Page[] = [
   { path: '/dashboard/money', name: ['Money', 'المال'], icon: 'money', needs: ['payments.read'], area: 'office' },
   { path: '/dashboard/staff', name: ['Staff', 'الموظفون'], icon: 'people', needs: ['staff.manage'], area: 'office' },
   { path: '/dashboard/roles', name: ['Roles', 'الأدوار'], icon: 'key', needs: ['roles.manage'], area: 'office' },
+  ...(fromServer ? [{ path: '/dashboard/tablets', name: ['Tablets', 'الأجهزة اللوحية'], icon: 'mobile', needs: ['devices.manage'], area: 'office' } satisfies Page] : []),
   { path: '/dashboard/settings', name: ['Settings', 'الإعدادات'], icon: 'gear', needs: ['settings.manage', 'branches.manage'], area: 'office' },
   { path: '/dashboard/audit', name: ['Audit', 'سجل التغييرات'], icon: 'list', needs: ['audit.read'], area: 'office' },
 ]

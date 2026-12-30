@@ -3,6 +3,7 @@ import type { Schemas } from '@hbz/contracts'
 import { ApiError, createClient } from '@hbz/contracts/src/client'
 import type { Text } from './api'
 import { fromServer } from './server'
+import { setTouch, tabletToken } from './tablet'
 
 /** Who is signed in on this computer. The cookie is out of reach of this code; only the server can say whose it is. */
 export type StaffState = { me: Schemas['StaffMe'] | null; /** Not known yet. */ asking: boolean; failed: boolean }
@@ -10,15 +11,22 @@ let state: StaffState = { me: null, asking: true, failed: false }
 const listeners = new Set<() => void>(), before: StaffState = state
 const set = (s: StaffState) => { state = s; listeners.forEach((f) => f()) }
 
-export const staffApi = createClient({ base: process.env.NEXT_PUBLIC_API_URL ?? '/v1', cookies: true, headers: (): Record<string, string> => (state.me ? { 'X-CSRF-Token': state.me.csrfToken } : {}) })
+const base = process.env.NEXT_PUBLIC_API_URL ?? '/v1'
+let csrf: string | undefined
+export const staffApi = createClient({ base, cookies: true, headers: (): Record<string, string> => (csrf ? { 'X-CSRF-Token': csrf } : {}) })
+/** Only for signing in with a PIN: here the tablet says which one it is. */
+export const tabletApi = createClient({ base, cookies: true, headers: (): Record<string, string> => ({ 'X-Device-Token': tabletToken() ?? '' }) })
 export async function askWho() {
-  try { set({ me: await staffApi.get('/staff/me'), asking: false, failed: false }) }
+  try { const me = await staffApi.get('/staff/me'); csrf = me.csrfToken; set({ me, asking: false, failed: false }) }
   catch (e) { const out = e instanceof ApiError && e.status === 401; set({ me: out ? null : state.me, asking: false, failed: !out }) }
 }
 export async function signOut() {
   await staffApi.post('/staff/auth/logout')
+  setTouch(null)
   set({ me: null, asking: false, failed: false })
 }
+/** Closes the screen at once, also without the server. If it did not hear us, the next start of this page locks again: the time of the last touch stays old. */
+export function lock() { set({ me: null, asking: false, failed: false }); staffApi.post('/staff/auth/logout').then(() => setTouch(null), () => undefined) }
 const waiting = new Map<string, string>()
 /** One key for one wish: when no answer came, the next try with the same wish can not do it twice. */
 export async function onceKey<T>(wish: object, send: (key: string) => Promise<T>): Promise<T> {

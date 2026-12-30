@@ -5,13 +5,19 @@ import type { Schemas } from '@hbz/contracts'
 import { ApiError } from '@hbz/contracts/src/client'
 import type { Text } from '@/lib/api'
 import { usePick, useT } from '@/lib/store'
+import { exampleAllowed } from '@/lib/example'
 import { askWho, signInError, staffApi } from '@/lib/staff'
+import { setTouch, tabletToken } from '@/lib/tablet'
 import { Button, Field, Icon } from '@/ui'
+import { Forgot } from './Forgot'
+import { PinSignIn } from './Pin'
 
 /** One card in the middle of the page: signing in, and choosing the first password. */
 export function Door({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return <main className="door"><img src="/brand/mascot.png" alt="" /><h1>{title}</h1>{text && <p className="muted">{text}</p>}{children}</main>
 }
+/** A dialog opens on its close button. A small form in it starts in its first field. */
+export function useFirstField() { useEffect(() => { document.querySelector<HTMLInputElement>('dialog[open] input')?.focus() }, []) }
 /** Sends once at a time, and keeps what went wrong until the next try. */
 export function useSend() {
   const [busy, setBusy] = useState(false), [error, setError] = useState<Text>()
@@ -24,9 +30,14 @@ export function useSend() {
 }
 
 export function SignIn() {
+  const [way, setWay] = useState<'pin' | 'email'>(() => (tabletToken() ? 'pin' : 'email'))
+  return way === 'pin' ? <PinSignIn onEmail={() => setWay('email')} onRemoved={() => setWay('email')} /> : <EmailSignIn {...(tabletToken() ? { onPin: () => setWay('pin') } : {})} />
+}
+function EmailSignIn({ onPin }: { onPin?: () => void }) {
   const t = useT(), say = usePick(), { busy, error, send } = useSend()
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [code, setCode] = useState('')
-  const [challenge, setChallenge] = useState<Schemas['MfaChallenge']>(), [recovery, setRecovery] = useState<string[]>(), [kept, setKept] = useState(false)
+  const [challenge, setChallenge] = useState<Schemas['MfaChallenge']>(), [recovery, setRecovery] = useState<string[]>(), [kept, setKept] = useState(false), [forgot, setForgot] = useState(false)
+  const enter = async () => { setTouch(null); await askWho() }
   const first = (e: FormEvent) => { e.preventDefault(); void send(async () => { setChallenge(await staffApi.post('/staff/auth/login', { body: { identifier: email.trim(), password } })); setPassword(''); setCode('') }) }
   const second = (e: FormEvent) => {
     e.preventDefault()
@@ -35,16 +46,17 @@ export function SignIn() {
     void send(async () => {
       if (!/^(\d{6}|[a-z2-7]{5}-[a-z2-7]{5})$/.test(typed)) throw new ApiError('CODE_INVALID', 422, 'Not a code')
       const { recoveryCodes } = await staffApi.post('/staff/auth/mfa', { body: { challengeId: challenge.challengeId, code: typed } })
-      if (recoveryCodes?.length) setRecovery(recoveryCodes); else await askWho()
+      if (recoveryCodes?.length) setRecovery(recoveryCodes); else await enter()
     }, (x) => { setCode(''); if (x instanceof ApiError && x.code === 'CODE_EXPIRED') setChallenge(undefined); return undefined })
   }
 
+  if (forgot) return <Forgot start={email} onBack={() => setForgot(false)} />
   if (recovery) return (
     <Door title={t('Keep these codes safe', 'احفظ هذه الرموز في مكان آمن')} text={t('If you lose your phone, each code lets you in once. We show them only now.', 'إن فقدت هاتفك، يدخلك كل رمز مرة واحدة. لا نعرضها إلا الآن.')}>
       <ul className="door-codes" dir="ltr">{recovery.map((c) => <li key={c}>{c}</li>)}</ul>
       <label className="door-check"><input type="checkbox" checked={kept} onChange={(e) => setKept(e.target.checked)} /><span>{t('I wrote them down or printed them', 'كتبتها أو طبعتها')}</span></label>
       <Button onClick={() => print()} icon="print" wide>{t('Print', 'طباعة')}</Button>
-      <Button tone="primary" wide disabled={!kept} onClick={() => void askWho()}>{t('Go to the dashboard', 'إلى لوحة التحكم')}</Button>
+      <Button tone="primary" wide disabled={!kept} onClick={() => void enter()}>{t('Go to the dashboard', 'إلى لوحة التحكم')}</Button>
     </Door>
   )
   if (challenge) return (
@@ -64,7 +76,11 @@ export function SignIn() {
         <Field label={t('Password', 'كلمة المرور')} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" dir="ltr" maxLength={128} required error={error && say(error)} />
         <Button type="submit" tone="primary" wide disabled={busy}>{busy ? t('One moment', 'لحظة') : t('Sign in', 'دخول')}</Button>
       </form>
-      <p className="muted">{t('New here, or forgot the password? Ask the owner to send you a link.', 'جديد هنا أو نسيت كلمة المرور؟ اطلب من المالك أن يرسل لك رابطًا.')}</p>
+      <Button wide onClick={() => setForgot(true)}>{t('I forgot my password', 'نسيت كلمة المرور')}</Button>
+      {onPin && <Button wide onClick={onPin}>{t('Use my PIN', 'استخدم رمزي')}</Button>}
+      <p className="muted">{t('New here? Ask the owner to send you a link.', 'جديد هنا؟ اطلب من المالك أن يرسل لك رابطًا.')}</p>
+      {/* A new page load: the example is another restaurant, not another page. */}
+      {exampleAllowed() && <a className="door-example" href="/dashboard/demo">{t('Look at the example restaurant', 'شاهد المطعم التجريبي')}</a>}
     </Door>
   )
 }
@@ -78,4 +94,28 @@ function Secret({ url }: { url: string }) {
 export function NoServer() {
   const t = useT()
   return <Door title={t('No answer from the server', 'لا جواب من الخادم')} text={t('Check the connection, then try again.', 'تحقق من الاتصال ثم حاول مجددًا.')}><Button tone="primary" wide onClick={() => void askWho()}><Icon name="undo" />{t('Try again', 'حاول مجددًا')}</Button></Door>
+}
+
+/** Choosing a password with a ticket: from the letter to new staff, or after the code for a forgotten one. */
+export function NewPassword({ ticket, title, onDone }: { ticket: string; title: string; onDone: () => void }) {
+  const t = useT(), say = usePick(), { busy, error, setError, send } = useSend(), [one, setOne] = useState(''), [two, setTwo] = useState('')
+  const go = (e: FormEvent) => {
+    e.preventDefault()
+    if (one !== two) return setError(['The two passwords are not the same.', 'كلمتا المرور غير متطابقتين.'])
+    void send(async () => { await staffApi.post('/auth/password-reset', { body: { ticket, newPassword: one } }); onDone() }, (x) => {
+      if (!(x instanceof ApiError)) return undefined
+      if (x.code === 'VALIDATION_FAILED') return ['This password is too easy to guess. Use at least 10 characters, for example a few words.', 'كلمة المرور سهلة التخمين. استخدم 10 أحرف على الأقل، مثل بضع كلمات.']
+      if (x.code === 'CODE_INVALID' || x.code === 'CODE_EXPIRED') return ['This was used already or is too old. Ask for a new one.', 'استُخدم هذا من قبل أو انتهت مدته. اطلب واحدًا جديدًا.']
+      return undefined
+    })
+  }
+  return (
+    <Door title={title} text={t('Choose a password that only you know.', 'اختر كلمة مرور لا يعرفها غيرك.')}>
+      <form onSubmit={go} className="stack">
+        <Field label={t('New password', 'كلمة المرور الجديدة')} type="password" value={one} onChange={(e) => setOne(e.target.value)} autoComplete="new-password" dir="ltr" minLength={10} maxLength={128} required hint={t('At least 10 characters. A few words are good.', '10 أحرف على الأقل. بضع كلمات خيار جيد.')} />
+        <Field label={t('Once more', 'مرة أخرى')} type="password" value={two} onChange={(e) => setTwo(e.target.value)} autoComplete="new-password" dir="ltr" maxLength={128} required error={error && say(error)} />
+        <Button type="submit" tone="primary" wide disabled={busy || !ticket}>{busy ? t('One moment', 'لحظة') : t('Save password', 'حفظ كلمة المرور')}</Button>
+      </form>
+    </Door>
+  )
 }

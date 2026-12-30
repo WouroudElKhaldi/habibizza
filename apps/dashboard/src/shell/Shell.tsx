@@ -4,8 +4,11 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { branchName, dirOf } from '@/lib/api'
 import { setBranch, useAskedBranch, useBusy, useCan, useLang, useMe, usePersonId, usePick, useSend, useT, useWorld, WorldGate } from '@/lib/store'
+import { exampleAllowed } from '@/lib/example'
 import { fromServer, readAgain } from '@/lib/server'
 import { signOut, useStaff } from '@/lib/staff'
+import { lastTouch } from '@/lib/tablet'
+import { MyPin, useIdleLock } from '@/signin/Pin'
 import { NoServer, SignIn } from '@/signin/SignIn'
 import { Avatar, Button, cx, Dialog, Empty, Icon, IconButton, LiveBadge, Skeleton } from '@/ui'
 import { toast, Toasts } from '@/ui/toast'
@@ -27,9 +30,9 @@ export function Shell({ children }: { children: ReactNode }) {
 
 function Frame({ children }: { children: ReactNode }) {
   const t = useT(), say = usePick(), path = usePathname(), me = useMe(), can = useCan(), w = useWorld(), { demo } = w, [lang] = useLang()
-  const [nav, setNav] = useState(false), [who, setWho] = useState(false), [panel, setPanel] = useState(false), [where, setWhere] = useState(false), here = useHere(), asked = useAskedBranch()
+  const [nav, setNav] = useState(false), [who, setWho] = useState(false), [panel, setPanel] = useState(false), [where, setWhere] = useState(false), [pin, setPin] = useState(false), here = useHere(), asked = useAskedBranch()
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.ctrlKey && e.key === '.') { e.preventDefault(); setPanel((v) => !v) } }
+    const key = (e: KeyboardEvent) => { if (!fromServer && e.ctrlKey && e.key === '.') { e.preventDefault(); setPanel((v) => !v) } }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
   }, [])
@@ -38,11 +41,14 @@ function Frame({ children }: { children: ReactNode }) {
   const twin = staff.me ? w.staff.find((s) => s.name === staff.me?.fullName) ?? w.staff.find((s) => w.roles.some((r) => s.roleIds.includes(r.id) && r.home === staff.me?.homeScreen)) : undefined, twinId = twin?.id, home = staff.me?.homeScreen
   useEffect(() => { if (twinId) setId(twinId) }, [twinId]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (home && path === '/dashboard') router.replace(homeOf[home]) }, [home, path, router])
+  useIdleLock(!!staff.me, path === '/dashboard/kitchen')
+  // The example is another restaurant, not another page: it needs a new start.
+  useEffect(() => { if (fromServer && exampleAllowed() && path.startsWith('/dashboard/demo')) location.reload() }, [path])
   const page = pages.find((p) => path === p.path || path.startsWith(p.path + '/'))
   const demoUi = <>{panel && <DemoPanel onClose={() => setPanel(false)} />}<Toasts /></>
   const tools = (
     <>
-      <button type="button" className="demo-mark" onClick={() => setPanel(true)} title="Ctrl + ."><Icon name="demo" size="sm" />{t('Demo', 'تجريبي')}</button>
+      {!fromServer && <button type="button" className="demo-mark" onClick={() => setPanel(true)} title="Ctrl + ."><Icon name="demo" size="sm" />{t('Demo', 'تجريبي')}</button>}
       <LangButton /><ThemeButton />
     </>
   )
@@ -77,7 +83,8 @@ function Frame({ children }: { children: ReactNode }) {
       </main>
       {nav && <Dialog side title={t('Go to', 'انتقل إلى')} onClose={() => setNav(false)}>{menu}</Dialog>}
       {where && <Dialog title={t('Which branch?', 'أي فرع؟')} onClose={() => setWhere(false)}><BranchList onDone={() => setWhere(false)} /></Dialog>}
-      {who && staff.me && <Dialog title={staff.me.fullName} onClose={() => setWho(false)}><Button wide onClick={() => void signOut().then(() => setWho(false), () => toast({ text: ['No answer from the server. You are still signed in.', 'لا جواب من الخادم. ما زلت مسجل الدخول.'], tone: 'bad' }))}>{t('Sign out', 'تسجيل الخروج')}</Button></Dialog>}
+      {pin && <MyPin onClose={() => setPin(false)} />}
+      {who && staff.me && <Dialog title={staff.me.fullName} onClose={() => setWho(false)}>{lastTouch() === undefined && <Button wide icon="key" onClick={() => { setWho(false); setPin(true) }}>{t('My PIN', 'رمزي')}</Button>}<Button wide onClick={() => void signOut().then(() => setWho(false), () => toast({ text: ['No answer from the server. You are still signed in.', 'لا جواب من الخادم. ما زلت مسجل الدخول.'], tone: 'bad' }))}>{t('Sign out', 'تسجيل الخروج')}</Button></Dialog>}
       {who && !staff.me && <Dialog title={t('Who is working?', 'من يعمل الآن؟')} onClose={() => setWho(false)}><People onPick={() => setWho(false)} /></Dialog>}
       {demoUi}
     </div>
