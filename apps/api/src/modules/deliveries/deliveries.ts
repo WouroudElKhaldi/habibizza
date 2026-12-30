@@ -126,6 +126,8 @@ export class Deliveries {
         // Four digits are quickly guessed. The count stays when this request is taken back.
         if (code) await this.limits.hit('handover', id, 5, 600)
         const codeOk = code !== undefined && same(Buffer.from(code), Buffer.from(handoverCode(this.ring.keys, d.orderId)))
+        // Who gives out the trips may finish without a code. A wrong one is wrong for everybody.
+        if (code !== undefined && !codeOk) throw new DomainError('HANDOVER_CODE_INVALID')
         await save({ deliveredAt: now, ...nowhere })
         await moveOrder(this.db, d.orderId, 'DELIVERED', by, { codeOk })
       }

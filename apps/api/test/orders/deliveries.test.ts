@@ -111,6 +111,11 @@ describe('on the way', () => {
     expect((await saved(trip)).status).toBe('PICKED_UP')
     expect((await go(trip, 'DELIVERED', {}, 'manager')).json.status).toBe('DELIVERED')
   })
+  it('a wrong code is wrong for the manager too', async () => {
+    const { trip, mine } = await onTheWay(), wrong = (await mine()).tracking.handoverCode === '0000' ? '0001' : '0000'
+    expect((await go(trip, 'DELIVERED', { handoverCode: wrong }, 'manager')).code).toBe('HANDOVER_CODE_INVALID')
+    expect((await saved(trip)).status).toBe('PICKED_UP')
+  })
   it('one step after the other, and not before the kitchen is done', async () => {
     const { trip } = await placed({ status: 'PREPARING' })
     expect((await go(trip, 'PICKED_UP', {}, 'manager')).code).toBe('ORDER_STATE_INVALID')
