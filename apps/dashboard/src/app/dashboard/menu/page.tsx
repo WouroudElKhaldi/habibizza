@@ -11,18 +11,19 @@ import { Page } from '@/office/parts'
 import { Allergens, Button, Chip, cx, Dialog, Empty, Field, HalalMark, Icon, Money, Pizza, Search, Segmented, Switch } from '@/ui'
 import { halalOf } from '@/lib/api'
 import { isTopping } from '@hbz/pizza'
+import { Archive, PutAway } from './Archive'
 import { Categories } from './Categories'
 import { Choices } from './Choices'
 
-type Tab = 'dishes' | 'categories' | 'choices'
+type Tab = 'dishes' | 'categories' | 'choices' | 'archive'
 export default function MenuPage() {
-  const t = useT(), [tab, setTab] = useState<Tab>('dishes')
+  const t = useT(), [tab, setTab] = useState<Tab>('dishes'), [turn, setTurn] = useState(0)
   if (!fromServer) return <Menu />
-  const tabs = <Segmented label={t('Part of the menu', 'قسم من القائمة')} value={tab} onChange={setTab} options={[{ value: 'dishes', label: t('Dishes', 'الأطباق') }, { value: 'categories', label: t('Categories', 'الفئات') }, { value: 'choices', label: t('Extras and choices', 'الإضافات والخيارات') }]} />
+  const tabs = <Segmented label={t('Part of the menu', 'قسم من القائمة')} value={tab} onChange={setTab} options={[{ value: 'dishes', label: t('Dishes', 'الأطباق') }, { value: 'categories', label: t('Categories', 'الفئات') }, { value: 'choices', label: t('Extras and choices', 'الإضافات والخيارات') }, { value: 'archive', label: t('Archive', 'الأرشيف') }]} />
   // Each part is read when it is opened, so a new category is there when you go back to the dishes.
-  return tab === 'categories' ? <Categories tabs={tabs} /> : tab === 'choices' ? <Choices tabs={tabs} /> : <Connected make={menuSource}><Menu tabs={tabs} /></Connected>
+  return tab === 'categories' ? <Categories tabs={tabs} /> : tab === 'choices' ? <Choices tabs={tabs} /> : tab === 'archive' ? <Archive tabs={tabs} /> : <Connected key={turn} make={menuSource}><Menu tabs={tabs} onGone={() => setTurn(turn + 1)} /></Connected>
 }
-function Menu({ tabs }: { tabs?: ReactNode }) {
+function Menu({ tabs, onGone }: { tabs?: ReactNode; /** A dish was put away: read the list again. */ onGone?: () => void }) {
   const t = useT(), say = usePick(), w = useWorld(), act = useSend(), can = useCan()
   const [q, setQ] = useState(''), [show, setShow] = useState<'all' | 'on' | 'off' | 'haram'>('all'), [edit, setEdit] = useState<Product | null>(null), [bring, setBring] = useState(false)
   const hidden = (p: Product) => w.hidden.includes(p.id), haram = (p: Product) => halalFor(p).status !== 'HALAL', priced = (p: Product) => p.variants.every((v) => v.priceMinor > 0)
@@ -37,7 +38,7 @@ function Menu({ tabs }: { tabs?: ReactNode }) {
           <Switch on={!hidden(p)} label={<span className="sr">{t(`${p.name[0]} on the menu`, `${p.name[1]} في القائمة`)}</span>} onChange={(on) => on && !priced(p) ? setEdit(p) : void act({ type: 'product.show', productId: p.id, on }, on ? [`${p.name[0]} is on the menu.`, `${p.name[1]} في القائمة.`] : [`${p.name[0]} is off the menu.`, `أُخفيت ${p.name[1]}.`], () => void act({ type: 'product.show', productId: p.id, on: !on }))} />
         </li>
       ))}</ul> : <Empty icon="slice" title={w.products.length ? t('No dish fits these filters.', 'لا طبق يطابق هذه الخيارات.') : t('The menu is empty. Start from our catalogue.', 'القائمة فارغة. ابدأ من دليلنا.')}>{w.products.length ? <Button onClick={() => { setQ(''); setShow('all') }}>{t('Clear filters', 'مسح الخيارات')}</Button> : <Button tone="dark" onClick={() => setBring(true)}>{t('Open the catalogue', 'افتح الدليل')}</Button>}</Empty>}
-      {edit && <Editor start={edit} fresh={!w.products.some((p) => p.id === edit.id)} canPrice={can('menu.price')} onClose={() => setEdit(null)} />}
+      {edit && <Editor start={edit} fresh={!w.products.some((p) => p.id === edit.id)} canPrice={can('menu.price')} onClose={() => setEdit(null)} {...(onGone ? { onGone } : {})} />}
       {bring && <Import onClose={() => setBring(false)} />}
     </Page>
   )
@@ -49,8 +50,8 @@ function blank(): Product {
   return { id, slug: 'new-' + id.slice(0, 8), name: ['', ''], description: ['', ''], kind: 'PIZZA', category: 'classic', region: '', base, tags: [], allergens: [], spice: 0, kcal: 0, rating: null, ratings: 0, badge: null, variants: [v('S', ['Small', 'صغير'], '10"', 1200, 0.88), v('M', ['Medium', 'وسط'], '12"', 1500, 1), v('L', ['Large', 'كبير'], '14"', 1900, 1.12)], groups: buildGroups(base), popularExtras: [] }
 }
 
-function Editor({ start, fresh, canPrice, onClose }: { start: Product; fresh: boolean; canPrice: boolean; onClose: () => void }) {
-  const t = useT(), say = usePick(), act = useSend(), [busy, setBusy] = useState(false), [p, setP] = useState(start), [prices, setPrices] = useState(start.variants.map((v) => (v.priceMinor ? (v.priceMinor / 100).toFixed(2) : ''))), [tried, setTried] = useState(false)
+function Editor({ start, fresh, canPrice, onClose, onGone }: { start: Product; fresh: boolean; canPrice: boolean; onClose: () => void; onGone?: () => void }) {
+  const t = useT(), say = usePick(), act = useSend(), [busy, setBusy] = useState(false), [p, setP] = useState(start), [prices, setPrices] = useState(start.variants.map((v) => (v.priceMinor ? (v.priceMinor / 100).toFixed(2) : ''))), [tried, setTried] = useState(false), [away, setAway] = useState(false)
   const set = (x: Partial<Product>) => setP((v) => ({ ...v, ...x }))
   const both = (k: 'name' | 'description', i: 0 | 1, v: string) => set({ [k]: i ? [p[k][0], v] : [v, p[k][1]] })
   const minor = prices.map((x) => toMinor(x)), base = (x: Partial<Product['base']>) => set({ base: { ...p.base, ...x } }), made = p.base.crust && !p.base.split
@@ -68,8 +69,9 @@ function Editor({ start, fresh, canPrice, onClose }: { start: Product; fresh: bo
   }
   const choice = (key: 'crust' | 'sauce') => <div className="input"><select aria-label={key} value={p.base[key]} onChange={(e) => base({ [key]: e.target.value })}>{[...new Set([p.base[key], ...optionCatalog[key].map(([k]) => k)])].map((k) => <option key={k} value={k}>{say([ingredient(k).name, ingredient(k).nameAr])}</option>)}</select></div>
   const tiles = (k: 'cheese' | 'toppings', keys: string[]) => <div className="wrap">{keys.map((key) => { const i = ingredient(key), on = p.base[k].includes(key), bad = i.tags.some((x) => x === 'contains-pork' || x === 'contains-alcohol'); return <button key={key} type="button" aria-pressed={on} className={cx('pill', on && 'is-on')} onClick={() => flip(k, key)}><IngredientArt id={key} />{bad && <Icon name="alert" size="sm" />}{say([i.name, i.nameAr])}</button> })}</div>
+  if (away && onGone) return <PutAway product={start} onDone={onGone} onClose={() => setAway(false)} />
   return (
-    <Dialog wide title={fresh ? t('Add a pizza', 'أضف بيتزا') : say(start.name)} onClose={onClose} footer={<><Button onClick={onClose}>{t('Cancel', 'إلغاء')}</Button><Button tone="primary" disabled={busy} onClick={() => void save()}>{t('Save to the menu', 'احفظ في القائمة')}</Button></>}>
+    <Dialog wide title={fresh ? t('Add a pizza', 'أضف بيتزا') : say(start.name)} onClose={onClose} footer={<>{!fresh && onGone && <Button icon="x" onClick={() => setAway(true)}>{t('Put away', 'إلى الأرشيف')}</Button>}<Button onClick={onClose}>{t('Cancel', 'إلغاء')}</Button><Button tone="primary" disabled={busy} onClick={() => void save()}>{t('Save to the menu', 'احفظ في القائمة')}</Button></>}>
       <div className="builder">
         <div className="builder-view"><Pizza product={p} /><HalalMark halal={halalFor(p)} /><Allergens keys={allergensFor(p)} /></div>
         <div className="stack">
