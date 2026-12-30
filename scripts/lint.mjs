@@ -1,8 +1,10 @@
 // pnpm lint: the house rules that TypeScript cannot check. Give folders to check only those: pnpm lint apps/table
 // An exception needs a reason, on the same line or the line above:  lint-ok: why this value has no token
-import { readdirSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
+import { secretIn } from './secrets.ts'
 
 const root = join(import.meta.dirname, '..'), only = process.argv.slice(2).map((x) => x.replaceAll('\\', '/').replace(/\/$/, ''))
 const skipped = new Set(['node_modules', '.next', '.expo', 'dist', 'out', 'public', 'test-results', 'playwright-report'])
@@ -28,7 +30,10 @@ const found = []
 for (const file of files) {
   const text = readFileSync(join(root, file), 'utf8'), lines = text.split(/\r?\n/)
   const add = (line, rule, what) => { if (!/lint-ok: \S+/.test(`${lines[line - 1] ?? ''}\n${lines[line] ?? ''}`)) found.push({ file, line: line + 1, rule, what: what.replace(/\s+/g, ' ').slice(0, 90) }) }
-  lines.forEach((l, i) => { if (banned.test(l)) add(i, 'name of another restaurant', l.trim()) })
+  lines.forEach((l, i) => {
+    if (banned.test(l)) add(i, 'name of another restaurant', l.trim())
+    if (/\$(?:query|execute)RawUnsafe\b|\bPrisma\.raw\(/.test(l)) add(i, 'database query put together from text', l.trim())
+  })
   if (file.endsWith('.css') && !draws.test(file)) css(text, add)
   if (/\.tsx?$/.test(file)) code(file, text, lines, add)
 }
@@ -75,6 +80,15 @@ function code(file, text, lines, add) {
     ts.forEachChild(n, visit)
   }
   visit(src)
+}
+
+// Everything that git would take, also notes and settings. The secret itself is not printed.
+for (const file of execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: root, encoding: 'utf8', maxBuffer: 1e8 }).split('\n')) {
+  if (!file || !existsSync(join(root, file)) || (only.length && !only.some((o) => file === o || file.startsWith(o + '/')))) continue
+  const text = readFileSync(join(root, file))
+  if (text.includes(0)) continue
+  const lines = text.toString().split(/\r?\n/)
+  lines.forEach((l, i) => { const what = secretIn(l); if (what && !/lint-ok: \S+/.test(`${lines[i - 1] ?? ''}\n${l}`)) found.push({ file, line: i + 1, rule: 'secret', what }) })
 }
 
 for (const f of found) console.log(`${f.file}:${f.line}  ${f.rule}: ${f.what}`)

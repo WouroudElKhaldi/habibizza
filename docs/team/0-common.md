@@ -1,7 +1,7 @@
 # Common rules for everyone
 
 The owner asked to split the design and front end across sessions, so they can see it soon.
-Repo: `C:\Users\wouro\Desktop\projects\pizza-blueprint\habibizza`. pnpm workspace, TypeScript 6, React 19.3.0, Next 16.5.3, Expo SDK 58 (React Native instead of Flutter; the owner agreed). Design phase only: live FAKE data, no backend.
+Repo: this folder, `habibizza`. pnpm workspace, TypeScript 6, React 19.3.0, Next 16.5.3, Expo SDK 58 (React Native instead of Flutter; the owner agreed). Design phase only: live FAKE data, no backend.
 
 | Who | Owns only |
 |---|---|
