@@ -88,6 +88,8 @@ export type Branch = { id: string; name: Text; /** Off: not on the website or in
 type Only<T, K extends keyof T> = { [P in K]: T[P] }
 export type BranchPart = Only<World, 'soldOut' | 'soldOutProducts' | 'tables' | 'plan' | 'sessions' | 'orders' | 'calls' | 'drawers' | 'payments' | 'refunds'> & { settings: Only<Settings, 'latitude' | 'longitude' | 'deliveryKm' | 'deliveryFeeMinor' | 'minOrderMinor' | 'codLimitMinor' | 'autoRejectMin' | 'prepMin' | 'openHour' | 'closeHour' | 'paused' | 'contactPhone' | 'contactEmail' | 'addressEn' | 'addressAr'> }
 export type World = {
+  /** From the server: what this rider delivered today, and the cash they still carry. */
+  carried?: { delivered: number; cashMinor: number }
   /** Which branch this is, all branches, and what belongs to the ones that are not the main one (branches.ts). */
   branch: string; branches: Branch[]; parts: Record<string, BranchPart>
   schema: number; seq: number; products: Product[]; hidden: string[]; soldOut: string[]; soldOutProducts: string[]

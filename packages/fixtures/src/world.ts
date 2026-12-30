@@ -178,7 +178,8 @@ const need = <X>(v: X | undefined | null, code: ErrorCode = 'NOT_FOUND'): X => (
 const permissionFor: Partial<Record<Action['type'], string | readonly string[]>> = {
   'staff.order': 'orders.create', 'order.accept': 'orders.accept', 'order.reject': 'orders.accept', 'order.stop': 'orders.cancel', 'order.handover': 'orders.progress', 'line.void': 'orders.adjust', 'order.discount': 'orders.adjust',
   'stock.set': 'menu.availability', 'product.stock': 'menu.availability', 'party.open': 'tables.serve', 'party.approve': 'tables.serve', 'party.move': 'tables.serve', 'party.close': ['tables.serve', 'payments.take'], 'guest.add': 'tables.serve', 'call.done': 'tables.serve',
-  'cash.take': 'payments.take', 'qr.confirm': 'payments.take', 'drawer.move': 'payments.take', 'drawer.close': 'payments.take', 'drawer.open': 'payments.take', 'delivery.assign': 'deliveries.assign', 'delivery.step': 'deliveries.progress',
+  // Guests make their own parts too, without a name of the staff.
+  'share.make': 'payments.take', 'share.drop': 'payments.take', 'cash.take': 'payments.take', 'qr.confirm': 'payments.take', 'drawer.move': 'payments.take', 'drawer.close': 'payments.take', 'drawer.open': 'payments.take', 'delivery.assign': 'deliveries.assign', 'delivery.step': 'deliveries.progress',
   'product.save': 'menu.manage', 'product.show': 'menu.manage', 'catalogue.import': 'menu.manage', 'promo.save': 'promotions.manage', 'settings.save': ['settings.manage', 'branches.manage'], 'look.draft': 'looks.manage', 'look.publish': 'looks.publish', 'look.back': 'looks.publish',
   'role.save': 'roles.manage', 'role.delete': 'roles.manage', 'staff.save': 'staff.manage', 'staff.shift': 'shifts.own', 'table.save': 'tables.manage', 'table.newQr': 'tables.manage', 'plan.save': 'tables.manage', 'branch.save': 'branches.manage', 'refund.ask': 'refunds.request', 'refund.decide': 'refunds.approve', 'refund.done': 'refunds.approve',
 }
