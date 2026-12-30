@@ -3,6 +3,7 @@ import type { Database, Tx } from './database.ts'
 import { Ear } from './database.ts'
 import { nameOf, type Log } from './http.ts'
 import { newId } from './ids.ts'
+import { tidy } from './retention.ts'
 
 /** `live` names who hears it at once, like `order:<id>`. `data` says what changed, never the details: they are loaded with the reader's own rights. */
 export type Event = { type: string; about?: string; data: Prisma.InputJsonObject; live?: string[] }
@@ -88,14 +89,4 @@ export class Worker {
   }
   /** Finishes the job in hand first. */
   async stop() { this.stopping = true; this.wake?.(); await this.running; await this.ear.stop() }
-}
-
-/** Removes what has done its work. Jobs that gave up stay. */
-export async function tidy(db: Database) {
-  await db.apart.$executeRaw`DELETE FROM rate_limits WHERE expires_at < now()`
-  await db.apart.$executeRaw`DELETE FROM idempotency_keys WHERE expires_at < now()`
-  await db.apart.$executeRaw`DELETE FROM verification_codes WHERE created_at < now() - interval '1 day'`
-  await db.apart.$executeRaw`DELETE FROM sessions WHERE least(coalesce(revoked_at, expires_at), expires_at) < now() - interval '90 days'`
-  await db.apart.$executeRaw`DELETE FROM outbox_events WHERE published_at < now() - interval '30 days'`
-  await db.apart.$executeRaw`DELETE FROM notifications WHERE created_at < now() - interval '1 year'`
 }

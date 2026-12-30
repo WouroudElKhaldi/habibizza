@@ -7,11 +7,12 @@ import { newId } from '../../ids.ts'
 import { Prisma } from '../../generated/prisma/client.ts'
 import { Limits, Strict } from '../../limits.ts'
 import { post } from '../../mail.ts'
+import { blankGuests, blankOrders } from '../../retention.ts'
 import { customer } from '../access/access.ts'
 import { checkCode, endSessions, personName, spendCode } from '../auth/auth.ts'
 import { checkPassword, KeyRing, makeTicket, readTicket } from '../auth/secrets.ts'
 
-const over = ['DELIVERED', 'CANCELLED', 'REJECTED'] as const
+const over = ['DELIVERED', 'CANCELLED', 'REJECTED', 'REFUNDED'] as const
 /** Where links in letters point to. A class, because that is what the modules ask for. */
 export class PublicUrl { readonly url: string; constructor(url: string) { this.url = url } }
 
@@ -50,7 +51,11 @@ export class Users {
       await endSessions(this.db, userId, 'DELETED')
       await tx.address.deleteMany(mine); await tx.device.deleteMany(mine); await tx.favorite.deleteMany(mine); await tx.recentlyViewed.deleteMany(mine); await tx.notification.deleteMany(mine); await tx.cart.deleteMany(mine)
       await tx.verificationCode.deleteMany({ where: { OR: [{ userId }, ...(u.email ? [{ destination: u.email }] : [])] } })
-      await tx.order.updateMany({ ...mine, data: { contactName: null, contactPhone: null, contactEmail: null, deliveryAddress: Prisma.DbNull, deliveryNote: null, anonymizedAt: new Date() } })
+      // Also what they wrote before they had an account. The stars stay in the average of the dish.
+      await tx.supportTicket.deleteMany({ where: { OR: [{ userId }, { order: { userId } }, ...(u.email ? [{ contact: u.email }] : [])] } })
+      await tx.review.updateMany({ ...mine, data: { comment: null } })
+      await blankGuests(tx, Prisma.sql`g.user_id = ${userId}::uuid`)
+      await blankOrders(tx, mine.where)
       await tx.session.updateMany({ ...mine, data: { ipAddress: null, userAgent: null, deviceLabel: null } })
       await tx.user.update({ where: { id: userId }, data: { status: 'DELETED', deletedAt: new Date(), email: null, phone: null, fullName: null, passwordHash: null, marketingOptIn: false } })
       await record(this.db, { action: 'account.deleted', entity: 'user', entityId: userId })
