@@ -1,7 +1,10 @@
 import { execFile } from 'node:child_process'
 import { Client } from 'pg'
-import { describe, inject, it } from 'vitest'
+import { describe, inject, it, vi } from 'vitest'
 import { api, localUrl } from '../../prisma/server.ts'
+
+// Each seed is a process of its own. While other tests run at the same time that takes long.
+vi.setConfig({ testTimeout: 180_000 })
 
 const fresh = (name: string) => localUrl('app', inject('port'), name)
 /** Exactly as a person types it. */
