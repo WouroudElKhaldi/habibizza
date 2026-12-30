@@ -6145,6 +6145,11 @@ paths:
       - staffCookie: []
       x-permission: menu.read
       parameters:
+      - name: archived
+        in: query
+        description: "True: only the archived ones. Otherwise only the others"
+        schema:
+          type: boolean
       - $ref: "#/components/parameters/Cursor"
       - $ref: "#/components/parameters/Limit"
       - $ref: "#/components/parameters/StaffBranch"
@@ -6376,6 +6381,60 @@ paths:
                 $ref: '#/components/schemas/Error'
         '403':
           description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /staff/products/{id}/restore:
+    post:
+      tags:
+      - Menu management
+      summary: Bring back an archived product, switched off
+      operationId: postStaffProductsIdRestore
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: menu.manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffProduct'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
           content:
             application/json:
               schema:

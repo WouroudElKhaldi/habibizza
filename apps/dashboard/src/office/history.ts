@@ -13,7 +13,7 @@ export const actionWords: Record<string, Text> = {
   'optionGroup.added': ['Choices added', 'أُضيفت خيارات'], 'optionGroup.changed': ['Choices changed', 'عُدّلت الخيارات'],
   'order.placed': ['Order placed', 'سُجّل طلب'], 'order.status': ['Order moved on', 'انتقل الطلب'], 'owner.link_made': ['Sign-in link made for the owner', 'أُنشئ رابط دخول للمالك'], 'password.changed': ['Password changed', 'تغيّرت كلمة المرور'],
   'payment.captured': ['Payment received', 'وصلت دفعة'], 'plan.changed': ['Floor plan changed', 'عُدّل مخطط الصالة'],
-  'product.added': ['Dish added', 'أُضيف طبق'], 'product.archived': ['Dish removed', 'أُزيل الطبق'], 'product.back': ['Dish is back', 'الطبق متوفر من جديد'], 'product.finished': ['Dish marked as finished', 'سُجّل الطبق كنافد'],
+  'product.added': ['Dish added', 'أُضيف طبق'], 'product.archived': ['Dish removed', 'أُزيل الطبق'], 'product.restored': ['Dish brought back', 'أُعيد الطبق'], 'product.back': ['Dish is back', 'الطبق متوفر من جديد'], 'product.finished': ['Dish marked as finished', 'سُجّل الطبق كنافد'],
   'product.changed': ['Menu edited', 'عُدّلت القائمة'], 'product.groups': ['Choices of a dish changed', 'عُدّلت خيارات طبق'], 'product.prices': ['Prices changed', 'تغيّرت الأسعار'],
   'promotion.added': ['Promotion added', 'أُضيف عرض'], 'promotion.changed': ['Promotion changed', 'عُدّل العرض'], 'promotion.code_changed': ['Code changed', 'عُدّل الرمز'], 'promotion.codes_added': ['Codes added', 'أُضيفت رموز'],
   'rate.changed': ['Cash rate changed', 'تغيّر سعر الصرف'], 'charges.changed': ['Tax and service changed', 'تغيّرت الضريبة والخدمة'],

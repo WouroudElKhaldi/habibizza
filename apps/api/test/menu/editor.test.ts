@@ -142,6 +142,21 @@ describe('dishes', () => {
     expect([(await r.ask('DELETE', `/staff/products/${id}`, undefined, boss)).status, (await r.ask('DELETE', `/staff/products/${id}`, undefined, boss)).status, (await r.ask('PATCH', `/staff/products/${id}`, { name: 'Old', description: '', kind: 'PIZZA' }, boss)).status]).toEqual([204, 404, 404])
     await expect.poll(() => seen(id), soon).toBeUndefined()
   })
+  it('an archived one comes back switched off, with its own price and address name', async () => {
+    type Page = { items: { product: { card: { id: string; slug: string }; variants: { priceMinor: number }[] }; isActive: boolean }[] }
+    const id = await priced('Comeback'), list = async (archived: boolean) => (await r.ask<Page>('GET', `/staff/products?branchId=${r.A}&limit=100&archived=${archived}`, undefined, boss)).json.items.find((d) => d.product.card.id === id)
+    const before = await list(false), back = (cookie = boss) => r.ask<Page['items'][number]>('POST', `/staff/products/${id}/restore`, undefined, cookie)
+    expect([before?.isActive, await list(true), (await back()).status]).toEqual([true, undefined, 404])
+    await r.ask('DELETE', `/staff/products/${id}`, undefined, boss)
+    // Another dish with the same name in between gets another address name.
+    const other = await priced('Comeback')
+    expect([await list(false), !!(await list(true)), (await back(await r.cookie((await r.staff('manager', r.A)).id))).status]).toEqual([undefined, true, 403])
+    const { status, json: data } = await back()
+    expect([status, data.isActive, data.product.card.slug, data.product.variants.map((v) => v.priceMinor)]).toEqual([200, false, before?.product.card.slug, before?.product.variants.map((v) => v.priceMinor)])
+    expect([!!(await list(false)), await list(true), (await back()).status]).toEqual([true, undefined, 404])
+    expect(new Set(await r.prisma.product.findMany({ where: { id: { in: [id, other] } }, select: { slug: true } })).size).toBe(2)
+    expect(await seen(id)).toBeUndefined()
+  })
   it('the menu belongs to all branches, so somebody of one branch cannot change it', async () => {
     expect((await r.ask('POST', '/staff/products', { name: 'Mine', description: '', kind: 'PIZZA' }, await r.cookie((await r.staff('manager', r.A)).id))).code).toBe('FORBIDDEN')
   })

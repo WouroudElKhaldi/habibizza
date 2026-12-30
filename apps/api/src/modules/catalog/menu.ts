@@ -18,12 +18,12 @@ export type Menu = Awaited<ReturnType<typeof readMenu>>
 const off = (now: Date) => ({ isAvailable: false, OR: [{ resumesAt: null }, { resumesAt: { gt: now } }] })
 const kinds = ['crust', 'sauce', 'cheese'], rank = (kind: string) => (kinds.indexOf(kind) + 1 || 9)
 
-/** Without a branch nothing is sold out: what there is in general. `forStaff` picks dishes, hidden ones and those without a price too, and also reads a hidden branch. */
+/** Without a branch nothing is sold out: what there is in general. `forStaff` picks dishes, hidden ones and those without a price too, archived ones only when asked for, and also reads a hidden branch. */
 export async function readMenu(q: Tx, branchId: string | undefined, now: Date, forStaff?: { where: Prisma.ProductWhereInput; take?: number }) {
   const [branch, products, groupRows, categories, noIngredient, noProduct] = await Promise.all([
     branchId ? q.branch.count({ where: { id: branchId, ...(forStaff ? {} : { isActive: true }) } }) : 1,
     // Nobody can order a dish without a price.
-    q.product.findMany({ ...(forStaff ? { ...forStaff, where: { ...forStaff.where, deletedAt: null } } : { where: { isActive: true, deletedAt: null, variants: { some: { isActive: true } } } }), include: inside, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
+    q.product.findMany({ ...(forStaff ? { ...forStaff, where: { deletedAt: null, ...forStaff.where } } : { where: { isActive: true, deletedAt: null, variants: { some: { isActive: true } } } }), include: inside, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
     q.customizationGroup.findMany({ include: { options: { include: { ingredient: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] } }, orderBy: { key: 'asc' } }),
     q.category.findMany({ where: forStaff ? {} : { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
     branchId ? q.branchIngredientAvailability.findMany({ where: { branchId, ...off(now) }, select: { ingredientId: true } }) : [],

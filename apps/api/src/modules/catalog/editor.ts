@@ -40,8 +40,8 @@ export class MenuEditor {
   private log(action: string, entity: string, entityId: string, changes = {}) { return record(this.db, { action, entity, entityId, changes }) }
 
   async list({ query }: Input) {
-    const { cursor, limit = 20 } = query as { cursor?: string; limit?: number }, branchId = oneBranch('menu.read', query['branchId'] as string | undefined)
-    const [, sort, id] = cursor === undefined ? [] : fromCursor(cursor), found = await staffDishes(this.db.q, this.files, branchId, sort === undefined ? {} : { OR: [{ sortOrder: { gt: sort } }, { sortOrder: sort, id: { gt: id } }] }, limit + 1)
+    const { cursor, limit = 20, archived = false } = query as { cursor?: string; limit?: number; archived?: boolean }, branchId = oneBranch('menu.read', query['branchId'] as string | undefined)
+    const [, sort, id] = cursor === undefined ? [] : fromCursor(cursor), found = await staffDishes(this.db.q, this.files, branchId, { ...(archived ? { deletedAt: { not: null } } : {}), ...(sort === undefined ? {} : { OR: [{ sortOrder: { gt: sort } }, { sortOrder: sort, id: { gt: id } }] }) }, limit + 1)
     const page = found.slice(0, limit), last = page.at(-1)
     return { items: page.map(({ sortOrder: _, ...d }) => d), nextCursor: last && found.length > limit ? toCursor([0, last.sortOrder, last.product.card.id]) : null }
   }
@@ -93,6 +93,17 @@ export class MenuEditor {
       const { count } = await tx.product.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: new Date(), isActive: false } })
       if (!count) throw new DomainError('NOT_FOUND')
       await this.log('product.archived', 'product', id)
+    })
+  }
+  /** It comes back switched off: its price may be old, and nobody should sell it by accident. Its address name was kept for it. */
+  async restore({ params }: Input) {
+    const id = params['id'] ?? ''
+    return this.change(async (tx) => {
+      const { count } = await tx.product.updateMany({ where: { id, deletedAt: { not: null } }, data: { deletedAt: null, isActive: false } })
+      if (!count) throw new DomainError('NOT_FOUND')
+      const dish = await staffDish(tx, this.files, id)
+      await this.log('product.restored', 'product', id, { product: dish.product.card.name })
+      return dish
     })
   }
 
@@ -221,6 +232,7 @@ route(MenuEditor, 'list', 'GET /staff/products')
 route(MenuEditor, 'add', 'POST /staff/products')
 route(MenuEditor, 'edit', 'PATCH /staff/products/{id}')
 route(MenuEditor, 'archive', 'DELETE /staff/products/{id}')
+route(MenuEditor, 'restore', 'POST /staff/products/{id}/restore')
 route(MenuEditor, 'sizes', 'PUT /staff/products/{id}/variants')
 route(MenuEditor, 'groups', 'PUT /staff/products/{id}/groups')
 route(MenuEditor, 'categories', 'GET /staff/categories')

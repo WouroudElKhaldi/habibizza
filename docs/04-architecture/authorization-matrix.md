@@ -82,7 +82,7 @@ A customer token never works on `/staff`, and a staff cookie never works on cust
 - `deliveries.assign`: `GET /staff/riders`, `POST /staff/deliveries/{id}/assign`
 - `deliveries.progress`: `POST /staff/deliveries/{id}/status`, `POST /staff/deliveries/location`
 - `menu.read`: `GET /staff/products`, `GET /staff/option-groups`, `GET /staff/ingredients`, `GET /staff/categories`
-- `menu.manage`: `POST /staff/products`, `PATCH /staff/products/{id}`, `DELETE /staff/products/{id}`, `PUT /staff/products/{id}/groups`, `POST /staff/categories`, `PATCH /staff/categories/{id}`, `POST /staff/option-groups`, `PATCH /staff/option-groups/{id}`, `POST /staff/catalogue/import`
+- `menu.manage`: `POST /staff/products`, `PATCH /staff/products/{id}`, `DELETE /staff/products/{id}`, `POST /staff/products/{id}/restore`, `PUT /staff/products/{id}/groups`, `POST /staff/categories`, `PATCH /staff/categories/{id}`, `POST /staff/option-groups`, `PATCH /staff/option-groups/{id}`, `POST /staff/catalogue/import`
 - `menu.price`: `PUT /staff/products/{id}/variants`
 - `media.upload`: `POST /staff/media`
 - `promotions.manage`: `GET /staff/promotions`, `POST /staff/promotions`, `PATCH /staff/promotions/{id}`, `POST /staff/promotions/{id}/coupons`, `GET /staff/promotions/{id}/coupons`, `PATCH /staff/promotions/{id}/coupons/{code}`

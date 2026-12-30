@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**195 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**196 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -225,6 +225,7 @@
 | `POST /staff/products` | Create a pizza or product | Staff | `menu.manage` |  |
 | `PATCH /staff/products/{id}` | Edit a product | Staff | `menu.manage` |  |
 | `DELETE /staff/products/{id}` | Archive a product | Staff | `menu.manage` |  |
+| `POST /staff/products/{id}/restore` | Bring back an archived product, switched off | Staff | `menu.manage` |  |
 | `PUT /staff/products/{id}/variants` | Set sizes and prices | Staff | `menu.price` |  |
 | `PUT /staff/products/{id}/groups` | Attach option groups with limits | Staff | `menu.manage` |  |
 | `GET /staff/categories` | Categories, hidden ones too | Staff | `menu.read` |  |
