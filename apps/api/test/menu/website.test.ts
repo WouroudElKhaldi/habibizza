@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 import type { Schemas } from '../../../../packages/contracts/src/index.ts'
 import { branchName, isOpen, viewOf } from '../../../../packages/fixtures/src/index.ts'
 import { worldFromServer, type ServerFacts } from '../../../../packages/fixtures/src/from-server.ts'
-import { halalFor, seedProducts, type Product } from '../../../../packages/fixtures/src/menu.ts'
+import { halalFor, removable, seedProducts, type Product } from '../../../../packages/fixtures/src/menu.ts'
 import { priceOf } from '../../../../packages/fixtures/src/pricing.ts'
 import { lineAvailable, withBranches } from '../../../../packages/fixtures/src/world.ts'
 import { emptyWorld } from '../../../../packages/fixtures/src/seed.ts'
@@ -22,13 +22,19 @@ beforeAll(async () => { const url = await freshDatabase('website'); db = connect
 afterAll(async () => { await s.app.close(); await db.$disconnect() })
 
 /** Without what only one of the two knows: ids, the region, and which option is ticked (the server leaves that to the ingredients). */
-const plain = ({ id: _, region: __, ...p }: Product) => ({ ...p, tags: p.tags.toSorted(), allergens: p.allergens.toSorted(), base: { ...p.base, cheese: p.base.cheese.toSorted(), toppings: p.base.toppings.toSorted(), ...(p.base.split ? { split: { left: p.base.split.left.toSorted(), right: p.base.split.right.toSorted() } } : {}) },
+const plain = ({ id: _, region: __, offIds: _off, ...p }: Product) => ({ ...p, tags: p.tags.toSorted(), allergens: p.allergens.toSorted(), base: { ...p.base, cheese: p.base.cheese.toSorted(), toppings: p.base.toppings.toSorted(), ...(p.base.split ? { split: { left: p.base.split.left.toSorted(), right: p.base.split.right.toSorted() } } : {}) },
   variants: p.variants.map(({ id: _v, ...v }) => v), groups: p.groups.map(({ id: _g, ...g }) => ({ ...g, options: g.options.map(({ id: _o, ...o }) => o) })) })
 
 it('every dish arrives as the screens know it', () => {
   const w = worldFromServer(facts, facts.branches.find((b) => b.name === 'Beirut')?.id ?? '')
   expect(w.products.map((p) => p.slug)).toEqual(seedProducts.map((p) => p.slug))
-  for (const [i, p] of seedProducts.entries()) expect(plain(w.products[i] as Product), p.slug).toEqual(plain(p))
+  for (const [i, p] of seedProducts.entries()) {
+    const got = w.products[i] as Product
+    expect(plain(got), p.slug).toEqual(plain(p))
+    // The same things can be left out, and the server has an id for each one.
+    expect(removable(got).toSorted(), p.slug).toEqual(removable(p).toSorted())
+    for (const k of removable(got)) expect(got.offIds?.[k], `${p.slug} ${k}`).toMatch(/^[0-9a-f-]{36}$/)
+  }
 })
 it('prices and halal marks are the same as before', () => {
   const w = worldFromServer(facts, facts.branches[0]?.id ?? ''), old = emptyWorld()
