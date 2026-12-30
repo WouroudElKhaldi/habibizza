@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 import type { Schemas } from '@hbz/contracts'
 import type { ScreenKey, Text } from '@/lib/api'
 import { usePlaces } from '@/lib/places'
+import { fromServer } from '@/lib/server'
 import { signInError, signOut, staffApi } from '@/lib/staff'
 import { useLang, usePick, useT } from '@/lib/store'
 import { setTablet, tabletLink, tabletToken } from '@/lib/tablet'
@@ -15,7 +16,11 @@ type Tablet = Schemas['Device']
 const screens: [ScreenKey, Text][] = [['CASHIER', ['Till', 'الصندوق']], ['WAITER', ['Tables', 'الطاولات']], ['KITCHEN', ['Kitchen', 'المطبخ']], ['ORDER_BOARD', ['Online orders', 'طلبات الإنترنت']]]
 
 /** Tablets of the restaurant: whoever stands at one signs in with a name and six digits. */
-export default function Tablets() {
+export default function TabletsPage() {
+  const t = useT()
+  return fromServer ? <Tablets /> : <Empty icon="mobile" title={t('The example has no tablets.', 'لا أجهزة في المطعم التجريبي.')} />
+}
+function Tablets() {
   const t = useT(), say = usePick(), [lang] = useLang(), [list, setList] = useState<Tablet[]>(), [failed, setFailed] = useState<Text>(), [turn, setTurn] = useState(0), [add, setAdd] = useState(false), [gone, setGone] = useState<Tablet>(), remove = useSend()
   useEffect(() => { let on = true; staffApi.get('/staff/devices').then((x) => { if (on) { setList(x.items); setFailed(undefined) } }, (e: unknown) => { if (on) setFailed(signInError(e)) }); return () => { on = false } }, [turn])
   const again = () => setTurn((x) => x + 1), when = (iso: string | null) => (iso ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-LB-u-nu-latn' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : t('Not yet', 'ليس بعد'))
