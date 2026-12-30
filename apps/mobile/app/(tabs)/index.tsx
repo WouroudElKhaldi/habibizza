@@ -24,6 +24,7 @@ import { useApp } from '../../src/state/app'
 import { useUi } from '../../src/state/ui'
 import { Button, HalalMark, Pill, Press, Price, Skeleton } from '../../src/ui/controls'
 import { Icon } from '../../src/ui/Icon'
+import { useFrame } from '../../src/ui/frame'
 import { Card, Empty, Trouble } from '../../src/ui/layout'
 import { rad, s, shadow, sp, sz, Txt, useColors, useTheme } from '../../src/ui/theme'
 
@@ -34,7 +35,7 @@ const today = () => new Date().toDateString()
 export default function Home() {
   const { t, lang, all, world, me, setMe, dispatch, myOrders, reorder, say, address } = useApp(), { add, openOrder, setDemoOpen, setQuiet } = useUi()
   const c = useColors(), router = useRouter(), inset = useSafeAreaInsets(), win = useWindowDimensions(), reduced = useReducedMotion()
-  const col = Math.min(win.width, 480), i = lang === 'ar' ? 1 : 0, screen = world.demo.screen, hour = new Date().getHours()
+  const { width: col, wide } = useFrame(), i = lang === 'ar' ? 1 : 0, screen = world.demo.screen, hour = new Date().getHours()
   const [where, setWhere] = useState(false), [which, setWhich] = useState(false), theme = useTheme()
   const products = useProducts({ halal: me.halalOnly }), pizzas = useMemo(() => products.filter(isPizza), [products])
   // Morning asks for a manoushe, the rest of the day for the best seller. What is sold out is never the star.
@@ -88,7 +89,9 @@ export default function Home() {
   const how = nobody ? (branch ? t(`No delivery to ${place} yet. Pickup in ${branch}`, `لا توصيل إلى ${place} بعد. الاستلام في ${branch}`) : t(`No delivery to ${place} yet`, `لا توصيل إلى ${place} بعد`))
     : pickup ? (branch ? t(` pickup in ${branch}`, ` استلام من ${branch}`) : t(' pickup', ' استلام'))
       : `${place && t(` to ${place}`, ` إلى ${place}`)}${branch && t(`${place ? ',' : ''} from ${branch}`, `${place ? '،' : ''} من ${branch}`)}`
-  const big = me.bigText, heroSize = Math.min(236, Math.round(col * 0.6))
+  // Wide screens have room for the whole pizza next to its words; a phone lets it run off the card.
+  const big = me.bigText && !wide, heroSize = wide ? Math.round(Math.min(340, col * 0.38)) : Math.min(236, Math.round(col * 0.6))
+  const all1 = wide && { width: '100%' as const }, half = wide && { flexGrow: 1, flexBasis: '40%' as const }
 
   const section = (x: HomeSection) => {
     if (!x.on) return null
@@ -103,21 +106,21 @@ export default function Home() {
       case 'hero': return !star || !pick || !scene ? <Empty title={t('No pizza here right now', 'لا توجد بيتزا هنا الآن')} text={t('Clear the halal filter to see the others.', 'امسح تصفية الحلال لترى الباقي.')} action={t('Show everything', 'اعرض الكل')} onAction={() => setMe({ halalOnly: false })} /> : (
         <View style={{ marginHorizontal: sp.x4, marginTop: sp.x4 }}>
           <Animated.View style={[rest, s.abs, { backgroundColor: c.brand, borderRadius: rad.card }]} />
-          <Animated.View style={[rest, { minHeight: heroSize + 4, padding: sp.x5, gap: sp.x2, width: big ? '100%' : '60%', paddingTop: big ? heroSize * 0.86 : sp.x5, zIndex: 1 }]}>
+          <Animated.View style={[rest, { minHeight: heroSize + 4, padding: sp.x5, gap: sp.x2, width: big ? '100%' : wide ? col - heroSize - sp.x4 * 2 - sp.x8 : '60%', paddingTop: big ? heroSize * 0.86 : sp.x5, zIndex: 1 }]}>
             <Txt v="caption" c="onBrand" w={700}>{x.title[i]}</Txt>
-            <Press label={star.name[i]} onPress={() => openDish(star, starRef)} style={{ minHeight: sz.touch, justifyContent: 'center' }}><Txt v="h2" c="onBrand">{star.name[i]}</Txt></Press>
+            <Press label={star.name[i]} onPress={() => openDish(star, starRef)} style={{ minHeight: sz.touch, justifyContent: 'center' }}><Txt v={wide ? 'h1' : 'h2'} c="onBrand">{star.name[i]}</Txt></Press>
             <View style={{ alignSelf: 'flex-start' }}><HalalMark halal={halalFor(star)} size="short" /></View>
             <View style={s.fill} />
             <Button title={t('Add', 'أضف')} price={priceOf(world, pick)} onPress={() => heroRef.current?.measureInWindow((hx, y, w) => add(pick, { scene, from: { x: hx, y, size: w } }))} style={{ alignSelf: 'flex-start' }} />
           </Animated.View>
-          <Animated.View style={[starStyle, { position: 'absolute', top: -sp.x5, end: big ? (col - sp.x4 * 2 - heroSize) / 2 : -heroSize * 0.3, zIndex: opening ? 4 : 0 }]}>
+          <Animated.View style={[starStyle, { position: 'absolute', top: -sp.x5, end: big ? (col - sp.x4 * 2 - heroSize) / 2 : wide ? sp.x8 : -heroSize * 0.3, zIndex: opening ? 4 : 0 }]}>
             <View ref={heroRef} collapsable={false} onLayout={settle}><Pressable accessible={false} aria-hidden tabIndex={-1} onPress={() => openDish(star, starRef)}><Animated.View ref={starRef} style={rollStyle}><PizzaCanvas scene={scene} size={heroSize} rotation={turn} build={build} plate={!opening} /></Animated.View></Pressable></View>
           </Animated.View>
         </View>)
       case 'categories': return <View style={{ gap: sp.x3 }}><Head title={x.title[i]} more={() => router.navigate('/menu')} /><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: sp.x4, gap: sp.x3 }}>{categories.map((k, n) => { const q = products.filter((p) => p.category === k.slug).sort((a, b) => b.ratings - a.ratings)[0]; return q && (
-        <RevealItem key={k.slug} index={n}><Press label={k.name[i]} onPress={() => router.push({ pathname: products.some((p) => p.category === k.slug && isPizza(p)) ? '/pizza' : '/pizzas', params: { category: k.slug } })} style={{ /* lint-ok: four and a bit fit on a phone, so you see that it scrolls */ width: big ? 112 : 88, alignItems: 'center', gap: sp.x1 }}><View style={[s.center, { /* lint-ok: picture tile */ width: 80, height: 80, borderRadius: rad.lg, backgroundColor: c.peach }]}><ProductPicture product={q} size={70} /></View><Txt v="caption" w={700} numberOfLines={2} style={{ textAlign: 'center' }}>{k.name[i]}</Txt></Press></RevealItem>) })}</ScrollView></View>
-      case 'best': return best.length > 0 && <View style={{ gap: sp.x3 }}><Head title={x.title[i]} more={() => router.navigate('/menu')} /><Row list={best} /></View>
-      case 'collection': { const list = products.filter((q) => q.category === 'lebanese' && q.id !== star?.id); return list.length > 0 && <View style={{ gap: sp.x3 }}><Head title={x.title[i]} more={() => router.push({ pathname: '/pizza', params: { category: 'lebanese' } })} /><Row list={list} /></View> }
+        <RevealItem key={k.slug} index={n}><Press label={k.name[i]} onPress={() => router.push({ pathname: products.some((p) => p.category === k.slug && isPizza(p)) ? '/pizza' : '/pizzas', params: { category: k.slug } })} style={{ /* lint-ok: four and a bit fit on a phone, so you see that it scrolls */ width: me.bigText ? 112 : wide ? 104 : 88, alignItems: 'center', gap: sp.x1 }}><View style={[s.center, { /* lint-ok: picture tile */ width: 80, height: 80, borderRadius: rad.lg, backgroundColor: c.peach }]}><ProductPicture product={q} size={70} /></View><Txt v="caption" w={700} numberOfLines={2} style={{ textAlign: 'center' }}>{k.name[i]}</Txt></Press></RevealItem>) })}</ScrollView></View>
+      case 'best': return best.length > 0 && <View style={{ gap: sp.x3 }}><Head title={x.title[i]} more={() => router.navigate('/menu')} /><Row list={best} wide={wide} /></View>
+      case 'collection': { const list = products.filter((q) => q.category === 'lebanese' && q.id !== star?.id); return list.length > 0 && <View style={{ gap: sp.x3 }}><Head title={x.title[i]} more={() => router.push({ pathname: '/pizza', params: { category: 'lebanese' } })} /><Row list={list} wide={wide} /></View> }
       case 'banner': return <View style={{ paddingHorizontal: sp.x4 }}><Card tone="brand" style={[s.row, { overflow: 'hidden' }]}><View style={[s.fill, { gap: sp.x1 }]}><Txt v="title" c="onBrand">{x.title[i]}</Txt><Txt c="onBrandMuted">{t('Comes off by itself. No code, no small print.', 'يُخصم تلقائيًا. بلا رمز ولا شروط مخفية.')}</Txt></View><Icon name="ticket" size={40} color={c.gold} /></Card></View>
       case 'builder': { const m = world.products.find((q) => q.slug === 'margherita'); return m && <View style={{ paddingHorizontal: sp.x4 }}><Card tone="peach" style={[s.row, { overflow: 'hidden' }]}><View style={[s.fill, { gap: sp.x3 }]}><Txt v="title">{x.title[i]}</Txt><Txt c="textMuted">{t('Start from a plain base. Two halves, any topping, your rules.', 'ابدأ من عجينة بسيطة. نصفان وأي إضافة، وأنت تقرر.')}</Txt><Button kind="dark" title={t('Start building', 'ابدأ')} onPress={() => router.push(`/build/${m.id}`)} style={{ alignSelf: 'flex-start' }} /></View><View style={{ /* lint-ok: the pizza runs off the card */ marginEnd: -56 }}><ProductPicture product={m} size={148} /></View></Card></View> }
     }
@@ -134,21 +137,21 @@ export default function Home() {
           </Animated.View>
         </View>
       </View>
-      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} scrollEnabled={!opening} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: DOCK + inset.bottom + sp.x8, gap: sp.x6 }}>
-        <Animated.View style={[rest, { paddingHorizontal: sp.x4, paddingTop: sp.x2, gap: sp.x3 }]}>
-          <View>
+      <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} scrollEnabled={!opening} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: DOCK + inset.bottom + sp.x8, rowGap: sp.x6, ...(wide ? { flexDirection: 'row', flexWrap: 'wrap' } : {}) }}>
+        <Animated.View style={[rest, all1, { paddingHorizontal: sp.x4, paddingTop: sp.x2, gap: sp.x3 }]}>
+          <View style={[{ gap: sp.x3 }, wide && s.row]}><View style={wide && s.fill}>
             <Txt v="h1" accessibilityRole="header">{hello}{name ? t(`, ${name}`, ` ${name}`) : ''}</Txt>
             <Press onPress={() => (pickup ? setWhich(true) : setWhere(true))} label={pickup ? t('Pickup time and restaurant', 'وقت الاستلام والمطعم') : t('Delivery time and address', 'وقت التوصيل والعنوان')} style={[s.row, { gap: sp.x2, minHeight: sz.touch }]}><Icon name={pickup || nobody ? 'bag' : 'scooter'} color={c.brandInk} size={22} /><Txt c="textMuted" style={{ flexShrink: 1 }}>{!nobody && <Txt v="label">{t(`${prep + (pickup ? 0 : 5)}–${prep + 10} min`, `${prep + (pickup ? 0 : 5)}–${prep + 10} دقيقة`)}</Txt>}{how}</Txt><View style={{ transform: [{ rotate: '90deg' }] }}><Icon name="chevron" size={16} color={c.textMuted} /></View></Press>
           </View>
-          <Ways />
+          <View style={wide && s.fill}><Ways /></View></View>
           <BackToTable />
           <Press label={t('Search for a pizza or a topping', 'ابحث عن بيتزا أو مكوّن')} onPress={() => router.navigate('/search')} style={[s.row, shadow.card, { minHeight: sz.input, borderRadius: rad.full, backgroundColor: c.surface, paddingHorizontal: sp.x4, gap: sp.x3 }]}><Icon name="search" color={c.brandInk} size={22} /><Txt c="textMuted" style={s.fill} numberOfLines={2}>{t('Search a pizza or a topping', 'ابحث عن بيتزا أو مكوّن')}</Txt></Press>
           {!open && <View style={[s.row, { padding: sp.x3, gap: sp.x2, borderRadius: rad.md, backgroundColor: c.warningSoft }]}><Icon name="clock" color={c.warning} /><Txt style={s.fill}>{t(`We open at ${world.settings.openHour || 11}:00. You can order now for later.`, `نفتح الساعة ${world.settings.openHour || 11}:00. يمكنك الطلب الآن لوقت لاحق.`)}</Txt></View>}
           {live && <Press label={t(`Follow order ${live.number}`, `تابع الطلب ${live.number}`)} onPress={() => router.push(live.payment.status === 'PENDING' ? `/pay/${live.id}` : `/order/${live.id}`)} style={[s.row, { gap: sp.x3, padding: sp.x4, borderRadius: rad.lg, backgroundColor: c.brandDeep }]}><Glow><Icon name="oven" color={c.gold} size={26} /></Glow><View style={s.fill}><Txt v="caption" c="onBrandMuted">{t(`Order ${live.number}`, `طلب ${live.number}`)}</Txt><Txt v="label" c="onBrand">{live.payment.status === 'PENDING' ? t('Waiting for your payment', 'بانتظار الدفع') : orderTitle(live)[i]}</Txt></View><Icon name="chevron" color={c.onBrand} rtl={lang === 'ar'} /></Press>}
         </Animated.View>
-        {screen === 'loading' ? <Loading /> : screen === 'empty' ? <Empty title={t('No pizza here right now', 'لا توجد بيتزا هنا الآن')} text={t('The menu is empty at the moment.', 'القائمة فارغة في الوقت الحالي.')} action={t('Show everything', 'اعرض الكل')} onAction={() => dispatch({ type: 'demo.set', patch: { screen: 'normal' } })} />
-          : sections.map((x) => { const body = section(x); return body ? (x.type === 'hero' ? <Fragment key={x.type}><View style={{ zIndex: 2 }}>{body}</View></Fragment> : <Reveal key={x.type} scroll={scroll} ready={rise}>{body}</Reveal>) : null })}
-        {screen === 'normal' && <Reveal scroll={scroll} ready={rise} style={{ paddingHorizontal: sp.x4 }}><Card><View style={[s.row, { gap: sp.x3 }]}><Icon name="crescent" color={c.brandInk} size={26} /><Txt style={s.fill}>{t('Every dish says if it is halal. If it has pork or alcohol, or is not confirmed yet, it says so clearly.', 'كل طبق يوضّح إن كان حلالًا، وإن احتوى على لحم خنزير أو كحول، أو لم يُؤكَّد بعد، فذلك مكتوب بوضوح.')}</Txt></View><View style={{ alignSelf: 'flex-start' }}><Pill title={t('Show halal only', 'اعرض الحلال فقط')} icon="crescent" on={me.halalOnly} onPress={() => setMe({ halalOnly: !me.halalOnly })} /></View></Card></Reveal>}
+        {screen === 'loading' ? <View style={all1}><Loading /></View> : screen === 'empty' ? <Empty title={t('No pizza here right now', 'لا توجد بيتزا هنا الآن')} text={t('The menu is empty at the moment.', 'القائمة فارغة في الوقت الحالي.')} action={t('Show everything', 'اعرض الكل')} onAction={() => dispatch({ type: 'demo.set', patch: { screen: 'normal' } })} />
+          : sections.map((x) => { const body = section(x); return body ? (x.type === 'hero' ? <Fragment key={x.type}><View style={[all1, { zIndex: 2 }]}>{body}</View></Fragment> : <Reveal key={x.type} scroll={scroll} ready={rise} style={['reorder', 'banner', 'builder'].includes(x.type) ? half : all1}>{body}</Reveal>) : null })}
+        {screen === 'normal' && <Reveal scroll={scroll} ready={rise} style={[{ paddingHorizontal: sp.x4 }, half]}><Card><View style={[s.row, { gap: sp.x3 }]}><Icon name="crescent" color={c.brandInk} size={26} /><Txt style={s.fill}>{t('Every dish says if it is halal. If it has pork or alcohol, or is not confirmed yet, it says so clearly.', 'كل طبق يوضّح إن كان حلالًا، وإن احتوى على لحم خنزير أو كحول، أو لم يُؤكَّد بعد، فذلك مكتوب بوضوح.')}</Txt></View><View style={{ alignSelf: 'flex-start' }}><Pill title={t('Show halal only', 'اعرض الحلال فقط')} icon="crescent" on={me.halalOnly} onPress={() => setMe({ halalOnly: !me.halalOnly })} /></View></Card></Reveal>}
       </Animated.ScrollView>
       {opening && <Pressable accessibilityLabel={t('Skip', 'تخطي')} onPress={skip} style={[s.abs, { zIndex: 9 }]} />}
       <BranchSheet open={which} onClose={() => setWhich(false)} />
@@ -168,4 +171,4 @@ function Head({ title, more }: { title: string; more?: () => void }) {
   const { t } = useApp()
   return <View style={[s.between, { paddingHorizontal: sp.x4, gap: sp.x2 }]}><Txt v="h2" accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</Txt>{more && <Press label={t(`See all: ${title}`, `عرض الكل: ${title}`)} onPress={more} style={{ minHeight: sz.touch, justifyContent: 'center' }}><Txt v="label" c="tomatoInk">{t('See all', 'عرض الكل')}</Txt></Press>}</View>
 }
-const Row = ({ list }: { list: Product[] }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: sp.x4, gap: sp.x3, paddingBottom: sp.x2 }}>{list.map((q, n) => <RevealItem key={q.id} index={n}><ProductTile product={q} width={164} /></RevealItem>)}</ScrollView>
+const Row = ({ list, wide }: { list: Product[]; wide: boolean }) => <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: sp.x4, gap: sp.x3, paddingBottom: sp.x2 }}>{list.map((q, n) => <RevealItem key={q.id} index={n}><ProductTile product={q} width={wide ? 200 : 164} /></RevealItem>)}</ScrollView>

@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Platform, ScrollView, useWindowDimensions, View, type HostInstance, type ScrollViewInstance } from 'react-native'
+import { Platform, ScrollView, View, type HostInstance, type ScrollViewInstance } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { categories, halalFor, isOpen, lineAvailable, relatedTo, visibleProducts, type Pick, type Product } from '@hbz/fixtures'
@@ -14,6 +14,7 @@ import { useApp } from '../../src/state/app'
 import { useUi } from '../../src/state/ui'
 import { IconButton, Pill, Skeleton } from '../../src/ui/controls'
 import { Icon } from '../../src/ui/Icon'
+import { FORM, PHONE, useFrame } from '../../src/ui/frame'
 import { Empty, Page, Trouble } from '../../src/ui/layout'
 import { rad, s, sp, sz, Txt, useColors } from '../../src/ui/theme'
 
@@ -29,7 +30,7 @@ export default function PizzaPage() {
 }
 function Options({ id, category }: { id?: string; category?: string }) {
   const { t, lang, world, me, setMe, dispatch } = useApp(), { add, grow, growTo } = useUi()
-  const c = useColors(), router = useRouter(), inset = useSafeAreaInsets(), win = useWindowDimensions()
+  const c = useColors(), router = useRouter(), inset = useSafeAreaInsets(), { width, height, wide, side } = useFrame()
   const i = lang === 'ar' ? 1 : 0
   const chosen = findProduct(world, id), cat = category ?? chosen?.category ?? 'classic', title = categories.find((k) => k.slug === cat)?.name[i]
   const found = useProducts({ category: cat, halal: me.halalOnly })
@@ -53,9 +54,12 @@ function Options({ id, category }: { id?: string; category?: string }) {
   }
   // The card is as tall as its words need: measured, with a good first guess.
   const [cardH, setCardH] = useState(me.bigText ? 480 : 352)
+  // A wide screen: the pizza and its card stand side by side, or the card keeps a comfortable width below.
+  const cardW = side ? Math.min(480, Math.floor(width / 2)) : Math.min(width, wide ? FORM : PHONE)
   // The card, the pills and the dock have fixed heights: the pizza takes what is left.
-  const others = inset.top + TOP + 48 + (list.length > 1 ? OPTIONS : sp.x3) + (isOpen(world) ? 0 : 74) + cardH + DOCK + sp.x4 + inset.bottom
-  const size = Math.max(168, Math.min(sz.heroM, win.height - others))
+  const others = inset.top + TOP + 48 + (list.length > 1 ? OPTIONS : sp.x3) + (isOpen(world) ? 0 : 74) + (side ? 0 : cardH) + DOCK + (wide ? sp.x8 : sp.x4) + inset.bottom
+  const size = Math.max(168, Math.min(wide ? 520 : sz.heroM, height - others, side ? width - cardW - sp.x8 : width))
+  const heroH = size * 1.06 + (list.length > 1 ? OPTIONS : sp.x3)
   const open = isOpen(world), screen = world.demo.screen
   // A pizza that grows out of a small picture lands exactly on the big one.
   const landing = grow && !grow.to ? grow.id : 0, k = product?.variants.find((v) => v.code === pickFor(product).size)?.visualScale ?? 1
@@ -71,12 +75,12 @@ function Options({ id, category }: { id?: string; category?: string }) {
             <Pill title={t('Halal only', 'حلال فقط')} icon="crescent" on={me.halalOnly} onPress={() => choose({ halal: !me.halalOnly })} />
             {categories.filter((k) => world.products.some((p) => p.category === k.slug && isPizza(p))).map((k) => <View key={k.slug} onLayout={cat === k.slug ? (e) => showPill({ x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }) : undefined}><Pill title={k.name[i]} icon={categoryIcon(k.slug)} on={cat === k.slug} onPress={() => choose({ cat: k.slug })} /></View>)}
           </ScrollView>
-          {screen === 'loading' ? <Loading size={size} /> : screen === 'empty' || !product ? <Empty title={t('No pizza here right now', 'لا توجد بيتزا هنا الآن')} text={t('Try another style, or clear the filters.', 'جرّب نوعًا آخر أو امسح التصفية.')} action={t('Show everything', 'اعرض الكل')} onAction={() => { choose({ halal: false }); if (screen === 'empty') dispatch({ type: 'demo.set', patch: { screen: 'normal' } }) }} /> : <View style={{ height: size * 1.06 + (list.length > 1 ? OPTIONS : sp.x3) + cardH }} />}
+          {screen === 'loading' ? <Loading size={size} /> : screen === 'empty' || !product ? <Empty title={t('No pizza here right now', 'لا توجد بيتزا هنا الآن')} text={t('Try another style, or clear the filters.', 'جرّب نوعًا آخر أو امسح التصفية.')} action={t('Show everything', 'اعرض الكل')} onAction={() => { choose({ halal: false }); if (screen === 'empty') dispatch({ type: 'demo.set', patch: { screen: 'normal' } }) }} /> : <View style={{ height: side ? Math.max(cardH, heroH) : heroH + cardH }} />}
         </View>
   )
   // Swiping changes the pizza and its card only. The rest of the page is not drawn again.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const some = !!product, still = useMemo(() => top(), [world, me, lang, cat, chosen, some, size, cardH, c])
+  const some = !!product, still = useMemo(() => top(), [world, me, lang, cat, chosen, some, size, cardH, side, c])
   if (screen === 'offline' || screen === 'error') return <View style={[s.fill, { paddingTop: inset.top, paddingBottom: DOCK }]}><Trouble kind={screen} onRetry={() => dispatch({ type: 'demo.set', patch: { screen: 'normal' } })} /></View>
 
   const hero = screen !== 'loading' && screen !== 'empty' && product
@@ -95,9 +99,9 @@ function Options({ id, category }: { id?: string; category?: string }) {
         <View>
           {still}
           {hero && (
-            <View style={{ position: 'absolute', top: sz.touch, start: 0, end: 0 }}>
-              <Hero key={cat + me.halalOnly} list={list} index={index} onIndex={onIndex} onShown={setShown} pick={pickFor(list[index] ?? product)} size={size} swipe={swipe} build={one} away={!!grow} heroRef={heroRef} dock={one} plate />
-              <View onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > 0 && Math.abs(h - cardH) > 1) setCardH(h) }}>
+            <View style={[{ position: 'absolute', top: sz.touch, start: 0, end: 0 }, side && s.row]}>
+              <View style={side && s.fill}><Hero key={cat + me.halalOnly} list={list} index={index} onIndex={onIndex} onShown={setShown} pick={pickFor(list[index] ?? product)} size={size} swipe={swipe} build={one} away={!!grow} heroRef={heroRef} dock={one} plate /></View>
+              <View style={{ width: cardW, alignSelf: 'center' }} onLayout={(e) => { const h = Math.ceil(e.nativeEvent.layout.height); if (h > 0 && Math.abs(h - cardH) > 1) setCardH(h) }}>
                 <OrderCard product={product} pick={pickFor(product)} setPick={(q) => setPicks((all) => ({ ...all, [product.id]: q }))} swipe={swipe}
                   out={soldOut(world, product) ? t('Sold out today', 'نفدت اليوم') : lineAvailable(world, pickFor(product))[0] ? t(`We just ran out of ${lineAvailable(world, pickFor(product))[0]?.[0] ?? ''}`, `نفد ${lineAvailable(world, pickFor(product))[0]?.[1] ?? ''} للتو`) : null}
                   onAdd={() => { const q = pickFor(product), scene = sceneFor(world, q), k = product.variants.find((v) => v.code === q.size)?.visualScale ?? 1; heroRef.current?.measureInWindow((hx, y, w, h) => add(q, { scene, from: { x: hx + w / 2 - (size * k) / 2, y: y + h / 2 - (size * k) / 2, size: size * k } })) }}
