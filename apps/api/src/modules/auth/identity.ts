@@ -27,6 +27,12 @@ export const identity = (db: Database, keys: Keys): SignIn => async (req, op) =>
     const given = /^Bearer (\S+)$/i.exec(header(req, 'authorization') ?? '')?.[1]
     if (given) return customer(db, keys, given)
   }
+  if (op.by.includes('guestToken')) {
+    const given = header(req, 'x-guest-token'), cart = given && await db.apart.cart.findUnique({ where: { guestTokenHash: sha256(given) }, select: { id: true } })
+    if (cart) return { who: `guest:${cart.id}`, guestCartId: cart.id }
+    // Somebody new has no token yet: they get it with their first basket.
+    if (op.name === 'POST /carts') return { who: `new guest:${req.ip ?? 'unknown'}` }
+  }
   if (op.by.includes('staffCookie')) return staff(db, keys, req, op)
   if (op.by.includes('deviceToken')) {
     const given = header(req, 'x-device-token'), d = given && await db.apart.posDevice.findUnique({ where: { tokenHash: sha256(given) } })

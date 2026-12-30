@@ -15,16 +15,23 @@ import { KeyRing } from './modules/auth/secrets.ts'
 import { StaffAuth } from './modules/auth/staff.ts'
 import { Branches } from './modules/branches/branches.ts'
 import { BranchOffice, TablePage } from './modules/branches/office.ts'
+import { Addresses } from './modules/addresses/addresses.ts'
+import { Baskets } from './modules/cart/baskets.ts'
+import { Carts } from './modules/cart/cart.ts'
 import { CashDesk } from './modules/cash/cash.ts'
 import { Catalog } from './modules/catalog/catalog.ts'
 import { MenuEditor } from './modules/catalog/editor.ts'
 import { Inventory } from './modules/inventory/inventory.ts'
 import { Looks } from './modules/looks/looks.ts'
 import { LookOffice } from './modules/looks/office.ts'
+import { Desk } from './modules/orders/desk.ts'
+import { lateOrders } from './modules/orders/end.ts'
+import { Orders } from './modules/orders/orders.ts'
 import { Books } from './modules/payments/books.ts'
 import { PayAt, Payments } from './modules/payments/payments.ts'
 import { providerFor, type PaymentProvider } from './modules/payments/provider.ts'
 import { Refunds } from './modules/payments/refunds.ts'
+import { Promotions } from './modules/promotions/promotions.ts'
 import { PublicUrl, Users } from './modules/users/users.ts'
 import { Live, type Rhythm } from './live.ts'
 import { Media, MediaController } from './media.ts'
@@ -52,12 +59,12 @@ export async function createApp(env: Env, { controllers = [], log = print, signI
   class AppModule implements OnApplicationShutdown {
     /** Streams first, or the server would wait for them. Then the job in hand is finished. */
     async beforeApplicationShutdown() { setInterval(hangUp, 250).unref(); await live.stop() }
-    async onApplicationShutdown() { await Promise.all([worker?.stop(), rounds?.stop()]); await db.close() }
+    async onApplicationShutdown() { await Promise.all([worker?.stop(), ...rounds.map((r) => r.stop())]); await db.close() }
   }
-  const parts = [Auth, Payments, { provide: Books, useValue: new Books(db, log) }, { provide: PayAt, useValue: new PayAt(provider ?? providerFor(settings.production, settings.publicUrl), settings.publicUrl) }, { provide: Database, useValue: db }, { provide: Limits, useValue: limits }, { provide: Live, useValue: live }, { provide: Media, useValue: media }, { provide: KeyRing, useValue: ring }, { provide: TablePage, useValue: new TablePage(settings.tableOrigin) }, { provide: Dashboard, useValue: new Dashboard(settings.dashboardOrigin) }, { provide: PublicUrl, useValue: new PublicUrl(settings.publicUrl) }]
-  Module({ controllers: [...controllers, HealthController, MediaController, Auth, StaffAuth, People, Users, Branches, Catalog, Looks, Inventory, MenuEditor, BranchOffice, LookOffice, CashDesk, Payments, Refunds], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn ?? identity(db, settings.keys), limits) }] })(AppModule)
+  const parts = [Auth, Payments, Promotions, Baskets, { provide: Books, useValue: new Books(db, log) }, { provide: PayAt, useValue: new PayAt(provider ?? providerFor(settings.production, settings.publicUrl), settings.publicUrl) }, { provide: Database, useValue: db }, { provide: Limits, useValue: limits }, { provide: Live, useValue: live }, { provide: Media, useValue: media }, { provide: KeyRing, useValue: ring }, { provide: TablePage, useValue: new TablePage(settings.tableOrigin) }, { provide: Dashboard, useValue: new Dashboard(settings.dashboardOrigin) }, { provide: PublicUrl, useValue: new PublicUrl(settings.publicUrl) }]
+  Module({ controllers: [...controllers, HealthController, MediaController, Auth, StaffAuth, People, Users, Branches, Catalog, Looks, Inventory, MenuEditor, BranchOffice, LookOffice, CashDesk, Payments, Refunds, Orders, Desk, Promotions, Addresses, Carts], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn ?? identity(db, settings.keys), limits) }] })(AppModule)
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'], bodyParser: false, abortOnError: false })
-  const payments = app.get(Payments), rounds = settings.runJobs ? new Rounds(() => payments.round(), log) : undefined
+  const payments = app.get(Payments), rounds = settings.runJobs ? [new Rounds(() => payments.round(), log), new Rounds(() => lateOrders(app.get(Books)), log)] : []
   app.disable('x-powered-by')
   app.set('trust proxy', settings.proxyHops)
   app.setGlobalPrefix('v1')
@@ -86,6 +93,6 @@ export async function createApp(env: Env, { controllers = [], log = print, signI
   const hangUp = () => { app.getHttpServer().closeIdleConnections(); for (const line of lines) if (!line.bytesRead) line.destroy() }
   await live.start()
   await worker?.start()
-  rounds?.start()
+  rounds.forEach((r) => r.start())
   return { app, settings, db }
 }

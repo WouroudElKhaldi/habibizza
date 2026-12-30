@@ -14,7 +14,7 @@ export type Response = ServerResponse & { status: (code: number) => Response; js
 export type Next = (e?: unknown) => void
 
 /** `who` is `user:<id>`, `device:<id>`, `guest:<cart id>` or `table:<guest id>`. */
-export type Person = { who: string; userId?: string; sessionId?: string; kind?: 'CUSTOMER' | 'STAFF'; staff?: { access: Access; isOwner: boolean; homeScreen: string; branches: 'everywhere' | ReadonlySet<string>; device?: string }; device?: { id: string; branchId: string } }
+export type Person = { who: string; userId?: string; sessionId?: string; kind?: 'CUSTOMER' | 'STAFF'; staff?: { access: Access; isOwner: boolean; homeScreen: string; branches: 'everywhere' | ReadonlySet<string>; device?: string }; device?: { id: string; branchId: string }; /** Of a guest without an account. */ guestCartId?: string }
 /** What belongs to the request that is being answered, reachable everywhere without passing it on. */
 export type Context = { requestId: string; ip?: string; agent?: string; cookie?: (line: string) => void } & Partial<Person>
 const running = new AsyncLocalStorage<Context>()
