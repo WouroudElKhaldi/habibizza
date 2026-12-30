@@ -79,7 +79,7 @@ A customer token never works on `/staff`, and a staff cookie never works on cust
 - `cash.shift`: `POST /staff/cash-shifts`, `GET /staff/cash-shifts/current`, `POST /staff/cash-shifts/current/movements`, `POST /staff/cash-shifts/current/close`
 - `payments.take`: `GET /staff/table-sessions/{id}/bill`, `POST /staff/table-sessions/{id}/shares`, `POST /staff/payments/cash`, `POST /staff/payments/{id}/confirm`
 - `deliveries.read`: `GET /staff/deliveries`
-- `deliveries.assign`: `POST /staff/deliveries/{id}/assign`
+- `deliveries.assign`: `GET /staff/riders`, `POST /staff/deliveries/{id}/assign`
 - `deliveries.progress`: `POST /staff/deliveries/{id}/status`, `POST /staff/deliveries/location`
 - `menu.read`: `GET /staff/products`, `GET /staff/option-groups`, `GET /staff/ingredients`, `GET /staff/categories`
 - `menu.manage`: `POST /staff/products`, `PATCH /staff/products/{id}`, `DELETE /staff/products/{id}`, `PUT /staff/products/{id}/groups`, `POST /staff/categories`, `PATCH /staff/categories/{id}`, `POST /staff/option-groups`, `PATCH /staff/option-groups/{id}`, `POST /staff/catalogue/import`

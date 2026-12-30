@@ -2719,6 +2719,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/riders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who can take a delivery */
+        get: operations["getStaffRiders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3822,6 +3839,21 @@ export interface components {
                 /** Format: date-time */
                 at: string;
             }[];
+            scheduledFor?: string | null;
+            /**
+             * Format: date-time
+             * @description When it has to be ready (BR-53)
+             */
+            dueAt?: string;
+            note?: string | null;
+            delivery?: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "UNASSIGNED" | "ASSIGNED" | "PICKED_UP" | "ARRIVED" | "DELIVERED" | "FAILED";
+                riderUserId: string | null;
+                riderName: string | null;
+            } | null;
         };
         StaffOrderPage: {
             items: components["schemas"]["StaffOrder"][];
@@ -3892,6 +3924,8 @@ export interface components {
                 intensity: "LIGHT" | "NORMAL" | "EXTRA";
                 isRemoval: boolean;
                 nameAr: string | null;
+                /** @description Key of the ingredient, for the picture */
+                key?: string | null;
             }[];
             note: string | null;
             quantity: number;
@@ -3909,6 +3943,26 @@ export interface components {
             isHalal: boolean;
             /** @description At a table: whose dish it is */
             guestName?: string | null;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: date-time */
+            orderedAt?: string;
+            roundNumber?: number | null;
+            /** @description For the whole order */
+            orderNote?: string | null;
+            /** @description For the picture. Empty when the dish left the menu */
+            productId?: string | null;
+            otherHalfProductId?: string | null;
+            /**
+             * @description Where one tap moves it. A dish without a crust skips the oven
+             * @enum {string|null}
+             */
+            nextStage?: "QUEUED" | "OVEN" | "SLICE" | "PACK" | "READY" | "SERVED" | null;
+            /**
+             * @description Where it can go back to, for five minutes
+             * @enum {string|null}
+             */
+            backStage?: "QUEUED" | "OVEN" | "SLICE" | "PACK" | "READY" | "SERVED" | null;
         };
         KitchenQueue: {
             items: components["schemas"]["KitchenItem"][];
@@ -4777,6 +4831,16 @@ export interface components {
         };
         TableGuestInput: {
             displayName: string;
+        };
+        RiderList: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                fullName: string;
+                onShift: boolean;
+                /** @description Deliveries that are not finished */
+                running: number;
+            }[];
         };
     };
     responses: never;
@@ -17733,6 +17797,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TableSession"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffRiders: {
+        parameters: {
+            query?: {
+                /** @description Which branch. Without it: the only branch this person works in, otherwise 422. A branch of others: 404 */
+                branchId?: components["parameters"]["StaffBranch"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiderList"];
                 };
             };
             /** @description UNAUTHENTICATED */

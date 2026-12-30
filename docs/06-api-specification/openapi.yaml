@@ -9971,6 +9971,48 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /staff/riders:
+    get:
+      tags:
+      - Riders
+      summary: Who can take a delivery
+      operationId: getStaffRiders
+      security:
+      - staffCookie: []
+      x-permission: deliveries.assign
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiderList"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+      - $ref: "#/components/parameters/StaffBranch"
 components:
   securitySchemes:
     customerToken:
@@ -13155,6 +13197,47 @@ components:
             - actor
             - reason
             - at
+        scheduledFor:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: "null"
+        dueAt:
+          type: string
+          format: date-time
+          description: When it has to be ready (BR-53)
+        note:
+          type:
+          - string
+          - "null"
+        delivery:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              status:
+                type: string
+                enum:
+                - UNASSIGNED
+                - ASSIGNED
+                - PICKED_UP
+                - ARRIVED
+                - DELIVERED
+                - FAILED
+              riderUserId: &a6
+                type:
+                - string
+                - "null"
+              riderName: *a6
+            required:
+            - id
+            - status
+            - riderUserId
+            - riderName
+          - type: "null"
       required:
       - order
       - source
@@ -13367,6 +13450,11 @@ components:
                 type:
                 - string
                 - "null"
+              key:
+                type:
+                - string
+                - "null"
+                description: Key of the ingredient, for the picture
             required:
             - name
             - portion
@@ -13423,6 +13511,56 @@ components:
           - string
           - "null"
           description: "At a table: whose dish it is"
+        orderId:
+          type: string
+          format: uuid
+        orderedAt:
+          type: string
+          format: date-time
+        roundNumber:
+          type:
+          - integer
+          - "null"
+        orderNote:
+          type:
+          - string
+          - "null"
+          description: For the whole order
+        productId:
+          type:
+          - string
+          - "null"
+          description: For the picture. Empty when the dish left the menu
+        otherHalfProductId:
+          type:
+          - string
+          - "null"
+        nextStage:
+          type:
+          - string
+          - "null"
+          enum:
+          - QUEUED
+          - OVEN
+          - SLICE
+          - PACK
+          - READY
+          - SERVED
+          - null
+          description: Where one tap moves it. A dish without a crust skips the oven
+        backStage:
+          type:
+          - string
+          - "null"
+          enum:
+          - QUEUED
+          - OVEN
+          - SLICE
+          - PACK
+          - READY
+          - SERVED
+          - null
+          description: Where it can go back to, for five minutes
       required:
       - id
       - orderNumber
@@ -15813,3 +15951,30 @@ components:
           maxLength: 40
       required:
       - displayName
+    RiderList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              fullName:
+                type: string
+              onShift:
+                type: boolean
+              running:
+                type: integer
+                description: Deliveries that are not finished
+            required:
+            - id
+            - fullName
+            - onShift
+            - running
+      required:
+      - items

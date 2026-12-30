@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**187 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**188 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -205,6 +205,7 @@
 
 | Method and path | What it does | Who | Permission | Notes |
 |---|---|---|---|---|
+| `GET /staff/riders` | Who can take a delivery | Staff | `deliveries.assign` |  |
 | `GET /staff/deliveries` | Deliveries: mine or all | Staff | `deliveries.read` |  |
 | `POST /staff/deliveries/{id}/assign` | Give a delivery to a rider | Staff | `deliveries.assign` | needs Idempotency-Key |
 | `POST /staff/deliveries/{id}/status` | Picked up, arrived, delivered, failed | Staff | `deliveries.progress` | needs Idempotency-Key |
