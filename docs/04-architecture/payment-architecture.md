@@ -36,7 +36,8 @@ sequenceDiagram
 - Late money goes back by itself. When the order was already paid by another payment, the late one stays `CANCELLED` with `LATE_MONEY`, and has its refund.
 - An alarm is a line in the list of changes (`payment.alarm.…`: `amount`, `late`, `unknown`, `by-hand`, `refund-failed`), a live event for the branch and a line in the log.
 - Every notice to `/payments/webhook/{provider}` is refused until a provider exists that signs.
-- Cash with pounds needs a rate that somebody confirmed today. The day of the till ends at 4 in the morning. Otherwise: `VALIDATION_FAILED`, field `tendered`, rule `rateOfToday`.
+- Cash with pounds needs a rate that somebody confirmed today. The day of the till ends at 4 in the morning. Otherwise: `VALIDATION_FAILED`, field `tendered`, rule `rateOfToday`. A refund uses the newest rate, also an old one: it is only the rest below one dollar, and the rate is saved with it.
+- A refund that still waits for a second person goes out with the rest when the order is cancelled or rejected.
 
 ## Whish: what we know, and how sure we are
 | Fact | Source | Trust |

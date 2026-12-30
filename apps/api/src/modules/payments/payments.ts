@@ -95,13 +95,17 @@ export class Payments {
     const id = t.paymentId
     if (step) await this.checkSoon(id)
     if (step === 'told') { res.statusCode = 204; res.end(); return }
-    const p = await this.db.apart.payment.findUniqueOrThrow({ where: { id }, include: { order: { select: { status: true, payments: { select: { status: true } } } } } })
+    const read = () => this.db.apart.payment.findUniqueOrThrow({ where: { id }, include: { order: { select: { status: true, payments: { select: { status: true } } } }, billShare: { select: { status: true } } } }), p = await read()
+    const isOver = ({ status, order, billShare }: typeof p) => !isOpen(status) || (order !== null && (order.status !== 'PENDING' || order.payments.some((x) => isPaid(x.status)))) || (billShare !== null && !['DRAFT', 'LOCKED'].includes(billShare.status))
+    const over = () => html(res, 409, page('This payment is over. Please go back to the app.', 'انتهت عملية الدفع هذه. يرجى العودة إلى التطبيق.'))
     if (step === 'back') { html(res, 200, isPaid(p.status) ? page('Thank you, it is paid. You can go back to the app.', 'شكراً، تم الدفع. يمكنك العودة إلى التطبيق.') : page('You can go back to the app. It shows whether the payment worked.', 'يمكنك العودة إلى التطبيق، وسترى فيه إن تم الدفع.')); return }
-    if (!isOpen(p.status) || (p.order && (p.order.status !== 'PENDING' || p.order.payments.some((x) => isPaid(x.status))))) { html(res, 409, page('This payment is over. Please go back to the app.', 'انتهت عملية الدفع هذه. يرجى العودة إلى التطبيق.')); return }
+    if (isOver(p)) { over(); return }
     const base = `${this.at.url}/pay/${ticket}`
     let made: { redirectUrl: string; reference: string }
     try { made = await this.at.provider.createPayment({ paymentId: id, amountMinor: p.amountMinor, currency: p.currency, returnUrl: `${base}/back`, callbackUrl: `${base}/told` }) } catch { html(res, 503, page('The payment page does not answer. Please try again in a moment.', 'صفحة الدفع لا تستجيب. يرجى المحاولة بعد قليل.', `<p><a href="${base}">↻</a></p>`)); return }
     await this.db.apart.payment.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'REQUIRES_ACTION', providerReference: made.reference, nextCheckAt: new Date(Date.now() + 5_000) } })
+    // The till may have taken the money while the provider was asked. Nobody would ever look for a second payment there.
+    if (isOver(await read())) { over(); return }
     res.statusCode = 303; res.setHeader('Location', made.redirectUrl); res.end()
   }
   /** Stands in for the page of Whish on a developer's computer. */
@@ -134,18 +138,23 @@ export class Payments {
     })
   }
 
+  /** Read only when it is held: the guest may change the tip at this moment. */
+  private async lockShare(tx: Tx, id: string, tipMinor: number | undefined) {
+    await tx.$queryRaw`SELECT id FROM bill_shares WHERE id = ${id}::uuid FOR UPDATE`
+    if (tipMinor !== undefined) await tx.billShare.updateMany({ where: { id }, data: { tipMinor } })
+    return tx.billShare.findUnique({ where: { id } })
+  }
   /** An order or a part of a bill that somebody of the staff takes the money for: locked, not paid yet, with what is owed. */
   private async atTill(tx: Tx, body: AtTill) {
     if ((body.orderId === undefined) === (body.billShareId === undefined)) throw wrong('orderId', 'one')
-    const share = body.billShareId ? await tx.billShare.findUnique({ where: { id: body.billShareId } }) : null, target = share ? { billShareId: share.id } : { orderId: body.orderId ?? '' }
+    const share = body.billShareId ? await this.lockShare(tx, body.billShareId, body.tipMinor) : null, target = share ? { billShareId: share.id } : { orderId: body.orderId ?? '' }
     if (!share && !body.orderId) throw new DomainError('NOT_FOUND')
     const order = share ? null : (await lockOrder(this.db, target.orderId ?? ''), await tx.order.findUniqueOrThrow({ where: { id: target.orderId ?? '' }, include: { branch: true, adjustments: true } }))
     const branch = order?.branch ?? (await tx.tableSession.findUniqueOrThrow({ where: { id: share?.sessionId ?? '' }, include: { table: { include: { branch: true } } } })).table.branch
     mustBeIn('payments.take', branch.id)
     if (order?.fulfilment === 'DINE_IN') throw new DomainError('ORDER_STATE_INVALID')
     if (order && body.tipMinor) throw wrong('tipMinor', 'order')
-    if (share) { await tx.$queryRaw`SELECT id FROM bill_shares WHERE id = ${share.id}::uuid FOR UPDATE`; if (body.tipMinor !== undefined) await tx.billShare.update({ where: { id: share.id }, data: { tipMinor: body.tipMinor } }) }
-    const due = order ? dueOf(order) : (share?.amountMinor ?? 0n) + BigInt(body.tipMinor ?? share?.tipMinor ?? 0), currency = order?.currency ?? share?.currency ?? ''
+    const due = order ? dueOf(order) : (share?.amountMinor ?? 0n) + (share?.tipMinor ?? 0n), currency = order?.currency ?? share?.currency ?? ''
     const before = await tx.payment.findMany({ where: target })
     if (before.some((p) => isPaid(p.status))) throw new DomainError('ALREADY_PAID')
     // The guest may be paying on the phone at this moment.

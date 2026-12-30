@@ -160,6 +160,19 @@ describe('paying with Whish', () => {
     expect(await look(b.paymentId)).toMatchObject({ status: 'CAPTURED', order: { status: 'PENDING' } })
     expect((await visit(again.redirectUrl)).status).toBe(409)
   })
+  it('cash while the page of Whish is still loading: nobody is sent there to pay again', async () => {
+    const b = await buying(), c = await staff('cashier', '0'), create = whish.createPayment.bind(whish)
+    let answer = () => { /* set below */ }, called = () => { /* set below */ }
+    const answers = new Promise<void>((done) => { answer = done }), asked = new Promise<void>((done) => { called = done })
+    whish.createPayment = async (p) => { called(); await answers; return create(p) }
+    try {
+      const page = visit(b.redirectUrl)
+      await asked
+      expect((await c.post('/payments/cash', { orderId: b.orderId, tendered: [{ currency: 'USD', amountMinor: 1_650 }] })).status).toBe(200)
+      answer()
+      expect((await page).status).toBe(409)
+    } finally { answer(); whish.createPayment = create }
+  })
   it('an order typed by staff is confirmed as soon as it is paid', async () => {
     const b = await atWhish({ takenByUserId: (await r.staff('waiter', r.A)).id })
     await whish.behave(b.paymentId, { status: 'CAPTURED' }); await payments.check(b.paymentId)
@@ -324,6 +337,22 @@ describe('refunds need two people', () => {
     const m = await staff('manager'), [waiting] = (await look(second)).refunds
     expect((await m.post<Back>(`/refunds/${waiting?.id}/done`, { reference: 'cash' })).json.status).toBe('SUCCEEDED')
     expect((await look(second)).status).toBe('REFUNDED')
+  })
+  it('an order that is cancelled gives everything back, also what waited for a second person', async () => {
+    const c = await staff('cashier', '0'), m = await staff('manager'), id = await byCash(c), waits = (await ask(m, id, 400)).json.id
+    await r.db.transaction(() => books.giveBack(id, 'Cancelled'))
+    expect(await look(id)).toMatchObject({ status: 'REFUNDED', refundedMinor: 1_650n })
+    expect((await (await staff('manager')).post(`/refunds/${waits}/deny`, { reason: 'No' })).code).toBe('ORDER_STATE_INVALID')
+  })
+  it('one transfer stands for one refund, also when two are written down at the same moment', async () => {
+    const [m, other] = [await staff('manager'), await staff('manager')], waiting = await Promise.all([1, 2].map(async () => {
+      const id = await byWhish(); await whish.behave(id, { refund: 'NOT_SUPPORTED' })
+      const rid = (await ask(m, id, 500)).json.id; await other.post(`/refunds/${rid}/approve`)
+      await expect.poll(() => alarms(id), { timeout: 9_000, interval: 200 }).toEqual(['by-hand'])
+      return rid
+    }))
+    const all = await Promise.all(waiting.map((rid) => other.post(`/refunds/${rid}/done`, { reference: 'TR-same' })))
+    expect(all.map((x) => x.code ?? x.status).sort()).toEqual([200, 'VALIDATION_FAILED'])
   })
   it('Whish cannot, does not answer, or says no', async () => {
     const [m, other] = [await staff('manager'), await staff('manager')], end = async (refund: 'NOT_SUPPORTED' | 'BROKEN' | 'FAILED') => {

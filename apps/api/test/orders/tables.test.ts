@@ -341,6 +341,17 @@ describe('a bill that is corrected', () => {
       expect([paid.code ?? paid.status, await refundsOf(share.id)]).toEqual(paid.status === 200 ? [200, [share.amountMinor]] : ['ORDER_STATE_INVALID', []])
     }
   })
+  it('the tip that the guest changes at that moment is the tip that is paid', async () => {
+    const x = await eating('Omar'), [omar] = x.phones, share = (await omar.go<Share>('POST', '/shares', { mode: 'FULL' })).json
+    let taken: ReturnType<typeof cash> | undefined
+    await s.db.apart.$transaction(async (tx) => {
+      await tx.billShare.update({ where: { id: share.id }, data: { tipMinor: 200 } })
+      taken = cash(share.id, share.amountMinor + 1_000)
+      await new Promise((done) => setTimeout(done, 400))
+    })
+    expect((await need(taken)).status).toBe(200)
+    expect(await s.db.apart.payment.findFirst({ where: { billShareId: share.id, status: 'CAPTURED' } })).toMatchObject({ amountMinor: BigInt(share.amountMinor + 200) })
+  })
 })
 
 describe('waiters', () => {

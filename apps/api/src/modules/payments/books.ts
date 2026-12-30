@@ -105,12 +105,18 @@ export class Books {
   }
   /** Everything that is left of a payment, without a second person: late money, a cancelled or rejected order. */
   async giveBack(paymentId: string, reason: string) {
-    const l = await this.lock(paymentId), { p } = l
+    const { p, branchId } = await this.lock(paymentId), from = p.cashShiftId ? { shiftId: p.cashShiftId } : {}
     if (!p.capturedAt) return
+    // Nobody has to agree any more to what was asked before: all of it goes back.
+    for (const { id } of await this.db.q.refund.findMany({ where: { paymentId, status: 'REQUESTED' }, orderBy: { id: 'asc' } })) {
+      await this.db.q.refund.update({ where: { id }, data: { status: 'APPROVED' } })
+      await record(this.db, { action: 'refund.approved', entity: 'refund', entityId: id, branchId, by: 'SYSTEM' })
+      await this.start(id, from)
+    }
     const left = refundable(p.amountMinor, await this.db.q.refund.findMany({ where: { paymentId } }))
     if (left <= 0n) return
     const r = await this.db.q.refund.create({ data: { id: newId(), paymentId, amountMinor: left, reason, status: 'APPROVED' } })
-    await this.start(r.id, p.cashShiftId ? { shiftId: p.cashShiftId } : {})
+    await this.start(r.id, from)
   }
   /** For orders.ts: call it after an order was cancelled or rejected. */
   async giveBackOrder(orderId: string, reason: string) { for (const { id } of await this.db.q.payment.findMany({ where: { orderId, capturedAt: { not: null } }, select: { id: true } })) await this.giveBack(id, reason) }

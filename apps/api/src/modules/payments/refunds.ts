@@ -82,6 +82,8 @@ export class Refunds {
       const { method } = await this.db.q.payment.findUniqueOrThrow({ where: { id: r.paymentId }, select: { method: true } })
       // One transfer gives back one refund. Notes have no number, so there the words only stand in the list of changes.
       if (!isCash(method)) {
+        // Two people who write the same one down come one after the other.
+        await this.db.q.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`refund ${reference}`}, 0))`
         if (await this.db.q.refund.findUnique({ where: { providerReference: reference } })) throw wrong('reference', 'used')
         await this.db.q.refund.update({ where: { id: r.id }, data: { providerReference: reference } })
       }
