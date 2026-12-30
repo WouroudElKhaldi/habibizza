@@ -5,10 +5,11 @@ import { newId, type BillItem, type Method, type ShareMode } from '@hbz/fixtures
 import { Avatar, Button, Empty, HalalMark, Icon, Meter, Notice, Pill, Segmented, Stepper, TextField } from '@hbz/ui'
 import { useMoney, useSeat, useWords } from './context'
 import { sessionBill, withoutOldShares } from './data'
+import { errorText } from './errors'
 import { inPrices, methodName } from './words'
 
 export function Bill({ onMenu }: { onMenu: () => void }) {
-  const seat = useSeat(), { me, send } = seat
+  const seat = useSeat(), { me, send, say } = seat
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(timer) }, [])
   const world = withoutOldShares(seat.world, seat.session.id, now), session = world.sessions[seat.session.id] ?? seat.session
@@ -46,8 +47,13 @@ export function Bill({ onMenu }: { onMenu: () => void }) {
     const r = send({
       type: 'share.make', sessionId: session.id, guestId: me.id, shareId, mode, method, tipMinor,
       ...(mode === 'BY_ITEM' ? { items: items.map((i) => ({ lineId: i.lineId, splitWith: (picks[i.lineId]?.length ?? 0) + 1 })) } : mode === 'EQUAL' ? { people } : mode === 'AMOUNT' ? { amountMinor: amountTyped } : {}),
-    })
-    if (!r.ok) return
+    }, ['ITEM_ALREADY_CLAIMED'])
+    if (!r.ok) {
+      if (r.code !== 'ITEM_ALREADY_CLAIMED') return
+      const other = session.shares.find((s) => s.guestId !== me.id && s.items.some((x) => picks[x.lineId])), name = other && (session.guests.find((g) => g.id === other.guestId)?.name ?? other.label)
+      say(name ? t(`${name} is paying for this one.`, `${name} يدفع ثمن هذا الطبق.`) : tx(errorText(r.code)))
+      return
+    }
     setChosen(null); setTyped('')
     if (method !== 'WHISH') send({ type: 'call.add', sessionId: session.id, guestId: me.id, kind: method === 'CASH_AT_TABLE' ? 'CASH' : 'BILL', shareId })
   }
