@@ -138,7 +138,7 @@ export function ShiftButton() {
 }
 function NoAccess({ onSwitch }: { onSwitch: () => void }) {
   const t = useT()
-  return <Empty icon="lock" title={t('This page is not part of your role.', 'هذه الصفحة ليست ضمن دورك.')}><Button tone="dark" onClick={onSwitch}>{t('Switch person', 'تبديل الشخص')}</Button></Empty>
+  return <Empty icon="lock" title={t('This page is not part of your role.', 'هذه الصفحة ليست ضمن دورك.')}><Button tone="dark" onClick={onSwitch}>{fromServer ? t('Sign in as somebody else', 'الدخول بحساب آخر') : t('Switch person', 'تبديل الشخص')}</Button></Empty>
 }
 /** The website without an answer from the server. It keeps asking by itself. */
 function NoAnswer() {
