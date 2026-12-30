@@ -12,10 +12,10 @@ import { stillMay } from '../access/still.ts'
 import { Books } from '../payments/books.ts'
 import { Promotions } from '../promotions/promotions.ts'
 import { endOrder } from './end.ts'
-import { lockOrder, moveOrder, showStage, tell } from './move.ts'
-import { followDishes, moveDish, type Actor } from './orders.rules.ts'
+import { inKitchen, lockOrder, moveOrder, showStage, tell } from './move.ts'
+import { dishSteps, followDishes, moveDish, type Actor } from './orders.rules.ts'
 import { pageAfter, reasonOf } from './orders.ts'
-import { nameOfDish, nameOfDishAr, parts, shownToStaff } from './view.ts'
+import { dueAt, nameOfDish, nameOfDishAr, parts, shownToStaff } from './view.ts'
 
 const MINUTE = 60_000
 /** BR-33: an order for later reaches the kitchen this long before it has to be started. */
@@ -23,18 +23,20 @@ const AHEAD = 15
 /** Everything else has a route of its own, because it also needs a reason, a time or a refund. */
 const byHand: readonly OrderStatus[] = ['PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'DELIVERED']
 /** Baked: it has a crust. Of a dish that has left the menu nobody knows it any more, so it takes the long way. */
-const dish = { product: { select: { ingredients: { where: { ingredient: { kind: 'crust' } }, take: 1, select: { ingredientId: true } } } }, customizations: { orderBy: { id: 'asc' } }, order: { select: { orderNumber: true, fulfilment: true, createdAt: true, scheduledFor: true, estimatedReadyAt: true, branchId: true, branch: { select: { prepMinutes: true } }, tableSession: { select: { table: { select: { number: true } } } } } } } satisfies Prisma.OrderItemInclude
+const dish = { product: { select: { ingredients: { where: { ingredient: { kind: 'crust' } }, take: 1, select: { ingredientId: true } } } }, customizations: { orderBy: { id: 'asc' }, include: { option: { select: { ingredient: { select: { key: true } } } } } }, order: { select: { orderNumber: true, status: true, roundNumber: true, deliveryNote: true, fulfilment: true, createdAt: true, scheduledFor: true, estimatedReadyAt: true, branchId: true, branch: { select: { prepMinutes: true } }, tableSession: { select: { table: { select: { number: true } } } } } } } satisfies Prisma.OrderItemInclude
 type Dish = Prisma.OrderItemGetPayload<{ include: typeof dish }>
 
-/** BR-53. The time that was promised when the order was accepted counts, if there is one. */
-const dueAt = ({ order: o }: Dish) => o.scheduledFor ?? o.estimatedReadyAt ?? new Date(o.createdAt.getTime() + o.branch.prepMinutes * MINUTE)
-const kitchenItem = (i: Dish) => ({
+const step = (i: Dish) => ({ stage: i.kitchenStage, stageChangedAt: i.stageChangedAt, baked: !i.product || i.product.ingredients.length > 0, voided: false })
+/** The screen is told which steps are possible, so that only the server knows the rules. */
+const kitchenItem = (i: Dish, now = new Date()) => ({
+  ...((s) => ({ nextStage: s.on ?? null, backStage: s.back ?? null }))(inKitchen.includes(i.order.status) ? dishSteps(i.order, step(i), now) : {}),
+  orderId: i.orderId, orderedAt: i.order.createdAt.toISOString(), roundNumber: i.order.roundNumber, orderNote: i.order.deliveryNote, productId: i.productId, otherHalfProductId: i.otherHalfProductId,
   id: i.id, orderNumber: String(i.order.orderNumber), tableNumber: i.order.tableSession?.table.number ?? null, fulfilment: i.order.fulfilment, name: nameOfDish(i), nameAr: nameOfDishAr(i), variantName: i.variantName, variantNameAr: i.variantNameAr,
   choices: [
-    ...i.removedNames.map((name, n) => ({ name, nameAr: i.removedNamesAr[n] ?? null, portion: 'WHOLE' as const, intensity: 'NORMAL' as const, isRemoval: true })),
-    ...i.customizations.map((c) => ({ name: c.quantity > 1 ? `${c.quantity} × ${c.optionName}` : c.optionName, nameAr: c.optionNameAr && c.quantity > 1 ? `${c.quantity} × ${c.optionNameAr}` : c.optionNameAr, portion: c.portion, intensity: c.intensity, isRemoval: false })),
+    ...i.removedNames.map((name, n) => ({ name, nameAr: i.removedNamesAr[n] ?? null, key: null, portion: 'WHOLE' as const, intensity: 'NORMAL' as const, isRemoval: true })),
+    ...i.customizations.map((c) => ({ name: c.quantity > 1 ? `${c.quantity} × ${c.optionName}` : c.optionName, nameAr: c.optionNameAr && c.quantity > 1 ? `${c.quantity} × ${c.optionNameAr}` : c.optionNameAr, key: c.option?.ingredient?.key ?? null, portion: c.portion, intensity: c.intensity, isRemoval: false })),
   ],
-  note: i.note, guestName: i.guestName, quantity: i.quantity, stage: i.kitchenStage, stageChangedAt: i.stageChangedAt?.toISOString() ?? null, dueAt: dueAt(i).toISOString(), allergens: i.allergens, containsHaram: i.containsHaram, isHalal: i.isHalal,
+  note: i.note, guestName: i.guestName, quantity: i.quantity, stage: i.kitchenStage, stageChangedAt: i.stageChangedAt?.toISOString() ?? null, dueAt: dueAt(i.order).toISOString(), allergens: i.allergens, containsHaram: i.containsHaram, isHalal: i.isHalal,
 })
 /** Who acts, with what they may do in this branch. */
 const actorIn = (branchId: string): Actor => { const { userId, access } = me(); return { type: 'STAFF', userId, permissions: new Set([...access.keys()].filter((p) => may(access, p, branchId))) } }
@@ -114,7 +116,7 @@ export class Desk {
       where: { kitchenStage: { not: 'SERVED' }, adjustments: { none: { type: 'VOID' } }, order: { branchId, status: { in: ['CONFIRMED', 'PREPARING', 'READY'] }, OR: [{ scheduledFor: null }, { scheduledFor: { lte: new Date(Date.now() + (prepMinutes + AHEAD) * MINUTE) } }] } },
       include: dish, take: 500,
     })
-    return { items: rows.sort((a, b) => dueAt(a).getTime() - dueAt(b).getTime() || Number(a.order.orderNumber - b.order.orderNumber) || a.position - b.position).map(kitchenItem) }
+    return { items: rows.sort((a, b) => dueAt(a.order).getTime() - dueAt(b.order).getTime() || Number(a.order.orderNumber - b.order.orderNumber) || a.position - b.position).map((i) => kitchenItem(i)) }
   }
   stage({ params, body }: Input<{ stage: KitchenStage }>) { return this.move(params['id'] ?? '', body.stage, 'kitchen.progress') }
   served({ params }: Input) { return this.move(params['id'] ?? '', 'SERVED', 'tables.serve') }
@@ -126,12 +128,12 @@ export class Desk {
       mustBeIn(permission, branchId)
       // Read again now that nobody else can change it.
       const i = await tx.orderItem.findUniqueOrThrow({ where: { id }, include: { ...dish, adjustments: { where: { type: 'VOID' }, select: { id: true } } } })
-      moveDish(facts, { stage: i.kitchenStage, stageChangedAt: i.stageChangedAt, baked: !i.product || i.product.ingredients.length > 0, voided: i.adjustments.length > 0 }, to, actorIn(branchId), now)
+      moveDish(facts, { ...step(i), voided: i.adjustments.length > 0 }, to, actorIn(branchId), now)
       await tx.orderItem.update({ where: { id }, data: { kitchenStage: to, stageChangedAt: now } })
       const next = followDishes((await lockOrder(this.db, found.orderId)).facts)
       for (const status of next) await moveOrder(this.db, found.orderId, status, { type: 'SYSTEM' })
       if (!next.length) { await showStage(this.db, found.orderId); await tell(this.db, found.orderId) }
-      return kitchenItem({ ...i, kitchenStage: to, stageChangedAt: now })
+      return kitchenItem(await tx.orderItem.findUniqueOrThrow({ where: { id }, include: dish }), now)
     })
   }
 }

@@ -17,7 +17,7 @@ const factParts = {
 } satisfies Prisma.OrderInclude
 
 /** Only here a stage of the kitchen says something. */
-const inKitchen: readonly OrderStatus[] = ['CONFIRMED', 'PREPARING', 'READY'], noStage = { kitchenStage: null, stageStartedAt: null, stageExpectedSec: null }
+export const inKitchen: readonly OrderStatus[] = ['CONFIRMED', 'PREPARING', 'READY'], noStage = { kitchenStage: null, stageStartedAt: null, stageExpectedSec: null }
 const online: readonly (string | null)[] = ['WHISH', 'WHISH_QR', 'ONLINE_CARD']
 const sum = (n: bigint[]) => n.reduce((a, b) => a + b, 0n)
 /** A saved order as the rules see it. `history` starts with the newest line. */

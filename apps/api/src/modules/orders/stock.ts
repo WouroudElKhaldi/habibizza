@@ -25,5 +25,9 @@ export async function takeStock(db: Database, branchId: string, lines: readonly 
 /** After an order ended: what the kitchen has not started goes back. */
 export async function returnStock(db: Database, orderId: string) {
   const { branchId, items } = await db.q.order.findUniqueOrThrow({ where: { id: orderId }, select: { branchId: true, items: { where: { kitchenStage: 'QUEUED', adjustments: { none: { type: 'VOID' } } } } } })
-  for (const [productId, quantity] of amounts(items)) await db.q.branchProductAvailability.updateMany({ where: { branchId, productId, stockCount: { not: null } }, data: { stockCount: { increment: quantity } } })
+  for (const [productId, quantity] of amounts(items)) {
+    const [row] = await db.q.branchProductAvailability.updateManyAndReturn({ where: { branchId, productId, stockCount: { not: null } }, data: { stockCount: { increment: quantity } }, select: { stockCount: true } })
+    // It was sold out until now.
+    if (row?.stockCount === quantity) await emit(db, { type: 'menu.availability', about: productId, data: { productId, isAvailable: true }, live: [`branch:${branchId}`] })
+  }
 }

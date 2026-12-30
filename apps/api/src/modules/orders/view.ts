@@ -8,8 +8,8 @@ import { factsOf, newest } from './move.ts'
 import { transition } from './orders.rules.ts'
 
 export const parts = {
-  branch: { select: { name: true, nameAr: true, acceptTimeoutMin: true, approveFirstRound: true } }, tableSession: { select: { approvedAt: true, table: { select: { number: true } } } },
-  delivery: { select: { riderUserId: true, lastLatitude: true, lastLongitude: true, locatedAt: true, rider: { select: { fullName: true } } } },
+  branch: { select: { name: true, nameAr: true, acceptTimeoutMin: true, approveFirstRound: true, prepMinutes: true } }, tableSession: { select: { approvedAt: true, table: { select: { number: true } } } },
+  delivery: { select: { id: true, status: true, riderUserId: true, lastLatitude: true, lastLongitude: true, locatedAt: true, rider: { select: { fullName: true } } } },
   items: { orderBy: { position: 'asc' }, include: { customizations: { orderBy: { id: 'asc' } } } }, adjustments: { where: { type: 'VOID' }, select: { orderItemId: true } },
   payments: { orderBy: { id: 'desc' } }, history: { orderBy: newest },
 } satisfies Prisma.OrderInclude
@@ -18,6 +18,9 @@ type Item = Prisma.OrderItemGetPayload<{ include: { customizations: true } }>
 
 /** The four digits that the guest reads to the rider. They follow from the order, so they are never saved where somebody could read them. */
 export const handoverCode = (keys: Keys, orderId: string) => String(hmac(keys.codes, `handover ${orderId}`).readUInt32BE(0) % 10_000).padStart(4, '0')
+
+/** BR-53. The time that was promised when the order was accepted counts, if there is one. */
+export const dueAt = (o: { scheduledFor: Date | null; estimatedReadyAt: Date | null; createdAt: Date; branch: { prepMinutes: number } }) => o.scheduledFor ?? o.estimatedReadyAt ?? new Date(o.createdAt.getTime() + o.branch.prepMinutes * 60_000)
 
 export const nameOfDish = (i: Pick<Item, 'productName' | 'otherHalfProductName'>) => (i.otherHalfProductName ? `${i.productName} + ${i.otherHalfProductName}` : i.productName)
 export const nameOfDishAr = (i: Pick<Item, 'productNameAr' | 'otherHalfProductNameAr' | 'otherHalfProductName'>) => (i.productNameAr && i.otherHalfProductName ? (i.otherHalfProductNameAr ? `${i.productNameAr} + ${i.otherHalfProductNameAr}` : null) : i.productNameAr)
@@ -55,7 +58,8 @@ export async function shownToStaff(db: Database, rows: Row[], seesCustomers: (br
   const ids = rows.flatMap((o) => o.history.flatMap((h) => h.actorUserId ?? [])), names = new Map((await db.q.user.findMany({ where: { id: { in: [...new Set(ids)] } }, select: { id: true, fullName: true } })).map((u) => [u.id, u.fullName]))
   const who = { CUSTOMER: 'Customer', STAFF: 'Staff', SYSTEM: 'System', PROVIDER: 'Payment provider' } as const
   return rows.map((o) => ({
-    order: shown(o), source: o.source, tableNumber: o.tableSession?.table.number ?? null, contactName: o.contactName, version: o.version, payments: o.payments.map(payment),
+    order: shown(o), source: o.source, tableNumber: o.tableSession?.table.number ?? null, contactName: o.contactName, version: o.version, scheduledFor: o.scheduledFor?.toISOString() ?? null, dueAt: dueAt(o).toISOString(), note: o.deliveryNote,
+    delivery: o.delivery && { id: o.delivery.id, status: o.delivery.status, riderUserId: o.delivery.riderUserId, riderName: o.delivery.rider?.fullName ?? null }, payments: o.payments.map(payment),
     ...(seesCustomers(o.branchId) ? { contactPhone: o.contactPhone, deliveryAddress: o.deliveryAddress } : { contactPhone: null, deliveryAddress: null }),
     history: o.history.toReversed().map((h) => ({ toStatus: h.toStatus, actor: names.get(h.actorUserId ?? '') ?? who[h.actorType], reason: h.reason, at: h.createdAt.toISOString() })),
   }))

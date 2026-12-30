@@ -151,6 +151,27 @@ describe('the kitchen', () => {
     expect((await stage(p.pizza, 'SLICE')).code).toBe('ORDER_STATE_INVALID')
     expect((await look(p.id)).history.map((h) => h.toStatus)).toEqual(['PENDING', 'PREPARING', 'READY', 'PREPARING'])
   })
+  it('says which steps are possible, and exactly those are', async () => {
+    type Ticket = { id: string; orderId: string; productId: string; otherHalfProductId: string | null; roundNumber: number | null; orderNote: string | null; orderedAt: string; dueAt: string; nextStage: string | null; backStage: string | null; choices: { name: string; key: string | null }[] }
+    const p = await placed({ ...toDelivery, status: 'CONFIRMED', deliveryNote: 'No cutlery' }), mine = async (id = p.pizza) => (await get<{ items: Ticket[] }>('chef', '/staff/kitchen/queue')).json.items.find((x) => x.id === id)
+    expect(await mine()).toMatchObject({ orderId: p.id, productId: pizza, otherHalfProductId: null, roundNumber: null, orderNote: 'No cutlery', nextStage: 'OVEN', backStage: null })
+    expect((await mine(p.cola))?.nextStage).toBe('READY')
+    for (;;) {
+      const { nextStage } = await mine() ?? {}
+      if (!nextStage) break
+      const moved = (await stage(p.pizza, nextStage)).json as unknown as Ticket & { stage: string }
+      expect([moved.stage, moved.backStage !== null]).toEqual([nextStage, true])
+    }
+    // Not at a table, so nobody serves it.
+    expect(await mine()).toMatchObject({ nextStage: null, backStage: 'PACK' })
+    await r.prisma.orderItem.update({ where: { id: p.pizza }, data: { stageChangedAt: ago(6) } })
+    expect((await mine())?.backStage).toBeNull()
+    const [desk, ticket] = [await get<{ dueAt: string; note: string | null; scheduledFor: string | null; delivery: object | null }>('manager', `/staff/orders/${p.id}`), await mine()]
+    expect(desk.json).toMatchObject({ dueAt: ticket?.dueAt, note: 'No cutlery', scheduledFor: null, delivery: null })
+    const { id } = await r.staff('rider', r.A), trip = newId()
+    await r.prisma.delivery.create({ data: { id: trip, orderId: p.id, riderUserId: id, status: 'ASSIGNED' } })
+    expect((await get<{ delivery: object }>('manager', `/staff/orders/${p.id}`)).json.delivery).toMatchObject({ id: trip, status: 'ASSIGNED', riderUserId: id, riderName: expect.any(String) as string })
+  })
   it('two screens at the same moment move a dish one step, not two', async () => {
     const p = await placed({ status: 'CONFIRMED' }), all = await Promise.all(Array.from({ length: 6 }, () => stage(p.pizza, 'OVEN')))
     expect(all.map((x) => x.status).sort()).toEqual([200, 409, 409, 409, 409, 409])

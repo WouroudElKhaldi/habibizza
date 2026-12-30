@@ -149,6 +149,8 @@ describe('BR-51: counted stock', () => {
     expect(new Set(all.filter((x) => x.status !== 201).map((x) => x.code))).toEqual(new Set(['ITEM_UNAVAILABLE']))
     expect((await ask('POST', `/orders/${good[0]?.id ?? ''}/cancel`, { reason: 'x' }, good[0]?.by)).status).toBe(200)
     expect(await left('musakhan')).toBe(1)
+    // Both moments reach the screens: gone, and there again.
+    expect((await s.db.apart.outboxEvent.findMany({ where: { type: 'menu.availability', aggregateId: (await variant('musakhan')).productId }, orderBy: { id: 'asc' } })).map((e) => (e.payload as { data: { isAvailable: boolean } }).data.isAvailable)).toEqual([false, true])
     await count('musakhan', null)
   })
   it('a half and half takes one of each, and what the kitchen has started does not come back', async () => {
