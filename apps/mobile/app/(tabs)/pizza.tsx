@@ -54,8 +54,8 @@ function Options({ id, category }: { id?: string; category?: string }) {
   }
   // The card is as tall as its words need: measured, with a good first guess.
   const [cardH, setCardH] = useState(me.bigText ? 480 : 352)
-  // A wide screen: the pizza and its card stand side by side, or the card keeps a comfortable width below.
-  const cardW = side ? Math.min(480, Math.floor(width / 2)) : Math.min(width, wide ? FORM : PHONE)
+  // A wide screen: the pizza and its card stand side by side, or the card keeps a comfortable width below. Large words need 320, or a name breaks.
+  const cardW = side ? Math.max(me.bigText ? 320 : 0, Math.min(480, Math.floor(width / 2))) : Math.min(width, wide ? FORM : PHONE)
   // The card, the pills and the dock have fixed heights: the pizza takes what is left.
   const others = inset.top + TOP + 48 + (list.length > 1 ? OPTIONS : sp.x3) + (isOpen(world) ? 0 : 74) + (side ? 0 : cardH) + DOCK + (wide ? sp.x8 : sp.x4) + inset.bottom
   const size = Math.max(168, Math.min(wide ? 520 : sz.heroM, height - others, side ? width - cardW - sp.x8 : width))
