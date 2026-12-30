@@ -20,6 +20,9 @@ export function Header({ look, onDemo }: { look?: World['look']['live']['tokens'
   // Someone who came from the phone app finds the way back.
   const [app, setApp] = useState(false)
   useEffect(() => setApp(memory.get('from') === 'app'), [])
+  const [big, setBig] = useState(false)
+  useEffect(() => setBig('big' in document.documentElement.dataset), [])
+  const resize = () => { const { dataset } = document.documentElement; if (big) { delete dataset.big; memory.drop('big') } else { dataset.big = '1'; memory.set('big', '1') } setBig(!big) }
   const taps = useRef<number[]>([])
   const tap = () => {
     const now = Date.now()
@@ -32,6 +35,7 @@ export function Header({ look, onDemo }: { look?: World['look']['live']['tokens'
     <header className="top">
       <button type="button" className="logo" onClick={tap} aria-label="Habibizza"><img src="/brand/logo.png" alt="" /></button>
       {onDemo && <button type="button" className="demo-mark" onClick={onDemo}>{t('Demo', 'تجريبي')}</button>}
+      <button type="button" className="switch" aria-pressed={big} onClick={resize} aria-label={t('Large text', 'نص كبير')}>{t('A+', 'أ+')}</button>
       <button type="button" className="switch" onClick={() => choose(next[choice])} aria-label={t(`Colours: ${names[choice]}. Change to ${names[next[choice]]}`, `الألوان: ${names[choice]}. التغيير إلى ${names[next[choice]]}`)}><svg className="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={pictures[choice]} /></svg></button>
       <button type="button" className="switch" onClick={toggle} lang={lang === 'ar' ? 'en' : 'ar'} aria-label={t('العربية', 'English')}>{t('ع', 'EN')}</button>
     </header>

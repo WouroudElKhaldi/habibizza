@@ -10,6 +10,7 @@ html[lang=ar] :is(p,h1,h2,h3,small,b){line-height:1.55}
 .logo{block-size:var(--size-touch);display:grid;place-items:center}
 .logo img{block-size:var(--x10);display:block}
 .switch{display:grid;place-items:center;min-inline-size:var(--size-touch);block-size:var(--size-touch);border-radius:var(--r-full);font:var(--t-label);color:var(--brand-ink)}
+.switch[aria-pressed=true]{background:var(--brand);color:var(--on-brand)}
 .top .demo-mark{min-inline-size:var(--size-touch);min-block-size:var(--size-touch);margin-inline:auto;font:var(--t-overline);color:var(--text-muted)}
 [data-theme=dark] .logo img{content:url(/brand/logo-light.png)}
 .party{position:sticky;inset-block-start:0;z-index:2;display:flex;align-items:center;gap:var(--x3);margin-inline:var(--x3);padding:var(--x2) var(--x2) var(--x2) var(--x4);padding-block:var(--x2);padding-inline:var(--x5) var(--x2);border-radius:var(--r-card);background:var(--brand);color:var(--on-brand)}
