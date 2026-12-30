@@ -2,7 +2,7 @@ import { Controller, Inject } from '@nestjs/common'
 import { record } from '../../audit.ts'
 import { Database, type Tx } from '../../database.ts'
 import { DomainError } from '../../errors.ts'
-import type { ProductKind } from '../../generated/prisma/enums.ts'
+import type { Portion, ProductKind } from '../../generated/prisma/enums.ts'
 import { route, type Input } from '../../http.ts'
 import { newId } from '../../ids.ts'
 import { clean, orNothing, wrong } from '../../text.ts'
@@ -14,13 +14,13 @@ import { answersOf, readMenu, staffDish, staffDishes } from './menu.ts'
 import { fromCursor, toCursor } from './pages.ts'
 
 type ProductInput = {
-  name: string; nameAr?: string; description: string; descriptionAr?: string; kind: ProductKind; categoryIds?: string[]; ingredientTags?: string[]; badge?: string; styleKey?: string; spiceLevel?: number; caloriesKcal?: number
-  allergens?: string[]; dietaryTags?: string[]; stationId?: string; allowsHalves?: boolean; isActive?: boolean; isFeatured?: boolean; ingredients?: { ingredientId: string; isRequired?: boolean; isRemovable?: boolean }[]
+  name: string; nameAr?: string; description: string; descriptionAr?: string; kind: ProductKind; categoryIds?: string[]; ingredientTags?: string[]; badge?: string; badgeAr?: string; popularOptionIds?: string[]; updatedAt?: string; styleKey?: string; spiceLevel?: number; caloriesKcal?: number
+  allergens?: string[]; dietaryTags?: string[]; stationId?: string; allowsHalves?: boolean; isActive?: boolean; isFeatured?: boolean; ingredients?: { ingredientId: string; isRequired?: boolean; isRemovable?: boolean; portion?: Portion }[]
 }
-type Size = { id?: string; code: string; name: string; sizeLabel?: string; priceMinor: number; visualScale: number; isDefault: boolean }
+type Size = { id?: string; code: string; name: string; nameAr?: string; sizeLabel?: string; priceMinor: number; visualScale: number; isDefault: boolean }
 type CategoryInput = { name: string; nameAr?: string; iconKey?: string; isActive?: boolean; sortOrder?: number }
 type OptionInput = { id?: string; name: string; nameAr?: string; priceDeltaMinor: number; maxQuantity?: number; ingredientId?: string; isDefault?: boolean }
-type GroupInput = { name: string; nameAr?: string; display: 'single' | 'multiple' | 'removal'; options: OptionInput[] }
+type GroupInput = { name: string; nameAr?: string; display: 'single' | 'multiple' | 'removal'; allowsHalves?: boolean; options: OptionInput[] }
 
 const twice = (list: unknown[]) => new Set(list).size < list.length
 /** A free address name. A name that is only Arabic gets a part of its id. */
@@ -48,17 +48,18 @@ export class MenuEditor {
 
   private async fields(tx: Tx, b: ProductInput, id: string) {
     if (!b.name) throw wrong('name', 'required')
-    const { categoryIds, ingredients, ...rest } = b
+    const { categoryIds, ingredients, updatedAt: _, ...rest } = b, popular = b.popularOptionIds ?? []
+    if (twice(popular) || (await tx.customizationOption.count({ where: { id: { in: popular } } })) < popular.length) throw wrong('popularOptionIds', 'unknown')
     if (categoryIds && (twice(categoryIds) || (await tx.category.count({ where: { id: { in: categoryIds } } })) < categoryIds.length)) throw wrong('categoryIds', 'unknown')
     if (b.stationId && !(await tx.kitchenStation.count({ where: { id: b.stationId } }))) throw wrong('stationId', 'unknown')
     const ids = ingredients?.map((i) => i.ingredientId) ?? []
     if (twice(ids) || (await tx.ingredient.count({ where: { id: { in: ids } } })) < ids.length) throw wrong('ingredients', 'unknown')
-    // What the screen does not send stays: which half it lies on, and whether it may be left out.
+    // What the screen does not send stays: whether it is needed, and whether it may be left out.
     const before = new Map(ingredients ? (await tx.productIngredient.findMany({ where: { productId: id } })).map((i) => [i.ingredientId, i]) : [])
     return {
-      row: { ...rest, nameAr: orNothing(b.nameAr), descriptionAr: orNothing(b.descriptionAr), badge: orNothing(b.badge), styleKey: orNothing(b.styleKey) },
+      row: { ...rest, nameAr: orNothing(b.nameAr), descriptionAr: orNothing(b.descriptionAr), badge: orNothing(b.badge), badgeAr: orNothing(b.badgeAr), styleKey: orNothing(b.styleKey) },
       categories: categoryIds?.map((categoryId) => ({ categoryId })),
-      ingredients: ingredients?.map(({ ingredientId, isRequired, isRemovable }) => { const old = before.get(ingredientId); return { ingredientId, isRequired: isRequired ?? old?.isRequired ?? true, isRemovable: isRemovable ?? old?.isRemovable ?? true, portion: old?.portion ?? 'WHOLE' as const } }),
+      ingredients: ingredients?.map(({ ingredientId, isRequired, isRemovable, portion = 'WHOLE' }) => { const old = before.get(ingredientId); return { ingredientId, isRequired: isRequired ?? old?.isRequired ?? true, isRemovable: isRemovable ?? old?.isRemovable ?? true, portion } }),
     }
   }
   /** It has no price yet, so guests do not see it before somebody with `menu.price` gives it one (UC-09). */
@@ -76,6 +77,8 @@ export class MenuEditor {
     return this.change(async (tx) => {
       const old = await tx.product.findFirst({ where: { id, deletedAt: null } })
       if (!old) throw new DomainError('NOT_FOUND')
+      // Somebody else was quicker: what they wrote must not disappear unseen.
+      if (b.updatedAt !== undefined && new Date(b.updatedAt).getTime() !== old.updatedAt.getTime()) throw new DomainError('VERSION_CONFLICT', { updatedAt: old.updatedAt })
       const { row, categories, ingredients } = await this.fields(tx, b, id)
       await tx.product.update({ where: { id }, data: { ...row, ...(categories ? { categories: { deleteMany: {}, create: categories } } : {}), ...(ingredients ? { ingredients: { deleteMany: {}, create: ingredients } } : {}) } })
       const changed = Object.entries(row).filter(([k, v]) => v !== undefined && JSON.stringify(v) !== JSON.stringify(old[k as keyof typeof old])).map(([k]) => k)
@@ -107,7 +110,7 @@ export class MenuEditor {
       await tx.productVariant.updateMany({ where: { productId }, data: { isActive: false, isDefault: false } })
       for (const v of old) if (items.some((s, i) => s.code === v.code && rows[i]?.id !== v.id)) await tx.productVariant.update({ where: { id: v.id }, data: { code: `~${v.id.slice(-8)}` } })
       for (const [sortOrder, { id: _, ...s }] of items.entries()) {
-        const data = { ...s, sizeLabel: orNothing(s.sizeLabel), sortOrder, isActive: true }, row = rows[sortOrder]
+        const data = { ...s, nameAr: orNothing(s.nameAr), sizeLabel: orNothing(s.sizeLabel), sortOrder, isActive: true }, row = rows[sortOrder]
         if (row) await tx.productVariant.update({ where: { id: row.id }, data })
         else await tx.productVariant.create({ data: { ...data, id: newId(), productId } })
       }
@@ -132,6 +135,7 @@ export class MenuEditor {
     })
   }
 
+  async categories() { return { items: (await this.db.q.category.findMany({ orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] })).map((c) => ({ ...category(c), isActive: c.isActive, sortOrder: c.sortOrder })) } }
   async addCategory({ body }: Input<CategoryInput>) {
     const b = clean(body), id = newId()
     if (!b.name) throw wrong('name', 'required')
@@ -170,7 +174,7 @@ export class MenuEditor {
     const b = clean(body), id = newId()
     return this.change(async (tx) => {
       await this.checkGroup(tx, b, [])
-      await tx.customizationGroup.create({ data: { id, key: await freeKey(b.name, id, 40, (key) => tx.customizationGroup.count({ where: { key } })), name: b.name, nameAr: orNothing(b.nameAr), display: b.display, options: { create: b.options.map((o, sortOrder) => ({ ...o, nameAr: orNothing(o.nameAr), id: newId(), sortOrder })) } } })
+      await tx.customizationGroup.create({ data: { id, key: await freeKey(b.name, id, 40, (key) => tx.customizationGroup.count({ where: { key } })), name: b.name, nameAr: orNothing(b.nameAr), display: b.display, allowsHalves: b.allowsHalves, options: { create: b.options.map((o, sortOrder) => ({ ...o, nameAr: orNothing(o.nameAr), id: newId(), sortOrder })) } } })
       await this.log('optionGroup.added', 'option_group', id, { group: b.name, options: b.options.length })
       return this.oneGroup(id)
     })
@@ -183,7 +187,7 @@ export class MenuEditor {
       if (!old) throw new DomainError('NOT_FOUND')
       await this.checkGroup(tx, b, old.options)
       if (old.products.some((p) => p.minSelect > b.options.length || (b.display === 'single' && p.maxSelect > 1))) throw wrong('options', 'limits')
-      await tx.customizationGroup.update({ where: { id }, data: { name: b.name, nameAr: orNothing(b.nameAr), display: b.display } })
+      await tx.customizationGroup.update({ where: { id }, data: { name: b.name, nameAr: orNothing(b.nameAr), display: b.display, allowsHalves: b.allowsHalves } })
       await tx.customizationOption.deleteMany({ where: { groupId: id, id: { notIn: b.options.flatMap((o) => o.id ?? []) } } })
       for (const [sortOrder, { id: known, ...o }] of b.options.entries()) {
         const data = { ...o, nameAr: orNothing(o.nameAr), sortOrder }
@@ -219,6 +223,7 @@ route(MenuEditor, 'edit', 'PATCH /staff/products/{id}')
 route(MenuEditor, 'archive', 'DELETE /staff/products/{id}')
 route(MenuEditor, 'sizes', 'PUT /staff/products/{id}/variants')
 route(MenuEditor, 'groups', 'PUT /staff/products/{id}/groups')
+route(MenuEditor, 'categories', 'GET /staff/categories')
 route(MenuEditor, 'addCategory', 'POST /staff/categories')
 route(MenuEditor, 'editCategory', 'PATCH /staff/categories/{id}')
 route(MenuEditor, 'optionGroups', 'GET /staff/option-groups')

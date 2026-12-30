@@ -95,11 +95,24 @@ describe('dishes', () => {
     const bad = async (body: object) => (await r.ask('POST', '/staff/products', { name: 'X', description: '', kind: 'PIZZA', ...body }, boss)).status
     expect([await bad({ name: '   ' }), await bad({ name: 'a\u0007b' }), await bad({ categoryIds: [randomUUID()] }), await bad({ ingredients: [{ ingredientId: randomUUID() }] }), await bad({ stationId: randomUUID() })]).toEqual([422, 422, 422, 422, 422])
   })
-  it('keeps the half and the rules of an ingredient that the screen did not send', async () => {
+  it('keeps the rules of an ingredient that the screen did not send; without a half it lies on the whole pizza', async () => {
     const id = await priced('Two halves', { ingredients: [{ ingredientId: ingredient('mozzarella'), isRemovable: false }] })
-    await r.prisma.productIngredient.updateMany({ where: { productId: id }, data: { portion: 'LEFT' } })
-    const a = await r.ask<Staff>('PATCH', `/staff/products/${id}`, { name: 'Two halves', description: 'x', kind: 'PIZZA', ingredients: [{ ingredientId: ingredient('mozzarella') }, { ingredientId: ingredient('fresh-basil') }] }, boss)
+    const a = await r.ask<Staff>('PATCH', `/staff/products/${id}`, { name: 'Two halves', description: 'x', kind: 'PIZZA', ingredients: [{ ingredientId: ingredient('mozzarella'), portion: 'LEFT' }, { ingredientId: ingredient('fresh-basil') }] }, boss)
     expect(a.json.product.ingredients.map((i) => [i.key, i.isRemovable, i.portion])).toEqual([['mozzarella', false, 'LEFT'], ['fresh-basil', true, 'WHOLE']])
+  })
+  it('an old copy of a dish does not overwrite a newer one, and what is typed in Arabic is saved', async () => {
+    type Full = { updatedAt: string; product: { card: { badgeAr: string | null }; popularOptionIds: string[]; variants: { nameAr: string | null }[] } }
+    const id = await priced('Two people'), one = await r.prisma.product.findUniqueOrThrow({ where: { id } })
+    const group = (await r.ask<{ id: string; options: { id: string }[] }>('POST', '/staff/option-groups', { name: 'On top', display: 'multiple', options: [{ name: 'Olives', priceDeltaMinor: 150 }] }, boss)).json, option = need(group.options[0])
+    const save = (more: object) => r.ask<Full>('PATCH', `/staff/products/${id}`, { name: 'Two people', description: 'x', kind: 'PIZZA', ...more }, boss)
+    expect((await r.ask('PUT', `/staff/products/${id}/groups`, { items: [{ groupId: group.id, minSelect: 0, maxSelect: 1 }] }, boss)).status).toBe(200)
+    const late = await save({ updatedAt: one.updatedAt.toISOString(), badge: 'Lost' }), seen = String(late.details?.['updatedAt'])
+    expect([late.status, late.code]).toEqual([409, 'VERSION_CONFLICT'])
+    const a = await save({ updatedAt: seen, badge: 'New', badgeAr: 'جديد', popularOptionIds: [option.id] })
+    expect([a.status, a.json.product.card.badgeAr, a.json.product.popularOptionIds]).toEqual([200, 'جديد', [option.id]])
+    expect((await save({ popularOptionIds: [randomUUID()] })).status).toBe(422)
+    const sized = await r.ask<Full>('PUT', `/staff/products/${id}/variants`, { items: [{ ...M(900), nameAr: 'وسط' }] }, boss)
+    expect(sized.json.product.variants.map((v) => v.nameAr)).toEqual(['وسط'])
   })
   it('sizes: they can change places, go and come back as the same size', async () => {
     const id = (await make('Sized')).product.card.id, S = { ...M(800), code: 'S', name: 'Small', isDefault: false }
@@ -133,6 +146,8 @@ describe('option groups', () => {
     expect([(await edit([o('One')])).status, (await edit([o('One'), o('Two')], 'single')).status, (await edit([o('One', { id: randomUUID() }), o('Two')])).status]).toEqual([422, 422, 422])
     const kept = need(g.options[1]).id, now = await edit([o('Second', { id: kept, priceDeltaMinor: 70 }), o('Three')])
     expect([now.status, now.json.options.map((x) => [x.name, x.priceDeltaMinor]), now.json.options[0]?.id]).toEqual([200, [['Second', 70], ['Three', 50]], kept])
+    const halves = async (allowsHalves?: boolean) => (await r.ask<{ allowsHalves: boolean }>('PATCH', `/staff/option-groups/${g.id}`, { name: 'Sauces', display: 'multiple', options: now.json.options.map(({ id, name, priceDeltaMinor }) => ({ id, name, priceDeltaMinor })), ...(allowsHalves === undefined ? {} : { allowsHalves }) }, boss)).json.allowsHalves
+    expect([await halves(true), await halves(), await halves(false)]).toEqual([true, true, false])
     expect((await add([o('A', { isDefault: true }), o('B', { isDefault: true })], 'single')).status).toBe(422)
   })
 })
@@ -142,6 +157,8 @@ it('categories: added at the end, hidden and shown', async () => {
   await expect.poll(guests, soon).toContain('lunch')
   expect((await r.ask('PATCH', `/staff/categories/${add.id}`, { name: 'Lunch', isActive: false }, boss)).status).toBe(200)
   await expect.poll(guests, soon).not.toContain('lunch')
+  const all = await r.ask<{ items: { slug: string; isActive: boolean }[] }>('GET', '/staff/categories', undefined, boss)
+  expect(all.json.items.find((c) => c.slug === 'lunch')).toMatchObject({ isActive: false })
   expect((await r.ask('PATCH', `/staff/categories/${randomUUID()}`, { name: 'X' }, boss)).status).toBe(404)
 })
 
