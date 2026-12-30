@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**178 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**182 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -218,6 +218,7 @@
 | `DELETE /staff/products/{id}` | Archive a product | Staff | `menu.manage` |  |
 | `PUT /staff/products/{id}/variants` | Set sizes and prices | Staff | `menu.price` |  |
 | `PUT /staff/products/{id}/groups` | Attach option groups with limits | Staff | `menu.manage` |  |
+| `GET /staff/categories` | Categories, hidden ones too | Staff | `menu.read` |  |
 | `POST /staff/categories` | Create a category | Staff | `menu.manage` |  |
 | `PATCH /staff/categories/{id}` | Edit a category | Staff | `menu.manage` |  |
 | `GET /staff/option-groups` | Option groups | Staff | `menu.read` |  |
@@ -234,6 +235,7 @@
 | `GET /staff/promotions` | Promotions | Staff | `promotions.manage` |  |
 | `POST /staff/promotions` | Create a promotion | Staff | `promotions.manage` |  |
 | `PATCH /staff/promotions/{id}` | Edit a promotion | Staff | `promotions.manage` |  |
+| `GET /staff/promotions/{id}/coupons` | Codes of an offer | Staff | `promotions.manage` |  |
 | `POST /staff/promotions/{id}/coupons` | Create codes | Staff | `promotions.manage` |  |
 
 ## Looks and settings
@@ -244,6 +246,7 @@
 | `POST /staff/themes` | Create a draft look | Staff | `looks.manage` |  |
 | `PATCH /staff/themes/{id}` | Edit a draft | Staff | `looks.manage` |  |
 | `POST /staff/themes/{id}/publish` | Publish a look | Staff | `looks.publish` | needs Idempotency-Key |
+| `GET /staff/home-sections` | Sections of the home page, hidden ones too | Staff | `looks.manage` |  |
 | `PUT /staff/home-sections` | Arrange the home screen | Staff | `looks.manage` |  |
 | `GET /staff/settings` | Settings | Staff | `settings.manage` |  |
 | `PUT /staff/settings/{key}` | Change a setting | Staff | `settings.manage` |  |
@@ -251,6 +254,7 @@
 | `POST /staff/branches` | Add a branch. It starts hidden | Staff | `branches.manage` |  |
 | `PUT /staff/branches/{id}` | Edit branch details, pause orders | Staff | `branches.manage` |  |
 | `PUT /staff/branches/{id}/hours` | Opening hours and holidays | Staff | `branches.manage` |  |
+| `GET /staff/branches/{id}/zones` | Drawn delivery areas | Staff | `branches.manage` |  |
 | `PUT /staff/branches/{id}/zones` | Delivery zones and fees | Staff | `branches.manage` |  |
 | `POST /staff/exchange-rates` | Set the cash exchange rate | Staff | `settings.manage` |  |
 

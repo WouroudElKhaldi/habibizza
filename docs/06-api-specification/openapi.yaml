@@ -1006,6 +1006,7 @@ paths:
       security:
       - customerToken: []
       - guestToken: []
+      - {}
       requestBody:
         required: true
         content:
@@ -1258,7 +1259,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: CART_VERSION_CONFLICT
+          description: CART_VERSION_CONFLICT, ITEM_UNAVAILABLE
           content:
             application/json:
               schema:
@@ -6318,6 +6319,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    get:
+      tags:
+      - Menu management
+      summary: Categories, hidden ones too
+      operationId: getStaffCategories
+      security:
+      - staffCookie: []
+      x-permission: menu.read
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffCategoryList"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /staff/categories/{id}:
     patch:
       tags:
@@ -6961,6 +7001,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    get:
+      tags:
+      - Promotions
+      summary: Codes of an offer
+      operationId: getStaffPromotionsIdCoupons
+      security:
+      - staffCookie: []
+      x-permission: promotions.manage
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CouponList"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
   /staff/themes:
     get:
       tags:
@@ -7241,6 +7333,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    get:
+      tags:
+      - Looks and settings
+      summary: Sections of the home page, hidden ones too
+      operationId: getStaffHomeSections
+      security:
+      - staffCookie: []
+      x-permission: looks.manage
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeSectionList"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /staff/settings:
     get:
       tags:
@@ -7562,6 +7693,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    get:
+      tags:
+      - Looks and settings
+      summary: Drawn delivery areas
+      operationId: getStaffBranchesIdZones
+      security:
+      - staffCookie: []
+      x-permission: branches.manage
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZoneList"
+        "401":
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
   /staff/exchange-rates:
     post:
       tags:
@@ -9936,6 +10119,12 @@ components:
           type: number
         pricesIncludeTax:
           type: boolean
+        payAtTable:
+          type: string
+          enum:
+          - END
+          - BEFORE
+          description: Guests at a table pay when they are finished, or when they order
       required:
       - name
       - currency
@@ -10594,6 +10783,8 @@ components:
           items:
             $ref: '#/components/schemas/OptionInput'
           maxItems: 80
+        allowsHalves:
+          type: boolean
       required:
       - name
       - display
@@ -10987,6 +11178,14 @@ components:
           type:
           - string
           - "null"
+        otherHalfName:
+          type:
+          - string
+          - "null"
+        otherHalfNameAr:
+          type:
+          - string
+          - "null"
       required:
       - id
       - productId
@@ -11009,6 +11208,8 @@ components:
       - isHalal
       - guestId
       - variantNameAr
+      - otherHalfName
+      - otherHalfNameAr
     Cart:
       type: object
       additionalProperties: false
@@ -13396,9 +13597,29 @@ components:
                 type: boolean
               isRemovable:
                 type: boolean
+              portion:
+                type: string
+                enum:
+                - WHOLE
+                - LEFT
+                - RIGHT
+                description: "Without it: WHOLE"
             required:
             - ingredientId
           maxItems: 30
+        badgeAr:
+          type: string
+          maxLength: 20
+        popularOptionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 8
+        updatedAt:
+          type: string
+          format: date-time
+          description: Of the dish as the person saw it. When it was changed since, the answer is VERSION_CONFLICT. Only for a change
       required:
       - name
       - description
@@ -13465,6 +13686,9 @@ components:
                 maximum: 1.5
               isDefault:
                 type: boolean
+              nameAr:
+                type: string
+                maxLength: 40
             required:
             - code
             - name
@@ -15108,5 +15332,44 @@ components:
           type:
           - string
           - "null"
+      required:
+      - items
+    StaffCategoryList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                format: uuid
+              slug:
+                type: string
+              name:
+                type: string
+              nameAr:
+                type:
+                - string
+                - "null"
+              iconKey:
+                type:
+                - string
+                - "null"
+              isActive:
+                type: boolean
+              sortOrder:
+                type: integer
+            required:
+            - id
+            - slug
+            - name
+            - nameAr
+            - iconKey
+            - isActive
+            - sortOrder
       required:
       - items

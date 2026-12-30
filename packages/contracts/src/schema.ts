@@ -1795,7 +1795,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Categories, hidden ones too */
+        get: operations["getStaffCategories"];
         put?: never;
         /** Create a category */
         post: operations["postStaffCategories"];
@@ -1950,7 +1951,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Codes of an offer */
+        get: operations["getStaffPromotionsIdCoupons"];
         put?: never;
         /** Create codes */
         post: operations["postStaffPromotionsIdCoupons"];
@@ -2019,7 +2021,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Sections of the home page, hidden ones too */
+        get: operations["getStaffHomeSections"];
         /** Arrange the home screen */
         put: operations["putStaffHomeSections"];
         post?: never;
@@ -2104,7 +2107,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Drawn delivery areas */
+        get: operations["getStaffBranchesIdZones"];
         /** Delivery zones and fees */
         put: operations["putStaffBranchesIdZones"];
         post?: never;
@@ -2765,6 +2769,11 @@ export interface components {
             exchangeRate: components["schemas"]["RateInput"] | null;
             taxPercent: number;
             pricesIncludeTax: boolean;
+            /**
+             * @description Guests at a table pay when they are finished, or when they order
+             * @enum {string}
+             */
+            payAtTable?: "END" | "BEFORE";
         };
         Branch: {
             /** Format: uuid */
@@ -2985,6 +2994,7 @@ export interface components {
             /** @enum {string} */
             display: "single" | "multiple" | "removal";
             options: components["schemas"]["OptionInput"][];
+            allowsHalves?: boolean;
         };
         Product: {
             card: components["schemas"]["ProductCard"];
@@ -3151,6 +3161,8 @@ export interface components {
             /** Format: uuid */
             guestId: string | null;
             variantNameAr: string | null;
+            otherHalfName: string | null;
+            otherHalfNameAr: string | null;
         };
         Cart: {
             /** Format: uuid */
@@ -3994,7 +4006,19 @@ export interface components {
                 ingredientId: string;
                 isRequired?: boolean;
                 isRemovable?: boolean;
+                /**
+                 * @description Without it: WHOLE
+                 * @enum {string}
+                 */
+                portion?: "WHOLE" | "LEFT" | "RIGHT";
             }[];
+            badgeAr?: string;
+            popularOptionIds?: string[];
+            /**
+             * Format: date-time
+             * @description Of the dish as the person saw it. When it was changed since, the answer is VERSION_CONFLICT. Only for a change
+             */
+            updatedAt?: string;
         };
         StaffProduct: {
             product: components["schemas"]["Product"];
@@ -4020,6 +4044,7 @@ export interface components {
                 priceMinor: number;
                 visualScale: number;
                 isDefault: boolean;
+                nameAr?: string;
             }[];
         };
         GroupLinkList: {
@@ -4608,6 +4633,18 @@ export interface components {
         StaffCashShiftPage: {
             items: components["schemas"]["StaffCashShift"][];
             nextCursor?: string | null;
+        };
+        StaffCategoryList: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                slug: string;
+                name: string;
+                nameAr: string | null;
+                iconKey: string | null;
+                isActive: boolean;
+                sortOrder: number;
+            }[];
         };
     };
     responses: never;
@@ -6322,7 +6359,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description CART_VERSION_CONFLICT */
+            /** @description CART_VERSION_CONFLICT, ITEM_UNAVAILABLE */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -12784,6 +12821,62 @@ export interface operations {
             };
         };
     };
+    getStaffCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffCategoryList"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     postStaffCategories: {
         parameters: {
             query?: never;
@@ -13620,6 +13713,73 @@ export interface operations {
             };
         };
     };
+    getStaffPromotionsIdCoupons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponList"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     postStaffPromotionsIdCoupons: {
         parameters: {
             query?: never;
@@ -13960,6 +14120,62 @@ export interface operations {
             };
             /** @description CONTRAST_TOO_LOW, IDEMPOTENCY_MISMATCH */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffHomeSections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeSectionList"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14360,6 +14576,73 @@ export interface operations {
             };
             /** @description VALIDATION_FAILED */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description INTERNAL_ERROR */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStaffBranchesIdZones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneList"];
+                };
+            };
+            /** @description UNAUTHENTICATED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

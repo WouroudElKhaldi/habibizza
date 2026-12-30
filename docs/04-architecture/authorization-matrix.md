@@ -81,15 +81,15 @@ A customer token never works on `/staff`, and a staff cookie never works on cust
 - `deliveries.read`: `GET /staff/deliveries`
 - `deliveries.assign`: `POST /staff/deliveries/{id}/assign`
 - `deliveries.progress`: `POST /staff/deliveries/{id}/status`, `POST /staff/deliveries/location`
-- `menu.read`: `GET /staff/products`, `GET /staff/option-groups`, `GET /staff/ingredients`
+- `menu.read`: `GET /staff/products`, `GET /staff/option-groups`, `GET /staff/ingredients`, `GET /staff/categories`
 - `menu.manage`: `POST /staff/products`, `PATCH /staff/products/{id}`, `DELETE /staff/products/{id}`, `PUT /staff/products/{id}/groups`, `POST /staff/categories`, `PATCH /staff/categories/{id}`, `POST /staff/option-groups`, `PATCH /staff/option-groups/{id}`, `POST /staff/catalogue/import`
 - `menu.price`: `PUT /staff/products/{id}/variants`
 - `media.upload`: `POST /staff/media`
-- `promotions.manage`: `GET /staff/promotions`, `POST /staff/promotions`, `PATCH /staff/promotions/{id}`, `POST /staff/promotions/{id}/coupons`
-- `looks.manage`: `GET /staff/themes`, `POST /staff/themes`, `PATCH /staff/themes/{id}`, `PUT /staff/home-sections`
+- `promotions.manage`: `GET /staff/promotions`, `POST /staff/promotions`, `PATCH /staff/promotions/{id}`, `POST /staff/promotions/{id}/coupons`, `GET /staff/promotions/{id}/coupons`
+- `looks.manage`: `GET /staff/themes`, `POST /staff/themes`, `PATCH /staff/themes/{id}`, `PUT /staff/home-sections`, `GET /staff/home-sections`
 - `looks.publish`: `POST /staff/themes/{id}/publish`
 - `settings.manage`: `GET /staff/settings`, `PUT /staff/settings/{key}`, `POST /staff/exchange-rates`
-- `branches.manage`: `POST /staff/branches`, `PUT /staff/branches/{id}`, `PUT /staff/branches/{id}/hours`, `PUT /staff/branches/{id}/zones`
+- `branches.manage`: `POST /staff/branches`, `PUT /staff/branches/{id}`, `PUT /staff/branches/{id}/hours`, `PUT /staff/branches/{id}/zones`, `GET /staff/branches/{id}/zones`
 - `staff.manage`: `GET /staff/people`, `POST /staff/people`, `PATCH /staff/people/{id}`
 - `roles.manage`: `PUT /staff/people/{id}/access`, `GET /staff/roles`, `POST /staff/roles`, `PATCH /staff/roles/{id}`, `DELETE /staff/roles/{id}`, `GET /staff/permissions`
 - `customers.read`: `GET /staff/customers`
