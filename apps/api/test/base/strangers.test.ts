@@ -106,7 +106,7 @@ const knock = async (name: string, { ids, body, query = '' }: Go, by: Headers) =
 /** What is in every table, apart from the counters of the door itself. */
 async function everything() {
   const { rows } = await plain.query<{ name: string }>(`SELECT tablename::text AS name FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('_prisma_migrations', 'rate_limits', 'idempotency_keys', 'sessions') ORDER BY 1`)
-  return (await plain.query<{ name: string; sum: string }>(rows.map(({ name }) => `SELECT ${plain.escapeLiteral(name)} AS name, md5(coalesce(string_agg(t::text, ',' ORDER BY t::text), '')) AS sum FROM ${plain.escapeIdentifier(name)} t`).join(' UNION ALL '))).rows
+  return (await plain.query<{ name: string; sum: string }>(rows.map(({ name }) => `SELECT ${plain.escapeLiteral(name)} AS name, md5(coalesce(string_agg(t::text, ',' ORDER BY t::text), '')) AS sum FROM ${plain.escapeIdentifier(name)} t`).join(' UNION ALL ') + ' ORDER BY 1')).rows
 }
 
 const withId = operations().filter((n) => n.includes('{')), forAll = (n: string) => forAllBranches.includes(operation(n).permission ?? '')
