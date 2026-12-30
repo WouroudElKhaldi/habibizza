@@ -15,6 +15,7 @@ test('other devices can be signed out, and the terms stand before the code', asy
   await button(page, 'Sign in').click()
   await expect(page.getByText('By asking for a code you accept our terms')).toBeVisible()
   await expect(button(page, 'Send me a code')).toBeVisible()
+  await expect(button(page, 'Undo')).not.toBeInViewport()
 })
 
 test('dishes for you: from my own orders, and gone for somebody new', async ({ page }) => {

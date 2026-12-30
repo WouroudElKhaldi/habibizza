@@ -9,9 +9,10 @@ import { sp, Txt } from '../ui/theme'
 const DEMO_CODE = '246810'
 /** Asked only at checkout. The code goes to the e-mail address, because that is free. */
 export function SignIn({ onDone }: { onDone?: () => void }) {
-  const { t, me, setMe, world } = useApp(), [form, setForm] = useState(me.contact), [sent, setSent] = useState(false), [code, setCode] = useState(''), [error, setError] = useState<Record<string, string>>({})
+  const { t, me, setMe, world, hush } = useApp(), [form, setForm] = useState(me.contact), [sent, setSent] = useState(false), [code, setCode] = useState(''), [error, setError] = useState<Record<string, string>>({})
   const toTop = useToTop()
   useEffect(toTop, [sent, toTop])
+  useEffect(() => hush(), []) // eslint-disable-line react-hooks/exhaustive-deps -- once: "Signed out, Undo" would lie over the form
   const byPhone = world.settings.loginCode === 'PHONE'
   const send = () => {
     const e: Record<string, string> = {}
