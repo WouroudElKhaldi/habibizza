@@ -13,7 +13,7 @@ afterAll(() => r.app.close())
 async function at(key: string, branchId: string | null) {
   const { id } = await r.staff(key, branchId), headers = await r.cookie(id)
   const tap = <T = Shift>(method: string, path: string, body?: unknown, tapNumber = randomUUID()) => r.ask<T>(method, `/staff/cash-shifts${path}`, body, { ...headers, 'idempotency-key': tapNumber })
-  return { id, tap, open: (USD: string, LBP: string, where = r.A) => tap('POST', '', { branchId: where, openingFloat: { USD, LBP } }), now: async () => { const x = await tap('GET', '/current'); return { ...x, json: x.json['drawer'] as typeof x.json } }, move: (type: string, amountMinor: number, currency = 'USD') => tap('POST', '/current/movements', { type, amountMinor, currency, reason: 'Napkins' }), close: (USD: string, LBP: string) => tap('POST', '/current/close', { countedCash: { USD, LBP } }) }
+  return { id, tap, open: (USD: string, LBP: string, where = r.A) => tap('POST', '', { branchId: where, openingFloat: { USD, LBP } }), now: async () => { const x = await tap<{ drawer: Shift }>('GET', '/current'); return { ...x, json: x.json.drawer } }, move: (type: string, amountMinor: number, currency = 'USD') => tap('POST', '/current/movements', { type, amountMinor, currency, reason: 'Napkins' }), close: (USD: string, LBP: string) => tap('POST', '/current/close', { countedCash: { USD, LBP } }) }
 }
 const paid = async (shiftId: string, userId: string, tendered: object, changeGiven: object) => r.prisma.payment.create({ data: { id: newId(), orderId: await order(r, r.A), method: 'CASH_ON_PICKUP', status: 'CAPTURED', provider: 'cash', amountMinor: 1_650n, currency: 'USD', tendered, changeGiven, exchangeRate: '89500', cashShiftId: shiftId, collectedByUserId: userId, capturedAt: new Date() } })
 
