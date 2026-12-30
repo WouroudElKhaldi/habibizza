@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
-import { useWindowDimensions, View } from 'react-native'
+import { View } from 'react-native'
 import { guestFloors, nameOf, placesToFind, spotOfTable, tablesByPlace, whereIs, type Spot, type Table } from '@hbz/fixtures'
 import { useApp } from '../state/app'
 import { Button, Pill, Press } from '../ui/controls'
 import { Icon } from '../ui/Icon'
+import { useFrame } from '../ui/frame'
 import { Card, Sheet, useToTop } from '../ui/layout'
 import { rad, s, sp, sz, Txt, useColors } from '../ui/theme'
 import { BranchRow } from '../branch/BranchRow'
@@ -20,7 +21,7 @@ export function Room() {
   return <Plan key={visit.branch} />
 }
 function Plan() {
-  const { all: everything, visit: world, setMe, t, lang, me } = useApp(), c = useColors(), win = useWindowDimensions(), toPart = useToTop(), mapAt = useRef(0), toMap = () => toPart(mapAt.current), i = lang === 'ar' ? 1 : 0
+  const { all: everything, visit: world, setMe, t, lang, me } = useApp(), c = useColors(), { height, wide } = useFrame(), half = wide && s.fill, toPart = useToTop(), mapAt = useRef(0), toMap = () => toPart(mapAt.current), i = lang === 'ar' ? 1 : 0
   // Only the plan as guests may see it is used on this page, also for the names of places in the list.
   const seen = useMemo(() => ({ plan: { ...world.plan, floors: guestFloors(world.plan) }, tables: world.tables }), [world.plan, world.tables]), floors = seen.plan.floors
   const [at, setAt] = useState(0), [focus, setFocus] = useState<Focus>(), [open, setOpen] = useState<string | null>(null), [last, setLast] = useState<Table>()
@@ -39,13 +40,15 @@ function Plan() {
   const order = (x: Table) => { setOpen(null); setScan(false); if (!openTable(x.token, me)) setFar(true) }
   const scanned = ({ branch, table }: At) => { setMe({ branchId: branch }); order(table) }
   const top = <>
-    <Card tone="brand">
+    <View style={[{ gap: sp.x4 }, wide && { flexDirection: 'row' }]}>
+    <Card tone="brand" style={half}>
       <View style={[s.row, { gap: sp.x3 }]}><Icon name="qr" size={40} color={c.gold} /><View style={s.fill}><Txt v="title" c="onBrand">{t('Order from your table', 'اطلب من طاولتك')}</Txt><Txt c="onBrandMuted">{t('Scan its code, or choose it on the plan. You pay at the end, alone or together.', 'امسح رمزها أو اخترها على المخطط. تدفع في النهاية، وحدك أو مع أصدقائك.')}</Txt></View></View>
       <Button icon="qr" title={t('Scan the code', 'امسح الرمز')} onPress={() => setScan(true)} />
     </Card>
+    <Card style={[half, { justifyContent: 'center' }]}><BranchRow /></Card>
+    </View>
     <ScanSheet open={scan} onClose={() => setScan(false)} onTable={scanned} />
     <Sheet open={far} onClose={() => setFar(false)} title={t('Not on this phone yet', 'ليس على هذا الهاتف بعد')}><Txt>{t('This design preview keeps its example restaurant on each phone, so ordering at a table works only in the web version for now. It comes to the app together with the real server.', 'تحتفظ هذه المعاينة بمطعمها التجريبي على كل هاتف، لذلك يعمل الطلب من الطاولة في نسخة الويب فقط حاليًا. سيصل إلى التطبيق مع الخادم الحقيقي.')}</Txt></Sheet>
-    <Card><BranchRow /></Card>
   </>
   if (!floor) return top
   const swatch = (taken: boolean) => <View style={{ width: sp.x4, height: sp.x4, borderRadius: rad.full, borderWidth: 2, borderColor: taken ? c.textMuted : c.brandInk, backgroundColor: taken ? c.textMuted : c.surfaceRaised }} />
@@ -56,7 +59,7 @@ function Plan() {
       {[false, true].map((x) => <View key={String(x)} style={[s.row, { gap: sp.x2 }]}>{swatch(x)}<Txt v="caption" c="textMuted">{x ? t('Taken', 'مشغولة') : t('Free', 'متاحة')}</Txt></View>)}
     </View>
     {floors.length > 1 && <View style={[s.wrap, { columnGap: sp.x2 }]}>{floors.map((f, k) => <Pill key={f.id} title={f.name[i]} on={k === n} onPress={() => { setAt(k); setFocus((x) => x && { ...x, id: '' }) }} />)}</View>}
-    <RoomMap floor={floor} height={Math.round(Math.max(260, Math.min(460, win.height * 0.46)))} focus={focus} table={(id) => { const x = world.tables.find((q) => q.id === id); return x && { number: x.number, seats: x.seats, taken: !!x.sessionId } }} onPick={(o) => (o.tableId ? sit(o.tableId) : show(o))}>
+    <RoomMap floor={floor} height={Math.round(Math.max(260, Math.min(wide ? 640 : 460, height * (wide ? 0.5 : 0.46))))} focus={focus} table={(id) => { const x = world.tables.find((q) => q.id === id); return x && { number: x.number, seats: x.seats, taken: !!x.sessionId } }} onPick={(o) => (o.tableId ? sit(o.tableId) : show(o))}>
     <View accessibilityLiveRegion="polite" style={[s.row, { gap: sp.x2 }]}><Icon name={wanted ? 'pin' : 'info'} color={wanted ? c.tomatoInk : c.textMuted} /><Txt c={wanted ? 'text' : 'textMuted'} style={s.fill}>{wanted ? `${wantedTable ? tableName(wantedTable) : nameOf(wanted)[i]}${t(', ', '، ')}${floor.name[i]}` : t('Move the plan with your finger. Tap a table or a place.', 'حرّك المخطط بإصبعك. اضغط على طاولة أو مكان.')}</Txt></View>
     </RoomMap>
     {near.length > 0 && <View style={{ gap: sp.x1 }}>
@@ -67,7 +70,7 @@ function Plan() {
       <View key={`${k} ${g.place?.[0] ?? ''}`} style={{ gap: sp.x2 }}>
         <Txt v="title" accessibilityRole="header">{g.place?.[i] ?? t('Other tables', 'طاولات أخرى')}</Txt>
         <View style={[s.wrap, { gap: sp.x2 }]}>{g.tables.map((x) => (
-          <View key={x.id} style={{ flexGrow: 1, flexBasis: me.bigText ? '100%' : '46%' }}>
+          <View key={x.id} style={{ flexGrow: 1, flexBasis: wide ? (me.bigText ? '30%' : '22%') : me.bigText ? '100%' : '46%' }}>
             <Press label={`${tableName(x)}${t(', ', '، ')}${seatsText(x.seats, t)}${t(', ', '، ')}${state(x)}`} onPress={() => sit(x.id)} style={[s.row, { gap: sp.x3, minHeight: sz.input, paddingHorizontal: sp.x3, paddingVertical: sp.x2, borderRadius: rad.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surfaceRaised }]}>
               {swatch(!!x.sessionId)}<View style={s.fill}><Txt v="label">{tableName(x)}</Txt><Txt v="caption" c="textMuted">{seatsText(x.seats, t)} · {state(x)}</Txt></View>
             </Press>
