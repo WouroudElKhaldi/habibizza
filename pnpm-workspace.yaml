@@ -16,3 +16,9 @@ allowBuilds:
 overrides:
   react: 19.3.0
   react-dom: 19.3.0
+auditConfig:
+  ignoreGhsas:
+    # domutils 3, used by css-select in react-native-svg. Only "react-native-svg/css" loads it, and nothing here imports that
+    # (SVG files with a style sheet). Version 4 is a big step that react-native-svg does not allow yet. See docs/security-status.md.
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr

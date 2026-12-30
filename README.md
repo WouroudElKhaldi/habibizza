@@ -8,7 +8,7 @@ Everything runs on your computer with pretend data: no real orders, no real mone
 You need [Node.js](https://nodejs.org) 24 or newer. Open PowerShell in this folder.
 
 ```powershell
-npm install -g pnpm@12.8.1
+npm install -g pnpm@12.10.0
 ```
 
 ```powershell
