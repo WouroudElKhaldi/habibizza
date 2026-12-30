@@ -1,18 +1,18 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { newId, planProblem, spotKinds, type Floor, type PlanTable, type Spot, type SpotKind, type World } from '@/lib/api'
-import { useAct, useWorld } from '@/lib/store'
+import { useSend, useWorld } from '@/lib/store'
 
 /** The plan while someone works on it. Nobody else sees it before it is saved. */
 export type Draft = { version: number; /** Tables that existed when the work began. */ known: string[]; floors: Floor[]; tables: PlanTable[] }
 type Kept = { draft: Draft; past: Draft[]; future: Draft[]; key?: string; at: number }
 const fromWorld = (w: World): Draft => ({ version: w.plan.version, known: w.tables.map((t) => t.id), floors: w.plan.floors, tables: w.tables.map(({ id, number, seats }) => ({ id, number, seats })) })
-/** Work that is not saved stays while you look at another page of the dashboard. */
-let kept: Kept | null = null
+/** Work that is not saved stays while you look at another page of the dashboard, or at another branch: every branch has its own. */
+const kept = new Map<string, Kept | null>()
 
 export function useDraft() {
-  const w = useWorld(), act = useAct(), [state, set] = useState<Kept | null>(kept)
-  useEffect(() => { kept = state }, [state])
+  const w = useWorld(), act = useSend(), { branch } = w, [state, set] = useState<Kept | null>(kept.get(branch) ?? null), [busy, setBusy] = useState(false)
+  useEffect(() => { kept.set(branch, state) }, [branch, state])
   const dirty = !!state && state.past.length > 0, draft = state && (dirty || state.draft.version === w.plan.version) ? state.draft : fromWorld(w)
   useEffect(() => { if (!dirty) return; const ask = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener('beforeunload', ask); return () => removeEventListener('beforeunload', ask) }, [dirty])
   /** Changes with the same key are one step for "undo": a whole drag, or a word while it is typed. */
@@ -23,14 +23,14 @@ export function useDraft() {
     return { draft: next, past: joined ? s.past : [...(s?.past ?? []), base], future: [], ...(key ? { key } : {}), at: now }
   })
   return {
-    draft, dirty, change, conflict: dirty && draft.version !== w.plan.version, problem: planProblem(draft.floors, draft.tables),
+    draft, dirty, busy, change, conflict: dirty && draft.version !== w.plan.version, problem: planProblem(draft.floors, draft.tables),
     canUndo: dirty, canRedo: !!state?.future.length,
     undo: () => set((s) => { const back = s?.past.at(-1); return s && back ? { draft: back, past: s.past.slice(0, -1), future: [s.draft, ...s.future], at: 0 } : s }),
     redo: () => set((s) => { const [next, ...rest] = s?.future ?? []; return s && next ? { draft: next, past: [...s.past, s.draft], future: rest, at: 0 } : s }),
     drop: () => set(null),
     /** Someone else saved first. My plan goes on, and tables they added come along. */
     keepMine: () => set((s) => s && { ...s, draft: { ...s.draft, version: w.plan.version, known: w.tables.map((t) => t.id), tables: [...s.draft.tables, ...fromWorld(w).tables.filter((t) => !s.draft.known.includes(t.id) && !s.draft.tables.some((x) => x.id === t.id))] }, past: [fromWorld(w)], future: [] }),
-    save: () => { if (act({ type: 'plan.save', version: draft.version, floors: draft.floors, tables: draft.tables }, ['The plan is live. Waiters and guests see it now.', 'المخطط منشور. يراه النُدُل والضيوف الآن.'])) set(null) },
+    save: async () => { setBusy(true); const ok = await act({ type: 'plan.save', version: draft.version, floors: draft.floors, tables: draft.tables }, ['The plan is live. Waiters and guests see it now.', 'المخطط منشور. يراه النُدُل والضيوف الآن.']); setBusy(false); if (ok) set(null) },
   }
 }
 export type Plan = ReturnType<typeof useDraft>

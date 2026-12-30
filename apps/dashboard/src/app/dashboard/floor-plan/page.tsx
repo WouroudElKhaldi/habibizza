@@ -3,6 +3,8 @@ import { PlanMap, SpotIcon, zoomSteps } from '@hbz/ui'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { freePlace, guestFloors, keepIn, moved, newId, spotKinds, type Floor, type SpotKind, type Text } from '@/lib/api'
 import { counted, seats } from '@/lib/format'
+import { Connected } from '@/lib/connect'
+import { planSource } from '@/office/plan-source'
 import { useLang, usePick, useT, useWorld } from '@/lib/store'
 import { Page } from '@/office/parts'
 import { Canvas, type Grip } from '@/plan/Canvas'
@@ -16,7 +18,8 @@ const groups: [Group, Text][] = [['tables', ['Tables', 'طاولات']], ['servi
 const kindsOf = (g: Group) => (Object.keys(spotKinds) as SpotKind[]).filter((k) => k !== 'TABLE' && k !== 'CLOSED' && spotKinds[k].group === g)
 const wrong: Record<string, Text> = { NUMBER: ['Every table needs its own number or name.', 'كل طاولة تحتاج رقمًا أو اسمًا خاصًا بها.'], SEATS: ['Every table needs at least one seat.', 'كل طاولة تحتاج مقعدًا واحدًا على الأقل.'], SIZE: ['A size is not possible.', 'هناك مقاس غير ممكن.'], PLACE: ['A table stands in two places.', 'هناك طاولة في مكانين.'], NO_FLOOR: ['At least one floor is needed.', 'يلزم طابق واحد على الأقل.'] }
 
-export default function FloorPlan() {
+export default function FloorPlanPage() { return <Connected make={planSource}><FloorPlan /></Connected> }
+function FloorPlan() {
   const t = useT(), say = usePick(), [lang] = useLang(), w = useWorld(), plan = useDraft(), { draft, change } = plan
   const [floorId, setFloorId] = useState(''), [picked, setPicked] = useState<string[]>([]), [group, setGroup] = useState<Group>('tables'), [step, setStep] = useState(10), [view, setView] = useState<'edit' | 'guest'>('edit')
   const floor = draft.floors.find((f) => f.id === floorId) ?? (draft.floors[0] as Floor), spots = floor.spots.filter((s) => picked.includes(s.id)), grip = useRef<Grip>(null), dragged = useRef(false)
@@ -85,7 +88,7 @@ export default function FloorPlan() {
       )}
       {plan.dirty && <div className="savebar" role="status"><div className="grow">
         {plan.conflict ? <><b className="label">{t('Someone else saved the plan while you were working.', 'حفظ شخص آخر المخطط أثناء عملك.')}</b><p className="small">{t('Take their plan, or go on with yours.', 'خذ مخططه أو تابع بمخططك.')}</p></> : <><b className="label">{plan.problem ? say(wrong[plan.problem] ?? ['', '']) : t('Not saved yet. Everyone still sees the old plan.', 'لم يُحفظ بعد. ما زال الجميع يرى المخطط القديم.')}</b>{gone.length > 0 && <p className="small">{t(`Deleted with their QR codes: table ${gone.join(', ')}.`, `ستُحذف مع رموزها: طاولة ${gone.join('، ')}.`)}</p>}</>}
-      </div>{plan.conflict ? <><Button onClick={() => { plan.drop(); setPicked([]) }}>{t('Take theirs', 'خذ مخططه')}</Button><Button tone="primary" onClick={plan.keepMine}>{t('Go on with mine', 'تابع بمخططي')}</Button></> : <><Button onClick={() => { plan.drop(); setPicked([]) }}>{t('Throw away', 'تجاهل التغييرات')}</Button><Button tone="primary" disabled={!!plan.problem} icon="check" onClick={plan.save}>{t('Save the plan', 'احفظ المخطط')}</Button></>}</div>}
+      </div>{plan.conflict ? <><Button onClick={() => { plan.drop(); setPicked([]) }}>{t('Take theirs', 'خذ مخططه')}</Button><Button tone="primary" onClick={plan.keepMine}>{t('Go on with mine', 'تابع بمخططي')}</Button></> : <><Button onClick={() => { plan.drop(); setPicked([]) }}>{t('Throw away', 'تجاهل التغييرات')}</Button><Button tone="primary" disabled={plan.busy || !!plan.problem} icon="check" onClick={() => void plan.save()}>{t('Save the plan', 'احفظ المخطط')}</Button></>}</div>}
     </Page>
   )
 }
