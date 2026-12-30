@@ -8,8 +8,9 @@ export class Looks {
   constructor(db: Database) { this.db = db }
   /** The base seed publishes one, and the database allows only one at a time. */
   async published() {
-    const { id, name, status, version, tokens } = await this.db.q.theme.findFirstOrThrow({ where: { status: 'PUBLISHED' } })
-    return { id, name, status, version, tokens }
+    const { id, name, status, version, tokens, publishedAt } = await this.db.q.theme.findFirstOrThrow({ where: { status: 'PUBLISHED' } })
+    // Everybody can read this: who published it is only for the staff.
+    return { id, name, status, version, tokens, publishedAt, publishedBy: null }
   }
 }
 Inject(Database)(Looks, undefined, 0)

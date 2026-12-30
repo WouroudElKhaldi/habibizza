@@ -50,6 +50,7 @@ describe('looks (AC-22)', () => {
     // Only a draft: guests still see the old page. A new section has its id already.
     expect([await live(), next.publishedAt, next.publishedBy, next.sections?.map((x) => [x.type, x.title, x.id.length])]).toEqual([first, null, null, [['hero', 'New', 36], ['categories', undefined, 36]]])
     const p = (await publish(next.id)).json
+    expect((await r.ask<Theme>('GET', '/theme')).json).toMatchObject({ publishedAt: p.publishedAt, publishedBy: null })
     expect([await live(), p.publishedBy, typeof p.publishedAt]).toEqual([next.sections, (await r.prisma.user.findFirstOrThrow({ where: { roles: { some: { role: { key: 'owner' } } } } })).fullName, 'string'])
     // Changed while it was live, so that is the page this look brings from now on.
     expect((await r.ask('PUT', '/staff/home-sections', { items: next.sections?.slice(0, 1) }, boss)).status).toBe(200)

@@ -40,6 +40,8 @@ export class Catalog {
     return old && age < OLD_MS ? old.menu : next.menu
   }
 
+  /** Every dish on the menu, whatever branch has it. */
+  async cards() { return (await this.fresh()).answers.products.map((p) => p.card) }
   async menu({ query }: Input) {
     const branchId = String(query['branchId']), { version, categories, products, groups } = (await this.fresh(branchId)).answers
     return { branchId, version, categories, products, groups }
