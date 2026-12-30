@@ -21,11 +21,16 @@ import { MenuEditor } from './modules/catalog/editor.ts'
 import { Inventory } from './modules/inventory/inventory.ts'
 import { Looks } from './modules/looks/looks.ts'
 import { LookOffice } from './modules/looks/office.ts'
+import { Books } from './modules/payments/books.ts'
+import { PayAt, Payments } from './modules/payments/payments.ts'
+import { providerFor, type PaymentProvider } from './modules/payments/provider.ts'
+import { Refunds } from './modules/payments/refunds.ts'
 import { PublicUrl, Users } from './modules/users/users.ts'
 import { Live, type Rhythm } from './live.ts'
 import { Media, MediaController } from './media.ts'
 import { OnlyOnce } from './once.ts'
 import { Worker, type Handler } from './outbox.ts'
+import { Rounds } from './rounds.ts'
 import { readSettings } from './settings.ts'
 import type { Env } from './start-check.ts'
 
@@ -41,17 +46,18 @@ route(HealthController, 'live', 'GET /health/live')
 route(HealthController, 'ready', 'GET /health/ready')
 
 /** Everything after the settings is for tests. Their controllers come first, so they can stand in for a real one. */
-export type Extra = { controllers?: Type[]; log?: Log; signIn?: SignIn; send?: Send; jobs?: Record<string, Handler>; rhythm?: Rhythm }
-export async function createApp(env: Env, { controllers = [], log = print, signIn, send, jobs, rhythm }: Extra = {}) {
+export type Extra = { controllers?: Type[]; log?: Log; signIn?: SignIn; send?: Send; provider?: PaymentProvider; jobs?: Record<string, Handler>; rhythm?: Rhythm }
+export async function createApp(env: Env, { controllers = [], log = print, signIn, send, provider, jobs, rhythm }: Extra = {}) {
   const settings = readSettings(env), sender = send ?? senderFor(settings.production), db = new Database(settings.databaseUrl), limits = new Limits(db), live = new Live(db, log, rhythm), media = new Media(settings), ring = new KeyRing(settings.keys), worker = settings.runJobs ? new Worker(db, { ...makeHandlers(settings.keys, sender), ...jobs }, log) : undefined
   class AppModule implements OnApplicationShutdown {
     /** Streams first, or the server would wait for them. Then the job in hand is finished. */
     async beforeApplicationShutdown() { setInterval(hangUp, 250).unref(); await live.stop() }
-    async onApplicationShutdown() { await worker?.stop(); await db.close() }
+    async onApplicationShutdown() { await Promise.all([worker?.stop(), rounds?.stop()]); await db.close() }
   }
-  const parts = [Auth, { provide: Database, useValue: db }, { provide: Limits, useValue: limits }, { provide: Live, useValue: live }, { provide: Media, useValue: media }, { provide: KeyRing, useValue: ring }, { provide: TablePage, useValue: new TablePage(settings.tableOrigin) }, { provide: Dashboard, useValue: new Dashboard(settings.dashboardOrigin) }, { provide: PublicUrl, useValue: new PublicUrl(settings.publicUrl) }]
-  Module({ controllers: [...controllers, HealthController, MediaController, Auth, StaffAuth, People, Users, Branches, Catalog, Looks, Inventory, MenuEditor, BranchOffice, LookOffice, CashDesk], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn ?? identity(db, settings.keys), limits) }] })(AppModule)
+  const parts = [Auth, Payments, { provide: Books, useValue: new Books(db, log) }, { provide: PayAt, useValue: new PayAt(provider ?? providerFor(settings.production, settings.publicUrl), settings.publicUrl) }, { provide: Database, useValue: db }, { provide: Limits, useValue: limits }, { provide: Live, useValue: live }, { provide: Media, useValue: media }, { provide: KeyRing, useValue: ring }, { provide: TablePage, useValue: new TablePage(settings.tableOrigin) }, { provide: Dashboard, useValue: new Dashboard(settings.dashboardOrigin) }, { provide: PublicUrl, useValue: new PublicUrl(settings.publicUrl) }]
+  Module({ controllers: [...controllers, HealthController, MediaController, Auth, StaffAuth, People, Users, Branches, Catalog, Looks, Inventory, MenuEditor, BranchOffice, LookOffice, CashDesk, Payments, Refunds], providers: [...parts, { provide: APP_GUARD, useValue: new Door(signIn ?? identity(db, settings.keys), limits) }] })(AppModule)
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'], bodyParser: false, abortOnError: false })
+  const payments = app.get(Payments), rounds = settings.runJobs ? new Rounds(() => payments.round(), log) : undefined
   app.disable('x-powered-by')
   app.set('trust proxy', settings.proxyHops)
   app.setGlobalPrefix('v1')
@@ -63,6 +69,7 @@ export async function createApp(env: Env, { controllers = [], log = print, signI
   })
   app.use(media.door)
   app.use(app.get(Users).door)
+  app.use(payments.door)
   app.use(onlyJson)
   app.useBodyParser('json', { limit: '100kb' })
   app.useGlobalFilters(new ErrorAnswers(log))
@@ -79,5 +86,6 @@ export async function createApp(env: Env, { controllers = [], log = print, signI
   const hangUp = () => { app.getHttpServer().closeIdleConnections(); for (const line of lines) if (!line.bytesRead) line.destroy() }
   await live.start()
   await worker?.start()
+  rounds?.start()
   return { app, settings, db }
 }
