@@ -34,6 +34,8 @@ export type Product = {
   base: { crust: string; sauce: string; cheese: string[]; toppings: string[]; split?: { left: string[]; right: string[] } }
   tags: string[]; allergens: string[]; spice: number; kcal: number; rating: number | null; ratings: number; badge: Text | null
   variants: Variant[]; groups: Group[]; popularExtras: string[]
+  /** Only from the server: which copy the staff are looking at, so that nobody overwrites a newer one unseen. */
+  version?: string
 }
 
 const option = (key: string, priceMinor: number, isDefault = false): Option => { const i = ingredient(key); return { id: uid('opt:' + key), key, name: [i.name, i.nameAr], priceMinor, isDefault } }

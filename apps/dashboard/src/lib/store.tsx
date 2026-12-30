@@ -3,6 +3,7 @@ import { createContext, use, useCallback, useSyncExternalStore, type ReactNode }
 import { browserStorage, can, createStore, dirOf, openBranches, worksIn, formatMoney, translator, type Action, type Lang, type Staff, type Store, type Text, type World } from './api'
 import { errorText } from './errors'
 import { fromServer, siteOf, siteState, watchSite } from './server'
+import { useStaff } from './staff'
 import { toast } from '@/ui/toast'
 
 // ---- the fake restaurant, one store per window, made only in the browser ------
@@ -109,8 +110,8 @@ export function useMe(): Staff | undefined {
   return (id ? holder(id) : undefined) ?? holder('owner')
 }
 export function useCan() {
-  const w = useWorld(); const me = useMe()
-  return (...anyOf: string[]) => !!me && anyOf.some((p) => can(w, me.id, p))
+  const w = useWorld(), me = useMe(), { me: real } = useStaff()
+  return (...anyOf: string[]) => (real ? anyOf.some((p) => real.permissions.includes(p)) : !!me && anyOf.some((p) => can(w, me.id, p)))
 }
 
 // ---- changes ------
@@ -124,6 +125,15 @@ export function useAct() {
     else if (done) toast({ text: done, tone: 'good', ...(undo ? { undo } : {}) })
     return r.ok
   }
+}
+
+/** For pages that can stand on the server: true when it is done. `Connected` puts the server behind it. */
+export type Send = (a: Unsigned<Action>, done?: Text, undo?: () => void) => Promise<boolean>
+const SendContext = createContext<Send | null>(null)
+export const OfficeContext = ({ world, send, children }: { world: World; send: Send; children: ReactNode }) => <WorldContext value={world}><SendContext value={send}>{children}</SendContext></WorldContext>
+export function useSend(): Send {
+  const server = use(SendContext), act = useAct()
+  return server ?? ((a, done, undo) => Promise.resolve(act(a, done, undo)))
 }
 
 // ---- clock: one timer for the whole window ------

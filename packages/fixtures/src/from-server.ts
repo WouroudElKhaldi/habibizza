@@ -11,10 +11,11 @@ const groupKeys: GroupKey[] = ['crust', 'sauce', 'cheese', 'topping', 'extra']
 /** A dessert has a shorter list of finishing touches, "extra-sweet": on the screens it is the same step. */
 const groupKey = (key: string) => groupKeys.find((k) => key === k || key.startsWith(`${k}-`))
 
-function productOf(p: Schemas['MenuProduct'], menu: Schemas['Menu']): Product {
+/** `whole`: for the staff, who also see what ran out. Otherwise saving the dish would take it off for good. */
+export function productFromServer(p: Omit<Schemas['MenuProduct'], 'groups'> & { groups: { id: string; minSelect: number; maxSelect: number }[] }, menu: { categories: Schemas['Category'][]; groups: Schemas['MenuGroup'][] }, whole = false): Product {
   const { card } = p
   // What ran out but may be missing is simply not on it today. If the dish needs it, the server already calls the dish not available.
-  const parts = p.ingredients.filter((i) => i.isAvailable || !card.isAvailable), kinds = (...of: string[]) => parts.filter((i) => of.includes(i.kind)).map((i) => i.key), crust = kinds('crust')[0] ?? ''
+  const parts = p.ingredients.filter((i) => whole || i.isAvailable || !card.isAvailable), kinds = (...of: string[]) => parts.filter((i) => of.includes(i.kind)).map((i) => i.key), crust = kinds('crust')[0] ?? ''
   // Two halves have two sauces; the first half's counts as the main one.
   const sauce = parts.filter((i) => i.kind === 'sauce').sort((a, b) => Number(b.portion === 'LEFT') - Number(a.portion === 'LEFT'))[0]?.key ?? ''
   const isSplit = parts.some((i) => i.portion !== 'WHOLE'), half = (side: 'LEFT' | 'RIGHT') => parts.filter((i) => i.kind !== 'crust' && (i.portion === side || i.portion === 'WHOLE')).map((i) => i.key)
@@ -37,6 +38,10 @@ function productOf(p: Schemas['MenuProduct'], menu: Schemas['Menu']): Product {
 
 /** +96181877217 is hard to read: +961 81 877 217. Numbers of other countries stay as they are. */
 const phone = (n: string) => n.replace(/^\+961(\d{1,2})(\d{3})(\d{3})$/, '+961 $1 $2 $3')
+/** The screens draw and check by these. The server's word on an ingredient counts, also for one that the staff added themselves. */
+export function learnIngredients(list: { key: string; name: string; nameAr: string | null; kind: string; dietaryTags: string[]; allergens: string[] }[]) {
+  for (const i of list) { const old = ingredients.get(i.key); ingredients.set(i.key, { key: i.key, name: old?.name ?? i.name, nameAr: old?.nameAr ?? i.nameAr ?? i.name, kind: i.kind || old?.kind || 'topping', tags: i.dietaryTags, allergens: i.allergens }) }
+}
 /** 0 is Sunday, by the clock of the restaurant and not of the visitor. */
 const dayIn = (now: number) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Beirut' }).format(now))
 
@@ -44,16 +49,15 @@ const dayIn = (now: number) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export function worldFromServer({ restaurant: r, branches, menu, theme, home }: ServerFacts, branchId: string, now = Date.now()): World {
   const b = branches.find((x) => x.id === branchId)
   if (!b) throw new Error(`No branch ${branchId}`)
-  // The server's word on an ingredient counts, also for one that the staff added themselves.
   const seen = [...menu.products.flatMap((p) => p.ingredients), ...menu.groups.flatMap((g) => g.options.flatMap((o) => (o.ingredientKey ? [{ key: o.ingredientKey, name: o.name, nameAr: o.nameAr, kind: '', isAvailable: o.isAvailable, dietaryTags: o.dietaryTags, allergens: o.allergens }] : [])))]
-  for (const i of seen) { const old = ingredients.get(i.key); ingredients.set(i.key, { key: i.key, name: old?.name ?? i.name, nameAr: old?.nameAr ?? i.nameAr ?? i.name, kind: i.kind || old?.kind || 'topping', tags: i.dietaryTags, allergens: i.allergens }) }
+  learnIngredients(seen)
 
   const blank = emptyWorld(), day = (n: number) => (b.hours ?? []).filter((h) => h.dayOfWeek === n).map((h): [number, number] => [h.opensMin, h.closesMin]), today = day(dayIn(now))
   const sections = home.sections.map((s): HomeSection => { const usual = builtInLook.sections.find((x) => x.type === s.type)?.title ?? ['', '']; return { type: s.type, on: s.isActive, title: s.title ? both(s.title, s.titleAr) : usual } })
   const { corners, ...colors } = theme.tokens, look = { tokens: { ...builtInLook.tokens, ...colors }, corners: corners === 'soft' ? 'soft' as const : 'round' as const, sections }
   return {
     ...blank, branch: b.id, branches: branches.map((x) => ({ id: x.id, name: both(x.name, x.nameAr), active: true })), parts: {},
-    products: menu.products.map((p) => productOf(p, menu)), hidden: [], soldOut: [...new Set(seen.filter((i) => !i.isAvailable).map((i) => i.key))], soldOutProducts: menu.products.filter((p) => !p.card.isAvailable).map((p) => p.card.id),
+    products: menu.products.map((p) => productFromServer(p, menu)), hidden: [], soldOut: [...new Set(seen.filter((i) => !i.isAvailable).map((i) => i.key))], soldOutProducts: menu.products.filter((p) => !p.card.isAvailable).map((p) => p.card.id),
     settings: {
       ...blank.settings, currency: r.currency, secondCurrency: r.cashCurrency ?? r.currency, rate: Number(r.exchangeRate?.rate ?? 0), taxMode: r.pricesIncludeTax === false ? 'ADDED' : 'INCLUDED', taxPercent: r.taxPercent ?? 0,
       codLimitMinor: b.codLimitMinor ?? 0, deliveryFeeMinor: b.deliveryFeeMinor ?? 0, minOrderMinor: b.minOrderMinor ?? 0, prepMin: b.prepMinutes ?? blank.settings.prepMin, latitude: b.latitude, longitude: b.longitude, deliveryKm: b.deliveryKm ?? 0, paused: b.isPaused,

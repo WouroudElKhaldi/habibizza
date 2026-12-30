@@ -3,14 +3,17 @@ import { IngredientArt } from '@hbz/ui'
 import { useState } from 'react'
 import { allergensFor, buildGroups, cataloguePizzas, categories, halalFor, ingredient, ingredients, matches, newId, optionCatalog, tagsOf, type Product, type Text } from '@/lib/api'
 import { counted, toMinor } from '@/lib/format'
-import { useAct, useCan, usePick, useT, useWorld } from '@/lib/store'
+import { Connected } from '@/lib/connect'
+import { useCan, usePick, useSend, useT, useWorld } from '@/lib/store'
+import { menuSource } from '@/office/menu-source'
 import { Page } from '@/office/parts'
 import { Allergens, Button, Chip, cx, Dialog, Empty, Field, HalalMark, Icon, Money, Pizza, Search, Segmented, Switch } from '@/ui'
 import { halalOf } from '@/lib/api'
 import { isTopping } from '@hbz/pizza'
 
-export default function Menu() {
-  const t = useT(), say = usePick(), w = useWorld(), act = useAct(), can = useCan()
+export default function MenuPage() { return <Connected make={menuSource}><Menu /></Connected> }
+function Menu() {
+  const t = useT(), say = usePick(), w = useWorld(), act = useSend(), can = useCan()
   const [q, setQ] = useState(''), [show, setShow] = useState<'all' | 'on' | 'off' | 'haram'>('all'), [edit, setEdit] = useState<Product | null>(null), [bring, setBring] = useState(false)
   const hidden = (p: Product) => w.hidden.includes(p.id), haram = (p: Product) => halalFor(p).status !== 'HALAL'
   const list = w.products.filter((p) => matches(q, ...p.name) && (show === 'all' || (show === 'on' ? !hidden(p) : show === 'off' ? hidden(p) : haram(p))))
@@ -20,7 +23,7 @@ export default function Menu() {
       {list.length ? <ul className="menu-list">{list.map((p) => (
         <li key={p.id} className={cx('card menu-row', hidden(p) && 'is-hidden')}>
           <button type="button" className="menu-open" onClick={() => setEdit(p)} aria-label={t(`Edit ${p.name[0]}`, `تعديل ${p.name[1]}`)}><Pizza product={p} /><span className="grow"><b className="label">{say(p.name)}</b><small className="muted">{say(categories.find((c) => c.slug === p.category)?.name ?? ['Other', 'أخرى'])} · <Money minor={Math.min(...p.variants.map((v) => v.priceMinor))} />{p.variants.length > 1 && <> – <Money minor={Math.max(...p.variants.map((v) => v.priceMinor))} /></>}</small><span className="wrap"><HalalMark halal={halalFor(p)} />{w.soldOutProducts.includes(p.id) && <Chip tone="bad">{t('Finished', 'نفد')}</Chip>}</span></span></button>
-          <Switch on={!hidden(p)} label={<span className="sr">{t(`${p.name[0]} on the menu`, `${p.name[1]} في القائمة`)}</span>} onChange={(on) => act({ type: 'product.show', productId: p.id, on }, on ? [`${p.name[0]} is on the menu.`, `${p.name[1]} في القائمة.`] : [`${p.name[0]} is off the menu.`, `أُخفيت ${p.name[1]}.`], () => act({ type: 'product.show', productId: p.id, on: !on }))} />
+          <Switch on={!hidden(p)} label={<span className="sr">{t(`${p.name[0]} on the menu`, `${p.name[1]} في القائمة`)}</span>} onChange={(on) => void act({ type: 'product.show', productId: p.id, on }, on ? [`${p.name[0]} is on the menu.`, `${p.name[1]} في القائمة.`] : [`${p.name[0]} is off the menu.`, `أُخفيت ${p.name[1]}.`], () => void act({ type: 'product.show', productId: p.id, on: !on }))} />
         </li>
       ))}</ul> : <Empty icon="slice" title={w.products.length ? t('No dish fits these filters.', 'لا طبق يطابق هذه الخيارات.') : t('The menu is empty. Start from our catalogue.', 'القائمة فارغة. ابدأ من دليلنا.')}>{w.products.length ? <Button onClick={() => { setQ(''); setShow('all') }}>{t('Clear filters', 'مسح الخيارات')}</Button> : <Button tone="dark" onClick={() => setBring(true)}>{t('Open the catalogue', 'افتح الدليل')}</Button>}</Empty>}
       {edit && <Editor start={edit} fresh={!w.products.some((p) => p.id === edit.id)} canPrice={can('menu.price')} onClose={() => setEdit(null)} />}
@@ -36,23 +39,26 @@ function blank(): Product {
 }
 
 function Editor({ start, fresh, canPrice, onClose }: { start: Product; fresh: boolean; canPrice: boolean; onClose: () => void }) {
-  const t = useT(), say = usePick(), act = useAct(), [p, setP] = useState(start), [prices, setPrices] = useState(start.variants.map((v) => (v.priceMinor / 100).toFixed(2))), [tried, setTried] = useState(false)
+  const t = useT(), say = usePick(), act = useSend(), [busy, setBusy] = useState(false), [p, setP] = useState(start), [prices, setPrices] = useState(start.variants.map((v) => (v.priceMinor / 100).toFixed(2))), [tried, setTried] = useState(false)
   const set = (x: Partial<Product>) => setP((v) => ({ ...v, ...x }))
   const both = (k: 'name' | 'description', i: 0 | 1, v: string) => set({ [k]: i ? [p[k][0], v] : [v, p[k][1]] })
   const minor = prices.map((x) => toMinor(x)), base = (x: Partial<Product['base']>) => set({ base: { ...p.base, ...x } }), made = p.base.crust && !p.base.split
   const flip = (k: 'cheese' | 'toppings', key: string) => base({ [k]: p.base[k].includes(key) ? p.base[k].filter((x) => x !== key) : [...p.base[k], key] })
   const need = (v: string) => (tried && !v.trim() ? t('Needed in both languages', 'مطلوب باللغتين') : null)
-  const save = () => {
+  const save = async () => {
     setTried(true)
-    if (!p.name[0].trim() || !p.name[1].trim() || minor.some((m) => !m)) return
+    if (busy || !p.name[0].trim() || !p.name[1].trim() || minor.some((m) => !m)) return
     const next: Product = { ...p, variants: p.variants.map((v, i) => ({ ...v, priceMinor: minor[i] ?? v.priceMinor })) }
     if (made) { next.groups = buildGroups(next.base); next.allergens = allergensFor(next); next.tags = tagsOf(next.base) }
-    if (act({ type: 'product.save', product: next }, fresh ? [`${p.name[0]} added.`, `أُضيفت ${p.name[1]}.`] : [`${p.name[0]} saved.`, `حُفظت ${p.name[1]}.`])) onClose()
+    setBusy(true)
+    const ok = await act({ type: 'product.save', product: next }, fresh ? [`${p.name[0]} added.`, `أُضيفت ${p.name[1]}.`] : [`${p.name[0]} saved.`, `حُفظت ${p.name[1]}.`])
+    setBusy(false)
+    if (ok) onClose()
   }
   const choice = (key: 'crust' | 'sauce') => <div className="input"><select aria-label={key} value={p.base[key]} onChange={(e) => base({ [key]: e.target.value })}>{[...new Set([p.base[key], ...optionCatalog[key].map(([k]) => k)])].map((k) => <option key={k} value={k}>{say([ingredient(k).name, ingredient(k).nameAr])}</option>)}</select></div>
   const tiles = (k: 'cheese' | 'toppings', keys: string[]) => <div className="wrap">{keys.map((key) => { const i = ingredient(key), on = p.base[k].includes(key), bad = i.tags.some((x) => x === 'contains-pork' || x === 'contains-alcohol'); return <button key={key} type="button" aria-pressed={on} className={cx('pill', on && 'is-on')} onClick={() => flip(k, key)}><IngredientArt id={key} />{bad && <Icon name="alert" size="sm" />}{say([i.name, i.nameAr])}</button> })}</div>
   return (
-    <Dialog wide title={fresh ? t('Add a pizza', 'أضف بيتزا') : say(start.name)} onClose={onClose} footer={<><Button onClick={onClose}>{t('Cancel', 'إلغاء')}</Button><Button tone="primary" onClick={save}>{t('Save to the menu', 'احفظ في القائمة')}</Button></>}>
+    <Dialog wide title={fresh ? t('Add a pizza', 'أضف بيتزا') : say(start.name)} onClose={onClose} footer={<><Button onClick={onClose}>{t('Cancel', 'إلغاء')}</Button><Button tone="primary" disabled={busy} onClick={() => void save()}>{t('Save to the menu', 'احفظ في القائمة')}</Button></>}>
       <div className="builder">
         <div className="builder-view"><Pizza product={p} /><HalalMark halal={halalFor(p)} /><Allergens keys={allergensFor(p)} /></div>
         <div className="stack">
@@ -71,13 +77,13 @@ function Editor({ start, fresh, canPrice, onClose }: { start: Product; fresh: bo
 }
 
 function Import({ onClose }: { onClose: () => void }) {
-  const t = useT(), say = usePick(), w = useWorld(), act = useAct(), [q, setQ] = useState(''), [chosen, setChosen] = useState<string[]>([]), [only, setOnly] = useState(false), [more, setMore] = useState(60)
+  const t = useT(), say = usePick(), w = useWorld(), act = useSend(), [busy, setBusy] = useState(false), [q, setQ] = useState(''), [chosen, setChosen] = useState<string[]>([]), [only, setOnly] = useState(false), [more, setMore] = useState(60)
   const have = new Set(w.products.map((p) => p.name[0]))
   const halal = (p: (typeof cataloguePizzas)[number]) => halalOf([p.tags, ...[p.sauce, ...p.toppings].map((k) => ingredients.get(k)?.tags ?? [])])
   const list = cataloguePizzas.filter((p) => !have.has(p.name) && matches(q, p.name, p.nameAr, p.region) && (!only || halal(p).status === 'HALAL'))
   return (
     <Dialog wide title={t('Our pizza catalogue', 'دليل البيتزا')} sub={t(`${cataloguePizzas.length} recipes. They arrive switched off, so you can set prices first.`, `${cataloguePizzas.length} وصفة. تصل مخفية لتحدد أسعارها أولًا.`)} onClose={onClose}
-      footer={<Button tone="primary" disabled={!chosen.length} onClick={() => { if (act({ type: 'catalogue.import', names: chosen }, [`${chosen.length} pizzas added, switched off.`, `أُضيف ${counted(chosen.length, ['نوع واحد', 'نوعان', 'أنواع', 'نوعًا'])} من البيتزا، مخفية.`])) onClose() }}>{chosen.length ? t(`Add ${chosen.length} to the menu`, `أضف ${chosen.length} إلى القائمة`) : t('Choose some pizzas', 'اختر بعض البيتزا')}</Button>}>
+      footer={<Button tone="primary" disabled={busy || !chosen.length} onClick={async () => { setBusy(true); const ok = await act({ type: 'catalogue.import', names: chosen }, [`${chosen.length} pizzas added, switched off.`, `أُضيف ${counted(chosen.length, ['نوع واحد', 'نوعان', 'أنواع', 'نوعًا'])} من البيتزا، مخفية.`]); setBusy(false); if (ok) onClose() }}>{chosen.length ? t(`Add ${chosen.length} to the menu`, `أضف ${chosen.length} إلى القائمة`) : t('Choose some pizzas', 'اختر بعض البيتزا')}</Button>}>
       <div className="filters"><Search value={q} onChange={(v) => { setQ(v); setMore(60) }} label={t('Name or country', 'الاسم أو البلد')} /><Switch on={only} onChange={setOnly} label={t('Halal only', 'حلال فقط')} /></div>
       <p className="small muted" aria-live="polite">{t(`${list.length} found`, `${list.length} نتيجة`)}</p>
       <ul className="import">{list.slice(0, more).map((p) => { const on = chosen.includes(p.name); return <li key={p.name}><label className={cx('person', on && 'is-on')}><input type="checkbox" checked={on} onChange={() => setChosen(on ? chosen.filter((x) => x !== p.name) : [...chosen, p.name])} /><span><b>{say([p.name, p.nameAr])}</b><small>{p.region}</small><HalalMark halal={halal(p)} short /></span></label></li> })}</ul>
