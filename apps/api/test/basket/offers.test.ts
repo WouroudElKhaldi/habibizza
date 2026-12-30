@@ -33,6 +33,8 @@ describe('offers', () => {
     const id = (await post(offer)).json.id, codes = (list: string[]) => r.ask<{ items: { code: string }[] }>('POST', `/staff/promotions/${id}/coupons`, { codes: list, maxRedemptions: 5 }, boss)
     expect((await codes(['A-1', 'B-2'])).json.items.map((c) => c.code)).toEqual(['A-1', 'B-2'])
     expect([rule(await codes(['C-3', 'A-1'])), rule(await codes(['lower'])) === undefined, await r.prisma.coupon.count({ where: { promotionId: id } })]).toEqual(['codes taken', false, 2])
+    const read = (of: string, by = boss) => r.ask<{ items: { code: string }[] }>('GET', `/staff/promotions/${of}/coupons`, undefined, by)
+    expect([(await read(id)).json.items.map((c) => c.code), (await read(newId())).status, (await read(id, manager)).status]).toEqual([['A-1', 'B-2'], 404, 403])
   })
 })
 
@@ -77,6 +79,10 @@ describe('where we deliver', () => {
     const { id } = await r.prisma.deliveryZone.findFirstOrThrow({ where: { branchId: r.A } })
     expect((await put([zone({ id, feeMinor: 100 }), zone({ polygon: box(35.69, 33.89, 0.02), feeMinor: 50, priority: 2 })])).status).toBe(200)
     expect([await quote(35.7), await quote(35.65), await r.prisma.deliveryZone.count({ where: { id } })]).toMatchObject([{ feeMinor: 50 }, { feeMinor: 100 }, 1])
+    const read = (by: Record<string, string>, of = r.A) => r.ask<{ items: object[] }>('GET', `/staff/branches/${of}/zones`, undefined, by), saved = (await read(manager)).json.items
+    expect(saved).toMatchObject([{ feeMinor: 50, priority: 2 }, { id, feeMinor: 100, minOrderMinor: 1500, polygon: box(35.6, 33.8, 0.2) }])
+    // What was read can be saved again as it is.
+    expect([(await put(saved)).status, (await read(manager)).json.items, (await read(manager, r.B)).status]).toEqual([200, saved, 404])
     expect([(await put([])).status, await quote(35.51)]).toMatchObject([200, { feeMinor: 0 }])
   })
   it('refuses areas that are none, and other branches', async () => {

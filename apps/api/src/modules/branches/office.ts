@@ -140,6 +140,13 @@ export class BranchOffice {
       return (await this.one(id)).branch
     })
   }
+  async readZones({ params }: Input) {
+    const id = params['id'] ?? ''
+    mustBeIn('branches.manage', id)
+    if (!(await this.db.q.branch.count({ where: { id } }))) throw new DomainError('NOT_FOUND')
+    const rows = await this.db.q.deliveryZone.findMany({ where: { branchId: id }, orderBy: [{ priority: 'desc' }, { id: 'asc' }] })
+    return { items: rows.map((z) => ({ id: z.id, name: z.name, polygon: z.polygon, feeMinor: Number(z.feeMinor), minOrderMinor: Number(z.minOrderMinor), ...(z.freeOverMinor === null ? {} : { freeOverMinor: Number(z.freeOverMinor) }), etaMinMinutes: z.etaMinMinutes, etaMaxMinutes: z.etaMaxMinutes, priority: z.priority })) }
+  }
   /** All areas at once: one that is left out is gone. Without any, the branch delivers in a circle. */
   async zones({ params, body }: Input<{ items: ZoneInput[] }>) {
     const id = params['id'] ?? '', items = clean(body.items, 'items')
@@ -262,6 +269,7 @@ route(BranchOffice, 'list', 'GET /staff/branches')
 route(BranchOffice, 'add', 'POST /staff/branches')
 route(BranchOffice, 'edit', 'PUT /staff/branches/{id}')
 route(BranchOffice, 'hours', 'PUT /staff/branches/{id}/hours')
+route(BranchOffice, 'readZones', 'GET /staff/branches/{id}/zones')
 route(BranchOffice, 'zones', 'PUT /staff/branches/{id}/zones')
 route(BranchOffice, 'plan', 'GET /staff/branches/{id}/plan')
 route(BranchOffice, 'savePlan', 'PUT /staff/branches/{id}/plan')

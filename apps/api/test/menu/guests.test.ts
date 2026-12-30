@@ -26,7 +26,7 @@ afterAll(() => s.app.close())
 
 it('the restaurant, without what only staff may know', async () => {
   const r = await read<object>('/restaurant')
-  expect(r).toMatchObject({ name: 'Habibizza', nameAr: 'حبيبيتزا', currency: 'USD', currencyExponent: 2, cashCurrency: 'LBP', exchangeRate: { fromCurrency: 'USD', toCurrency: 'LBP', rate: '89500' }, taxPercent: 11, pricesIncludeTax: true })
+  expect(r).toMatchObject({ name: 'Habibizza', nameAr: 'حبيبيتزا', currency: 'USD', currencyExponent: 2, cashCurrency: 'LBP', exchangeRate: { fromCurrency: 'USD', toCurrency: 'LBP', rate: '89500' }, taxPercent: 11, pricesIncludeTax: true, payAtTable: 'END' })
 })
 
 describe('branches', () => {

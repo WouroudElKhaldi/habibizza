@@ -69,6 +69,11 @@ export class LookOffice {
     })
   }
 
+  /** As they were saved, hidden ones too. */
+  async readSections() {
+    const rows = await this.db.q.homeSection.findMany({ orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] })
+    return { items: rows.map(({ id, type, title, titleAr, config, isActive }) => ({ id, type, config, isActive, ...(title === null ? {} : { title }), ...(titleAr === null ? {} : { titleAr }) })) }
+  }
   /** The whole list in its order. A section that is left out is taken away. The answer shows hidden ones too. */
   async sections({ body }: Input<{ items: Section[] }>) {
     const { items } = clean(body), ids = items.flatMap((s) => s.id ?? []), chosen = new Set<unknown>(), slugs = new Set<unknown>()
@@ -108,6 +113,7 @@ route(LookOffice, 'themes', 'GET /staff/themes')
 route(LookOffice, 'add', 'POST /staff/themes')
 route(LookOffice, 'edit', 'PATCH /staff/themes/{id}')
 route(LookOffice, 'publish', 'POST /staff/themes/{id}/publish')
+route(LookOffice, 'readSections', 'GET /staff/home-sections')
 route(LookOffice, 'sections', 'PUT /staff/home-sections')
 route(LookOffice, 'settings', 'GET /staff/settings')
 route(LookOffice, 'setSetting', 'PUT /staff/settings/{key}')

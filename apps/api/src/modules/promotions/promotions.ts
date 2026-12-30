@@ -44,9 +44,15 @@ export class Promotions {
       return shown(p)
     })
   }
+  /** Newest first. */
+  async codes({ params }: Input) {
+    const promotionId = params['id'] ?? '', [found, items] = await Promise.all([this.db.q.promotion.count({ where: { id: promotionId } }), this.db.q.coupon.findMany({ where: { promotionId }, select: { code: true, redeemedCount: true, isActive: true }, orderBy: [{ createdAt: 'desc' }, { code: 'asc' }] })])
+    if (!found) throw new DomainError('NOT_FOUND')
+    return { items }
+  }
   /** Answers with every code of this offer. */
-  async addCodes({ params, body }: Input<{ codes: string[]; maxRedemptions?: number; maxPerUser?: number }>) {
-    const promotionId = params['id'] ?? '', codes = [...new Set(body.codes)], { maxRedemptions, maxPerUser } = body
+  async addCodes(input: Input<{ codes: string[]; maxRedemptions?: number; maxPerUser?: number }>) {
+    const { params, body } = input, promotionId = params['id'] ?? '', codes = [...new Set(body.codes)], { maxRedemptions, maxPerUser } = body
     return this.db.transaction(async (tx) => {
       const p = await tx.promotion.findUnique({ where: { id: promotionId } })
       if (!p) throw new DomainError('NOT_FOUND')
@@ -55,7 +61,7 @@ export class Promotions {
       const { count } = await tx.coupon.createMany({ data: codes.map((code) => ({ id: newId(), promotionId, code, maxRedemptions, maxPerUser })), skipDuplicates: true })
       if (count < codes.length) throw wrong('codes', 'taken')
       await record(this.db, { action: 'promotion.codes_added', entity: 'promotion', entityId: promotionId, changes: { codes: count } })
-      return { items: await tx.coupon.findMany({ where: { promotionId }, select: { code: true, redeemedCount: true, isActive: true }, orderBy: [{ createdAt: 'desc' }, { code: 'asc' }] }) }
+      return this.codes(input)
     })
   }
 
@@ -99,4 +105,5 @@ Controller()(Promotions)
 route(Promotions, 'list', 'GET /staff/promotions')
 route(Promotions, 'add', 'POST /staff/promotions')
 route(Promotions, 'edit', 'PATCH /staff/promotions/{id}')
+route(Promotions, 'codes', 'GET /staff/promotions/{id}/coupons')
 route(Promotions, 'addCodes', 'POST /staff/promotions/{id}/coupons')

@@ -48,6 +48,7 @@ describe('looks (AC-22)', () => {
     const first = await put([s('hero'), s('banner', { isActive: false, title: 'Hello', titleAr: 'مرحبا' })])
     expect([first.status, first.json.sections.map((x) => [x.type, x.isActive])]).toEqual([200, [['hero', true], ['banner', false]]])
     expect((await r.ask<{ sections: object[] }>('GET', '/home')).json.sections).toHaveLength(1)
+    expect((await r.ask<{ items: object[] }>('GET', '/staff/home-sections', undefined, boss)).json.items).toMatchObject([{ type: 'hero', isActive: true }, { type: 'banner', isActive: false, title: 'Hello', titleAr: 'مرحبا' }])
     const kept = need(first.json.sections[1]).id
     expect((await put([s('banner', { id: kept })])).json.sections.map((x) => x.id)).toEqual([kept])
     expect((await Promise.all([put([s('best', { config: { productIds: [randomUUID()] } })]), put([s('collection', { config: { category: 'nowhere' } })]), put([s('hero', { id: randomUUID() })])])).map((x) => x.status)).toEqual([422, 422, 422])

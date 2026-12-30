@@ -42,7 +42,7 @@ export class Branches {
   async restaurant() {
     const { taxRateBps, pricesIncludeTax, name, nameAr, currency, currencyExponent, cashCurrency, supportPhone, supportEmail, termsUrl, privacyUrl } = await this.db.q.restaurant.findFirstOrThrow()
     const rate = cashCurrency ? await this.db.q.exchangeRate.findFirst({ where: { fromCurrency: currency, toCurrency: cashCurrency, effectiveFrom: { lte: new Date() } }, orderBy: { effectiveFrom: 'desc' } }) : null
-    return { taxPercent: taxRateBps / 100, pricesIncludeTax, exchangeRate: rate && { fromCurrency: rate.fromCurrency, toCurrency: rate.toCurrency, rate: rate.rate.toFixed() }, name, nameAr, currency, currencyExponent, cashCurrency, supportPhone, supportEmail, termsUrl, privacyUrl }
+    return { payAtTable: await setting(this.db, 'tables.payAt'), taxPercent: taxRateBps / 100, pricesIncludeTax, exchangeRate: rate && { fromCurrency: rate.fromCurrency, toCurrency: rate.toCurrency, rate: rate.rate.toFixed() }, name, nameAr, currency, currencyExponent, cashCurrency, supportPhone, supportEmail, termsUrl, privacyUrl }
   }
   async list() {
     const now = new Date(), [rows, ownQr] = await Promise.all([this.db.q.branch.findMany({ where: { isActive: true }, include: withHours(now), orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }), setting(this.db, 'payments.whishQrText')])
