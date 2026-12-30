@@ -9653,7 +9653,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: CONFLICT, IDEMPOTENCY_IN_PROGRESS
+          description: ORDER_STATE_INVALID, IDEMPOTENCY_IN_PROGRESS
           content:
             application/json:
               schema:

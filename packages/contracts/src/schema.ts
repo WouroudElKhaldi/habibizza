@@ -17235,7 +17235,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description CONFLICT, IDEMPOTENCY_IN_PROGRESS */
+            /** @description ORDER_STATE_INVALID, IDEMPOTENCY_IN_PROGRESS */
             409: {
                 headers: {
                     [name: string]: unknown;
