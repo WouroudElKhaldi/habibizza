@@ -20,7 +20,7 @@ export async function startServer(folder: string, port: number, throwaway = fals
     databaseDir: folder, port, persistent: true, user: 'postgres', password: 'local_only',
     // The same sorting and Arabic text on every computer, whatever language Windows speaks.
     initdbFlags: ['--encoding=UTF8', '--locale-provider=builtin', '--builtin-locale=C.UTF-8', '--locale=C', ...(throwaway ? ['--no-sync'] : [])],
-    postgresFlags: ['-c', 'listen_addresses=127.0.0.1', ...(throwaway ? ['-c', 'fsync=off', '-c', 'full_page_writes=off', '-c', 'synchronous_commit=off'] : [])],
+    postgresFlags: ['-c', 'listen_addresses=127.0.0.1', '-c', 'timezone=UTC', ...(throwaway ? ['-c', 'fsync=off', '-c', 'full_page_writes=off', '-c', 'synchronous_commit=off'] : [])],
     onLog: () => {}, onError: (e) => { if (/FATAL|PANIC/.test(String(e))) console.error(String(e)) },
   })
   const isNew = !existsSync(path.join(folder, 'PG_VERSION'))

@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../src/generated/prisma/client.ts'
 
-export const connect = (connectionString: string) => new PrismaClient({ adapter: new PrismaPg({ connectionString }) })
+/** Prisma writes times in UTC without saying so. The database must count in UTC too, or its now() is hours away from them. */
+export const connect = (connectionString: string) => new PrismaClient({ adapter: new PrismaPg({ connectionString, options: '-c TimeZone=UTC' }) })
 export type Db = ReturnType<typeof connect>
 
 /** The same name always gives the same id, so a seed can run twice. Version 8 of UUID means: made by our own rule. */
