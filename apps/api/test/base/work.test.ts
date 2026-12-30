@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { record } from '../../src/audit.ts'
@@ -14,6 +15,16 @@ beforeAll(async () => { url = await freshDatabase('base_work'); db = new Databas
 afterAll(() => db.close())
 beforeEach(async () => { await db.apart.outboxEvent.deleteMany(); await db.apart.rateLimit.deleteMany() })
 const marks = (key: string) => marksIn(db)(key)
+
+describe('time', () => {
+  it('is the same for us and for the database, whatever zone it is set to', async () => {
+    const id = randomUUID(), at = new Date()
+    await db.apart.outboxEvent.create({ data: { id, type: 'time', payload: {}, createdAt: at } })
+    const [row] = await db.apart.$queryRaw<{ apart: number; now: Date }[]>`SELECT abs(extract(epoch FROM now() - created_at))::float8 AS apart, now() AS now FROM outbox_events WHERE id = ${id}::uuid`
+    expect(row?.apart).toBeLessThan(60)
+    expect(Math.abs((row?.now.getTime() ?? 0) - at.getTime())).toBeLessThan(60_000)
+  })
+})
 
 describe('a transaction', () => {
   it('saves all or nothing, also across modules', async () => {

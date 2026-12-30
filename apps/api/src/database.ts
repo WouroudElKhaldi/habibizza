@@ -11,6 +11,9 @@ const met = (e: unknown) => {
   return /\bP2034\b|\b40001\b|\b40P01\b|deadlock detected|could not serialize/.test(text)
 }
 
+/** Prisma writes and reads times in UTC without saying so. In a session with another time zone they would be hours away from the `now()` of the database. */
+const inUtc = { options: '-c TimeZone=UTC' }
+
 export class Database {
   readonly url: string
   /** Always outside the running transaction. Only for what must stay when the change is taken back, like a counted try. */
@@ -18,7 +21,7 @@ export class Database {
   private readonly open = new AsyncLocalStorage<Tx>()
   constructor(url: string) {
     this.url = url
-    this.apart = new PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: 10, connectionTimeoutMillis: 5_000 }) })
+    this.apart = new PrismaClient({ adapter: new PrismaPg({ connectionString: url, max: 10, connectionTimeoutMillis: 5_000, ...inUtc }) })
   }
   /** The running transaction, or single statements when there is none. */
   get q(): Tx { return this.open.getStore() ?? this.apart }
