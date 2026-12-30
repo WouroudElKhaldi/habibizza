@@ -237,6 +237,63 @@ describe('the parts of a bill', () => {
   })
 })
 
+describe('a bill that is corrected', () => {
+  const adjust = async (x: { id: string }, body: object) => { const { id } = need((await staff('manager', 'GET', `/staff/table-sessions/${x.id}`)).json.rounds[0]); return staff<object>('manager', 'POST', `/staff/orders/${id}/adjustments`, { reason: 'Sorry', ...body }) }
+  const items = async (p: Phone) => { const { bill } = await look(p); return { left: bill.remainingMinor, of: (guestId: string) => need(bill.items.find((i) => i.guestId === guestId)) } }
+  it('a gift costs its guest nothing and nobody else more', async () => {
+    const x = await eating('Nour', 'Rita'), [nour, rita] = x.phones, before = await items(nour)
+    expect((await adjust(x, { type: 'COMP', orderItemId: before.of(nour.id).orderItemId })).status).toBe(201)
+    const after = await items(nour), hers = before.of(need(rita).id).lineTotalMinor
+    expect([after.of(nour.id).lineTotalMinor, after.of(need(rita).id).lineTotalMinor, after.left]).toEqual([0, hers, hers])
+    const share = await need(rita).go<{ id: string; amountMinor: number }>('POST', '/shares', { mode: 'BY_ITEM', orderItems: [{ orderItemId: after.of(need(rita).id).orderItemId }] })
+    expect([share.status, share.json.amountMinor], JSON.stringify(share.json)).toEqual([201, hers])
+    await cash(share.json.id, hers)
+    expect((await staff('waiter', 'POST', `/staff/table-sessions/${x.id}/close`)).json.status).toBe('CLOSED')
+    expect((await adjust(x, { type: 'DISCOUNT', amountMinor: 1 })).code).toBe('SESSION_CLOSED')
+  })
+  it('what somebody pays or has paid stays; too much paid goes back, and not to the others', async () => {
+    const x = await eating('Nour', 'Rita'), [nour, rita] = x.phones, bill = await items(nour), one = bill.of(nour.id), two = bill.of(need(rita).id)
+    const share = (await nour.go<{ id: string; amountMinor: number }>('POST', '/shares', { mode: 'BY_ITEM', orderItems: [{ orderItemId: one.orderItemId }] })).json
+    expect([(await adjust(x, { type: 'VOID', orderItemId: one.orderItemId })).code, (await adjust(x, { type: 'DISCOUNT', amountMinor: 1 })).code]).toEqual(['SHARE_LOCKED', 'SHARE_LOCKED'])
+    await cash(share.id, share.amountMinor)
+    expect((await adjust(x, { type: 'VOID', orderItemId: one.orderItemId })).code).toBe('SHARE_LOCKED')
+    // More off than what is still open: the rest comes out of what was paid.
+    expect((await adjust(x, { type: 'DISCOUNT', amountMinor: two.lineTotalMinor + 70 })).status).toBe(201)
+    const refunds = await s.db.apart.refund.findMany({ where: { payment: { billShareId: share.id } } })
+    expect([(await items(nour)).left, refunds.map((r) => [r.status, r.amountMinor])]).toEqual([0, [['REQUESTED', 70n]]])
+  })
+  const refundsOf = async (id: string) => (await s.db.apart.refund.findMany({ where: { payment: { billShareId: id } }, orderBy: { id: 'asc' } })).map((r) => Number(r.amountMinor))
+  const takes = async (p: Phone, orderItemId: string) => (await p.go<{ id: string; amountMinor: number }>('POST', '/shares', { mode: 'BY_ITEM', orderItems: [{ orderItemId }] })).json
+  it('money goes back to who paid that round, not to who paid last', async () => {
+    const x = await eating('Omar', 'Lina'), [omar, lina] = x.phones, first = (await items(omar)).of(omar.id)
+    await puts(need(lina)); await sends(need(lina))
+    const { rounds } = await look(omar), second = need(need(rounds.find((r) => r.roundNumber === 2)).items[0]), one = await takes(omar, first.orderItemId), other = (await look(omar)).bill.items.find((i) => i.guestId === need(lina).id && i.orderItemId !== second.id)
+    await cash(one.id, one.amountMinor)
+    const two = await takes(need(lina), second.id), three = await (async () => { await cash(two.id, two.amountMinor); return takes(need(lina), need(other).orderItemId) })()
+    await cash(three.id, three.amountMinor)
+    // Both paid half of the first round, so both get half. The second round has nothing to do with it.
+    expect((await adjust(x, { type: 'DISCOUNT', amountMinor: 500 })).status).toBe(201)
+    expect([await refundsOf(one.id), await refundsOf(two.id), await refundsOf(three.id)]).toEqual([[250], [], [250]])
+  })
+  it('nobody pays the old price: a part whose time is over ends with the correction', async () => {
+    const x = await eating('Omar'), [omar] = x.phones, dish = (await items(omar)).of(omar.id), old = await takes(omar, dish.orderItemId)
+    await s.db.apart.billShare.update({ where: { id: old.id }, data: { lockedUntil: new Date(Date.now() - 1_000) } })
+    expect((await adjust(x, { type: 'DISCOUNT', amountMinor: 500 })).status).toBe(201)
+    expect((await cash(old.id, old.amountMinor)).code).toBe('ORDER_STATE_INVALID')
+    expect((await takes(omar, dish.orderItemId)).amountMinor).toBe(old.amountMinor - 500)
+  })
+  it('the same money does not go back twice', async () => {
+    const x = await eating('Omar'), [omar] = x.phones, share = await takes(omar, (await items(omar)).of(omar.id).orderItemId)
+    await cash(share.id, share.amountMinor)
+    const { id } = await s.db.apart.payment.findFirstOrThrow({ where: { billShareId: share.id, status: 'CAPTURED' } })
+    expect((await staff('manager', 'POST', `/staff/payments/${id}/refunds`, { amountMinor: 500, reason: 'Cold' })).status).toBe(201)
+    await adjust(x, { type: 'DISCOUNT', amountMinor: 500 })
+    expect(await refundsOf(share.id)).toEqual([500])
+    await adjust(x, { type: 'DISCOUNT', amountMinor: 120 })
+    expect(await refundsOf(share.id)).toEqual([500, 120])
+  })
+})
+
 describe('waiters', () => {
   it('open a table without a phone; the first guest needs no code and nobody has to approve', async () => {
     const t = await table(), open = () => staff('waiter', 'POST', `/staff/tables/${t.id}/session`, {}), one = await open()

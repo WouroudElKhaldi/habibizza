@@ -3,8 +3,6 @@ import { record } from '../../audit.ts'
 import { DomainError } from '../../errors.ts'
 import type { RefundStatus } from '../../generated/prisma/enums.ts'
 import { route, type Input } from '../../http.ts'
-import { newId } from '../../ids.ts'
-import { emit } from '../../outbox.ts'
 import { clean, wrong } from '../../text.ts'
 import { branchFilter, me, mustBeIn } from '../access/access.ts'
 import { Books } from './books.ts'
@@ -46,10 +44,7 @@ export class Refunds {
       if (!p.capturedAt) throw new DomainError('ORDER_STATE_INVALID')
       const left = refundable(p.amountMinor, await tx.refund.findMany({ where: { paymentId: p.id } }))
       if (amountMinor > left) throw new DomainError('REFUND_TOO_LARGE', { leftMinor: Number(left) })
-      const r = await tx.refund.create({ data: { id: newId(), paymentId: p.id, amountMinor, reason: clean(body.reason, 'reason'), requestedByUserId: me().userId } })
-      await record(this.db, { action: 'refund.requested', entity: 'refund', entityId: r.id, branchId, changes: { amountMinor: body.amountMinor } })
-      await emit(this.db, { type: 'refund.requested', about: r.id, data: {}, live: [`branch:${branchId}`] })
-      return shown(r)
+      return shown(await this.books.ask(p.id, branchId, amountMinor, clean(body.reason, 'reason'), me().userId))
     })
   }
   private async decide(id: string, work: (r: { id: string; paymentId: string; requestedByUserId: string | null }, branchId: string) => Promise<void>, byHand = false) {

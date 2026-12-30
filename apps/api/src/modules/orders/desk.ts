@@ -11,6 +11,7 @@ import { may } from '../access/access.rules.ts'
 import { stillMay } from '../access/still.ts'
 import { Books } from '../payments/books.ts'
 import { Promotions } from '../promotions/promotions.ts'
+import { adjustOrder, type Adjustment } from './adjust.ts'
 import { endOrder, nowhere } from './end.ts'
 import { inKitchen, lockOrder, moveOrder, showStage, tell } from './move.ts'
 import { dishSteps, followDishes, moveDish, type Actor } from './orders.rules.ts'
@@ -109,6 +110,11 @@ export class Desk {
     })
   }
 
+  adjust({ params, body }: Input<Adjustment>) {
+    const id = params['id'] ?? '', reason = reasonOf(body)
+    return this.db.transaction(async () => { await adjustOrder(this, id, body, reason, me().userId); return this.read(id) })
+  }
+
   /** What the kitchen has to make, the most urgent first. */
   async queue({ query }: Input) {
     const branchId = oneBranch('kitchen.read', query['branchId'] as string | undefined), { prepMinutes } = await this.db.q.branch.findUniqueOrThrow({ where: { id: branchId }, select: { prepMinutes: true } })
@@ -147,6 +153,7 @@ route(Desk, 'accept', 'POST /staff/orders/{id}/accept')
 route(Desk, 'reject', 'POST /staff/orders/{id}/reject')
 route(Desk, 'status', 'POST /staff/orders/{id}/status')
 route(Desk, 'cancel', 'POST /staff/orders/{id}/cancel')
+route(Desk, 'adjust', 'POST /staff/orders/{id}/adjustments')
 route(Desk, 'queue', 'GET /staff/kitchen/queue')
 route(Desk, 'stage', 'POST /staff/kitchen/items/{id}/stage')
 route(Desk, 'served', 'POST /staff/order-items/{id}/served')

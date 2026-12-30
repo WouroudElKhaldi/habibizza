@@ -5,6 +5,7 @@ import { seedDemo } from '../../prisma/seed-demo.ts'
 import { newId } from '../../src/ids.ts'
 import { csrfOf } from '../../src/modules/auth/identity.ts'
 import { KeyRing, makeAccess, makeTicket, newToken, sha256 } from '../../src/modules/auth/secrets.ts'
+import { Books } from '../../src/modules/payments/books.ts'
 import { freshDatabase } from '../base/database.ts'
 import { start } from '../base/start.ts'
 import { need } from '../rules/screens.ts'
@@ -241,11 +242,101 @@ describe('the same again', () => {
     await s.db.apart.ingredient.update({ where: { id: out.id }, data: { name: out.name } })
     await s.db.apart.branchProductAvailability.upsert({ where: { branchId_productId: { branchId: beirut, productId: diavola.productId } }, create: { branchId: beirut, productId: diavola.productId, isAvailable: false }, update: { isAvailable: false } })
     const some = await again(id, by)
-    expect([some.json.cart.items.length, some.json.skipped]).toEqual([1, [{ name: expect.stringContaining(' + ') as string, reason: 'unavailable' }]])
+    expect([some.json.cart.items.length, some.json.skipped]).toEqual([1, [{ name: expect.stringContaining(' + ') as string, nameAr: expect.stringContaining(' + ') as string, reason: 'unavailable' }]])
     await s.db.apart.branchProductAvailability.update({ where: { branchId_productId: { branchId: beirut, productId: diavola.productId } }, data: { isAvailable: true } })
   })
   it('only of their own order', async () => {
     const { id } = await first()
     expect([(await again(id, await customer())).code, (await again(id, {})).code]).toEqual(['NOT_FOUND', 'UNAUTHENTICATED'])
+  })
+})
+
+describe('after ordering', () => {
+  const adjust = (id: string, body: object, by = 'manager') => ask<Placed & { payments: { id: string }[] }>('POST', `/staff/orders/${id}/adjustments`, { reason: 'Burnt', ...body }, people[by])
+  const typed = async (slugs: string[], more: object = {}) => { const o = await staff('cashier', { fulfilment: 'PICKUP', items: await Promise.all(slugs.map(async (slug) => ({ variantId: (await variant(slug)).variantId, quantity: 1, choices: [] }))), contact: lina, ...more }); expect(o.status, JSON.stringify(o.json)).toBe(201); return saved(o.json.order.id) }
+  const dish = (o: Awaited<ReturnType<typeof saved>>, name: string) => need(o.items.find((i) => i.productName.startsWith(name))).id
+  const owed = async (id: string) => { const { totals } = (await ask<Placed>('GET', `/staff/orders/${id}`, undefined, people['manager'])).json.order; return [totals['totalMinor'], totals['adjustmentsMinor']] }
+  const ledger = (id: string) => s.db.apart.orderAdjustment.findMany({ where: { orderId: id }, orderBy: { id: 'asc' } })
+
+  it('a dish taken off: the rest costs what it would have cost alone, at the terms of that day', async () => {
+    const alone = (await typed(['margherita'])).totalMinor, q = s.db.apart, [m, d] = [await variant('margherita'), await variant('diavola')], offer = newId(), restaurant = await q.restaurant.findFirstOrThrow()
+    await q.promotion.create({ data: { id: offer, name: 'Two', type: 'PERCENTAGE', value: 1_000n, minSubtotalMinor: BigInt(m.price + d.price), isAutomatic: true, startsAt: new Date(0) } })
+    const o = await typed(['margherita', 'diavola'])
+    expect(o.discountMinor).toBe(BigInt(Math.round((m.price + d.price) / 10)))
+    // Nothing of today counts any more: not the offer, not the tax.
+    await q.promotion.update({ where: { id: offer }, data: { value: 9_000n, minSubtotalMinor: 0n } })
+    await q.restaurant.update({ where: { id: restaurant.id }, data: { taxRateBps: 5_000, pricesIncludeTax: false } })
+    const done = await adjust(o.id, { type: 'VOID', orderItemId: dish(o, 'Diavola') })
+    await q.restaurant.update({ where: { id: restaurant.id }, data: { taxRateBps: restaurant.taxRateBps, pricesIncludeTax: restaurant.pricesIncludeTax } })
+    await q.promotion.delete({ where: { id: offer } }).catch(() => q.promotion.update({ where: { id: offer }, data: { isActive: false } }))
+    expect([done.status, done.json.order.items.length, done.json.order.totals['totalMinor']], JSON.stringify(done.json)).toEqual([201, 1, Number(alone)])
+    const after = await saved(o.id)
+    expect([after.totalMinor, after.subtotalMinor, after.payments[0]?.amountMinor, await owed(o.id)]).toEqual([o.totalMinor, o.subtotalMinor, alone, [Number(alone), Number(o.totalMinor - alone)]])
+  })
+  it('only by who may, never at a price that a screen sends, and once', async () => {
+    const o = await typed(['margherita', 'diavola']), id = dish(o, 'Margherita')
+    expect((await adjust(o.id, { type: 'VOID', orderItemId: id }, 'cashier')).code).toBe('FORBIDDEN')
+    const rules = await Promise.all([{ type: 'VOID', orderItemId: id, amountMinor: 1 }, { type: 'COMP' }, { type: 'DISCOUNT' }, { type: 'DISCOUNT', amountMinor: Number(o.totalMinor) + 1 }].map(async (b) => (await adjust(o.id, b)).details))
+    expect(rules).toEqual([['amountMinor', 'calculated'], ['orderItemId', 'required'], ['amountMinor', 'required'], ['amountMinor', 'max']].map(([field, rule]) => ({ fields: [{ field, rule }] })))
+    expect((await adjust(o.id, { type: 'VOID', orderItemId: newId() })).code).toBe('NOT_FOUND')
+    const all = await Promise.all([1, 2, 3].map(() => adjust(o.id, { type: 'VOID', orderItemId: id })))
+    expect(all.map((x) => x.status).sort()).toEqual([201, 409, 409])
+    expect((await ledger(o.id)).length).toBe(1)
+  })
+  it('a gift is still made and costs nothing; a discount by hand stays when a dish goes', async () => {
+    const o = await typed(['margherita', 'diavola']), rest = (await typed(['margherita'])).totalMinor, id = dish(o, 'Diavola')
+    expect((await adjust(o.id, { type: 'DISCOUNT', amountMinor: 100 })).json.order.totals['totalMinor']).toBe(Number(o.totalMinor) - 100)
+    const gift = await adjust(o.id, { type: 'COMP', orderItemId: id })
+    expect([gift.json.order.items.length, gift.json.order.totals['totalMinor']]).toEqual([2, Number(rest) - 100])
+    const queue = await ask<{ items: { id: string }[] }>('GET', '/staff/kitchen/queue', undefined, people['chef'])
+    expect(queue.json.items.some((i) => i.id === id)).toBe(true)
+    expect((await adjust(o.id, { type: 'COMP', orderItemId: id })).code).toBe('ORDER_STATE_INVALID')
+    // Then it was not wanted at all: off the ticket, and it was free already.
+    expect((await adjust(o.id, { type: 'VOID', orderItemId: id })).json.order.totals['totalMinor']).toBe(Number(rest) - 100)
+    expect((await ledger(o.id)).map((a) => [a.type, a.amountMinor > 0n])).toEqual([['DISCOUNT', true], ['COMP', true], ['VOID', false]])
+  })
+  it('without its last dish an order is over; counted dishes can be sold again', async () => {
+    const { productId } = await variant('margherita'), where = { branchId_productId: { branchId: beirut, productId } }, left = async () => (await s.db.apart.branchProductAvailability.findUnique({ where }))?.stockCount
+    await s.db.apart.branchProductAvailability.upsert({ where, create: { branchId: beirut, productId, stockCount: 5 }, update: { stockCount: 5, isAvailable: true } })
+    const o = await typed(['margherita', 'diavola'])
+    expect(await left()).toBe(4)
+    await adjust(o.id, { type: 'VOID', orderItemId: dish(o, 'Margherita') })
+    expect(await left()).toBe(5)
+    const end = await adjust(o.id, { type: 'VOID', orderItemId: dish(o, 'Diavola') }), after = await saved(o.id)
+    expect([end.json.order.status, after.history.at(-1)?.reason, after.payments[0]?.status, await left()]).toEqual(['CANCELLED', 'Burnt', 'CANCELLED', 5])
+    expect((await adjust(o.id, { type: 'DISCOUNT', amountMinor: 1 })).code).toBe('ORDER_STATE_INVALID')
+    await s.db.apart.branchProductAvailability.update({ where, data: { stockCount: null } })
+  })
+  it('what was paid too much waits for a second person; the till takes the new amount', async () => {
+    await ask('POST', '/staff/cash-shifts', { branchId: beirut, openingFloat: { USD: '20000', LBP: '0' } }, people['cashier'])
+    const pay = (orderId: string, amountMinor: number) => ask<{ payment: { amountMinor: number }; change: object[] }>('POST', '/staff/payments/cash', { orderId, tendered: [{ currency: 'USD', amountMinor }] }, people['cashier'])
+    const o = await typed(['margherita', 'diavola']), rest = (await typed(['margherita'])).totalMinor
+    expect((await pay(o.id, Number(o.totalMinor))).status).toBe(200)
+    await adjust(o.id, { type: 'VOID', orderItemId: dish(o, 'Diavola') })
+    const [refund, ...more] = await s.db.apart.refund.findMany({ where: { payment: { orderId: o.id } } })
+    expect([refund?.status, refund?.amountMinor, refund?.reason, more]).toEqual(['REQUESTED', o.totalMinor - rest, 'Burnt', []])
+    expect((await ask('POST', `/staff/refunds/${refund?.id ?? ''}/approve`, undefined, people['manager'])).code).toBe('SAME_PERSON')
+    // A second correction asks only for what is new.
+    await adjust(o.id, { type: 'DISCOUNT', amountMinor: 50 })
+    expect((await s.db.apart.refund.findMany({ where: { payment: { orderId: o.id } }, orderBy: { id: 'asc' } })).map((x) => x.amountMinor)).toEqual([o.totalMinor - rest, 50n])
+    const later = await typed(['margherita', 'diavola'])
+    await adjust(later.id, { type: 'COMP', orderItemId: dish(later, 'Diavola') })
+    expect((await pay(later.id, Number(rest))).json).toMatchObject({ payment: { amountMinor: Number(rest) }, change: [] })
+  })
+  it('not while the guest pays the old amount on the phone', async () => {
+    const b = await filled(await customer()), { order } = (await b.order({ paymentMethod: 'WHISH' })).json
+    expect((await adjust(order.id, { type: 'DISCOUNT', amountMinor: 1 })).code).toBe('SHARE_LOCKED')
+    expect(await ledger(order.id)).toEqual([])
+  })
+  it('money of the old price that comes late: the difference goes back', async () => {
+    const by = await customer(), b = await filled(by), { order } = (await b.order({ paymentMethod: 'WHISH' })).json, old = need((await saved(order.id)).payments[0]), books = s.app.get(Books)
+    await s.db.apart.payment.update({ where: { id: old.id }, data: { providerReference: old.id, status: 'REQUIRES_ACTION' } })
+    await books.settle(old.id, { status: 'FAILED' })
+    // Until it is paid another way there is nothing to correct.
+    expect((await adjust(order.id, { type: 'DISCOUNT', amountMinor: 500 })).code).toBe('ORDER_STATE_INVALID')
+    expect((await ask('POST', `/orders/${order.id}/payments`, { paymentMethod: 'CASH_ON_PICKUP' }, by)).status).toBeLessThan(300)
+    expect((await adjust(order.id, { type: 'DISCOUNT', amountMinor: 500 })).status).toBe(201)
+    expect(await books.settle(old.id, { status: 'CAPTURED', amountMinor: old.amountMinor, currency: old.currency })).toBe('CAPTURE')
+    expect((await s.db.apart.refund.findMany({ where: { payment: { orderId: order.id } } })).map((r) => [r.status, r.amountMinor, r.requestedByUserId])).toEqual([['REQUESTED', 500n, null]])
   })
 })

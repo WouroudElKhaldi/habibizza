@@ -6,13 +6,14 @@ import type { KitchenStage, OrderStatus } from '../../generated/prisma/enums.ts'
 import { newId } from '../../ids.ts'
 import { emit } from '../../outbox.ts'
 import { isPaid } from '../payments/payments.rules.ts'
+import { dueOf } from './adjust.rules.ts'
 import { slowestStage, transition, type Actor, type How, type OrderFacts } from './orders.rules.ts'
 
 /** Newest first. */
 export const newest = [{ createdAt: 'desc' }, { id: 'desc' }] satisfies Prisma.OrderStatusHistoryOrderByWithRelationInput[]
 const factParts = {
   branch: { select: { acceptTimeoutMin: true, approveFirstRound: true } }, tableSession: { select: { approvedAt: true } }, delivery: { select: { riderUserId: true } },
-  items: { select: { id: true, kitchenStage: true, stageChangedAt: true } }, adjustments: { where: { type: 'VOID' }, select: { orderItemId: true } },
+  items: { select: { id: true, kitchenStage: true, stageChangedAt: true } }, adjustments: { select: { type: true, orderItemId: true, amountMinor: true } },
   payments: { select: { status: true, amountMinor: true, refundedMinor: true, capturedAt: true } }, history: { orderBy: newest, take: 1, select: { createdAt: true } },
 } satisfies Prisma.OrderInclude
 
@@ -22,15 +23,15 @@ const online: readonly (string | null)[] = ['WHISH', 'WHISH_QR', 'ONLINE_CARD']
 const sum = (n: bigint[]) => n.reduce((a, b) => a + b, 0n)
 /** A saved order as the rules see it. `history` starts with the newest line. */
 export function factsOf(o: Prisma.OrderGetPayload<{ include: typeof factParts }>): OrderFacts {
-  const paid = o.payments.filter((p) => isPaid(p.status)), statusSince = o.history[0]?.createdAt ?? o.createdAt, capturedMinor = sum(paid.map((p) => p.amountMinor))
+  const paid = o.payments.filter((p) => isPaid(p.status)), statusSince = o.history[0]?.createdAt ?? o.createdAt, capturedMinor = sum(paid.map((p) => p.amountMinor)), dueMinor = dueOf(o)
   // Nobody can accept an order that still waits for its money, so the time for an answer starts when the money is there.
-  const since = Math.max(statusSince.getTime(), ...paid.map((p) => p.capturedAt?.getTime() ?? 0)), waitsForMoney = online.includes(o.paymentMethod) && capturedMinor < o.totalMinor
+  const since = Math.max(statusSince.getTime(), ...paid.map((p) => p.capturedAt?.getTime() ?? 0)), waitsForMoney = online.includes(o.paymentMethod) && capturedMinor < dueMinor
   return {
-    status: o.status, statusSince, fulfilment: o.fulfilment, paymentMethod: o.paymentMethod, totalMinor: o.totalMinor, capturedMinor, refundedMinor: sum(paid.map((p) => p.refundedMinor)),
+    status: o.status, statusSince, fulfilment: o.fulfilment, paymentMethod: o.paymentMethod, totalMinor: dueMinor, capturedMinor, refundedMinor: sum(paid.map((p) => p.refundedMinor)),
     needsAnswer: o.takenByUserId === null && !(o.tableSessionId && (o.tableSession?.approvedAt || !o.branch.approveFirstRound)),
     answerBy: waitsForMoney ? null : new Date(since + o.branch.acceptTimeoutMin * 60_000), riderUserId: o.delivery?.riderUserId ?? null,
     // Whether a dish is baked only matters for its next step, not for the order.
-    dishes: o.items.map((i) => ({ stage: i.kitchenStage, stageChangedAt: i.stageChangedAt, baked: true, voided: o.adjustments.some((a) => a.orderItemId === i.id) })),
+    dishes: o.items.map((i) => ({ stage: i.kitchenStage, stageChangedAt: i.stageChangedAt, baked: true, voided: o.adjustments.some((a) => a.type === 'VOID' && a.orderItemId === i.id) })),
   }
 }
 /** The order as the rules see it, held until the transaction ends: two people never change one order at the same time. */

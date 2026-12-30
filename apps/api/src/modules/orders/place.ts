@@ -12,6 +12,7 @@ import { me, mustBeIn, whose } from '../access/access.ts'
 import { may } from '../access/access.rules.ts'
 import { checkAddress, type AddressInput } from '../addresses/addresses.ts'
 import { KeyRing, newToken, readTicket, sha256 } from '../auth/secrets.ts'
+import { feeOf } from '../branches/zones.rules.ts'
 import { factsOf as branchFacts, withHours, withZones } from '../branches/branches.ts'
 import { isOpen, nextOpening, slots } from '../branches/branches.rules.ts'
 import { alive, Baskets, type ItemInput, type Line } from '../cart/baskets.ts'
@@ -19,6 +20,7 @@ import { Payments } from '../payments/payments.ts'
 import { checkWay, isCash } from '../payments/ways.ts'
 import { Promotions } from '../promotions/promotions.ts'
 import { changed, lockParty, mustBeOpen } from '../tables/party.ts'
+import { termsToSave } from './adjust.rules.ts'
 import { moveOrder, tell } from './move.ts'
 import { takeStock } from './stock.ts'
 import { parts, shown, shownToStaff } from './view.ts'
@@ -156,13 +158,15 @@ export class Placing {
   }
 
   /** The order with its lines, stock, delivery and payment: all of it, or nothing. */
-  private async save(tx: Tx, { lines, sums: { quote: { offers: _, ...sums }, delivery }, branch, fulfilment, method, address, contact, scheduledFor, approved = false, more }: Placed) {
+  private async save(tx: Tx, { lines, sums: { quote: { offers, ...sums }, delivery }, branch, fulfilment, method, address, contact, scheduledFor, approved = false, more }: Placed) {
     const id = newId(), now = Date.now(), { restaurant } = branch
     if (method) await checkWay(this.db, method, { fulfilment, totalMinor: sums.totalMinor, contactPhone: contact.phone }, branch)
     await takeStock(this.db, branch.id, lines)
     const ready = scheduledFor ?? new Date(now + branch.prepMinutes * MINUTE), stations = new Map((await tx.product.findMany({ where: { id: { in: lines.map((l) => l.productId) }, station: { branchId: branch.id } }, select: { id: true, stationId: true } })).map((p) => [p.id, p.stationId]))
+    const used = offers.length ? await tx.promotion.findMany({ where: { id: { in: offers } } }) : [], isCode = (p: { id: string }) => more.couponCode != null && p.id === more.promotionId
+    const priceTerms = termsToSave({ taxBps: restaurant.taxRateBps, pricesIncludeTax: restaurant.pricesIncludeTax, serviceChargeBps: restaurant.serviceChargeBps, deliveryFeeMinor: feeOf(delivery, sums.subtotalMinor), code: used.find(isCode), automatic: used.filter((p) => !isCode(p)) })
     await tx.order.create({ data: {
-      id, branchId: branch.id, fulfilment, currency: restaurant.currency, currencyExponent: restaurant.currencyExponent, ...sums, paymentMethod: method, contactName: contact.name, contactPhone: contact.phone, contactEmail: contact.email, ...(address ? { deliveryAddress: address } : {}),
+      id, priceTerms, branchId: branch.id, fulfilment, currency: restaurant.currency, currencyExponent: restaurant.currencyExponent, ...sums, paymentMethod: method, contactName: contact.name, contactPhone: contact.phone, contactEmail: contact.email, ...(address ? { deliveryAddress: address } : {}),
       scheduledFor: scheduledFor ?? null, estimatedReadyAt: ready, estimatedDeliveryAt: delivery ? new Date(ready.getTime() + Math.max(0, delivery.etaMaxMinutes - branch.prepMinutes) * MINUTE) : null, ...more,
       history: { create: { id: newId(), toStatus: 'PENDING', actorType: more.takenByUserId ? 'STAFF' : 'CUSTOMER', actorUserId: more.takenByUserId ?? null } },
       ...(address ? { delivery: { create: { id: newId() } } } : {}),

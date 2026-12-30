@@ -27,6 +27,7 @@ Phase 13, second part, 30 December 2026. Rules: BR-40 to BR-47.
 - Closing with money owed: `orders.adjust` and a `reason`. The amount goes into the list of changes.
 - Closing drops a round that nobody approved. Other dishes count as served.
 - A guest without a phone: `POST /staff/table-sessions/{id}/guests`, then a share or dishes in their name.
+- Taking a dish off, a gift, a discount: `docs/team/orders.md`, "Corrections after ordering". A gift stays on the bill for 0.
 
 ## Not there yet
-Taking a dish off the bill (adjustments), and the restaurant's setting "pay before the kitchen starts" (`tables.payAt`): the server knows it but does not wait for the money.
+The restaurant's setting "pay before the kitchen starts" (`tables.payAt`): the server knows it but does not wait for the money.

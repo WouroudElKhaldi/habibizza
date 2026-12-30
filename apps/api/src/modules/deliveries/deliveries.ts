@@ -15,6 +15,7 @@ import { accessOf, may } from '../access/access.rules.ts'
 import { stillMay } from '../access/still.ts'
 import { allPermissions, holderFrom, holderParts } from '../auth/identity.ts'
 import { KeyRing, same } from '../auth/secrets.ts'
+import { dueOf } from '../orders/adjust.rules.ts'
 import { actorIn } from '../orders/desk.ts'
 import { endOrder, nowhere } from '../orders/end.ts'
 import { lockOrder, moveOrder, tell } from '../orders/move.ts'
@@ -30,12 +31,12 @@ const before: Partial<Record<DeliveryStatus, readonly DeliveryStatus[]>> = { PIC
 /** A phone may send its position as often as it wants; the map moves this often. */
 const EVERY = 5_000, OLD = 60_000
 
-const parts = { rider: { select: { fullName: true } }, order: { select: { orderNumber: true, status: true, branchId: true, deliveryAddress: true, contactName: true, contactPhone: true, deliveryNote: true, totalMinor: true, payments: { select: { status: true } } } } } satisfies Prisma.DeliveryInclude
+const parts = { rider: { select: { fullName: true } }, order: { select: { orderNumber: true, status: true, branchId: true, deliveryAddress: true, contactName: true, contactPhone: true, deliveryNote: true, totalMinor: true, adjustments: { select: { amountMinor: true } }, payments: { select: { status: true } } } } } satisfies Prisma.DeliveryInclude
 const shown = ({ id, status, rider, order: o }: Prisma.DeliveryGetPayload<{ include: typeof parts }>) => {
   // Where a guest lives is only for the way there (T-42).
   const running = open.includes(o.status) && !over.includes(status)
   return {
-    id, orderNumber: String(o.orderNumber), status, riderName: rider?.fullName ?? null, collectMinor: running && !o.payments.some((p) => isPaid(p.status)) ? Number(o.totalMinor) : 0,
+    id, orderNumber: String(o.orderNumber), status, riderName: rider?.fullName ?? null, collectMinor: running && !o.payments.some((p) => isPaid(p.status)) ? Number(dueOf(o)) : 0,
     address: running ? { ...(o.deliveryAddress as Prisma.JsonObject | null), contactName: o.contactName, contactPhone: o.contactPhone, note: o.deliveryNote } : {},
   }
 }
@@ -68,10 +69,10 @@ export class Deliveries {
   }
   /** Cash stays in the pocket of the rider until the till has taken it, also overnight. */
   private async today(userId: string) {
-    const now = new Date(), done = await this.db.q.delivery.findMany({ where: { riderUserId: userId, status: 'DELIVERED', OR: [{ deliveredAt: { gt: new Date(now.getTime() - 30 * 3_600_000) } }, { order: { paymentMethod: 'CASH_ON_DELIVERY', payments: { none: { capturedAt: { not: null } } } } }] }, select: { deliveredAt: true, order: { select: { paymentMethod: true, totalMinor: true, branch: { select: { timezone: true } }, payments: { where: { capturedAt: { not: null } }, select: { id: true } } } } } })
+    const now = new Date(), done = await this.db.q.delivery.findMany({ where: { riderUserId: userId, status: 'DELIVERED', OR: [{ deliveredAt: { gt: new Date(now.getTime() - 30 * 3_600_000) } }, { order: { paymentMethod: 'CASH_ON_DELIVERY', payments: { none: { capturedAt: { not: null } } } } }] }, select: { deliveredAt: true, order: { select: { paymentMethod: true, totalMinor: true, adjustments: { select: { amountMinor: true } }, branch: { select: { timezone: true } }, payments: { where: { capturedAt: { not: null } }, select: { id: true } } } } } })
     return {
       delivered: done.filter((d) => d.deliveredAt && businessDay(d.deliveredAt, d.order.branch.timezone) === businessDay(now, d.order.branch.timezone)).length,
-      cashMinor: done.reduce((all, { order: o }) => all + (o.paymentMethod === 'CASH_ON_DELIVERY' && !o.payments.length ? Number(o.totalMinor) : 0), 0),
+      cashMinor: done.reduce((all, { order: o }) => all + (o.paymentMethod === 'CASH_ON_DELIVERY' && !o.payments.length ? Number(dueOf(o)) : 0), 0),
     }
   }
   /** A rider hears about their own trips, whoever gives them out about the branch. */

@@ -6,6 +6,7 @@ import { newId } from '../../ids.ts'
 import { emit } from '../../outbox.ts'
 import { handOut, toText } from '../cash/cash.rules.ts'
 import { till } from '../cash/cash.ts'
+import { dueOf } from '../orders/adjust.rules.ts'
 import { lockOrder, moveOrder } from '../orders/move.ts'
 import { isCash } from './ways.ts'
 import { decide, isOpen, isPaid, nextCheck, refundable, type Step } from './payments.rules.ts'
@@ -66,6 +67,9 @@ export class Books {
     await emit(this.db, { type: 'payment.captured', about: p.id, data: {}, live: this.hears(l) })
     if (p.billShare) await this.db.q.billShare.update({ where: { id: p.billShare.id }, data: { status: 'PAID', paidAt: new Date(), lockedUntil: null, requests: { updateMany: { where: { status: { not: 'DONE' } }, data: { status: 'DONE', handledAt: new Date() } } } } })
     if (!p.order) return
+    // The order became cheaper after this payment was started.
+    const o = await this.db.q.order.findUniqueOrThrow({ where: { id: p.order.id }, select: { totalMinor: true, adjustments: { select: { amountMinor: true } } } })
+    await this.askBack(p.id, p.amountMinor - dueOf(o), 'Paid at the price before the correction', null)
     if (p.order.status === 'PAYMENT_FAILED') await moveOrder(this.db, p.order.id, 'PENDING', { type: 'SYSTEM' })
     // Typed by staff: nobody has to accept it, it only waited for the money.
     const { facts } = await lockOrder(this.db, p.order.id)
@@ -87,6 +91,18 @@ export class Books {
     if (p.order?.status === 'PENDING') await moveOrder(this.db, p.order.id, 'PAYMENT_FAILED', { type: 'SYSTEM' })
   }
 
+  /** A refund that waits for the yes of a second person. */
+  async ask(paymentId: string, branchId: string, amountMinor: bigint, reason: string, userId: string | null) {
+    const r = await this.db.q.refund.create({ data: { id: newId(), paymentId, amountMinor, reason, requestedByUserId: userId } })
+    await record(this.db, { action: 'refund.requested', entity: 'refund', entityId: r.id, branchId, changes: { amountMinor: Number(amountMinor) } })
+    await emit(this.db, { type: 'refund.requested', about: r.id, data: {}, live: [`branch:${branchId}`] })
+    return r
+  }
+  /** `over` of this payment belongs to the guest. What went back already, for whatever reason, counts. */
+  async askBack(paymentId: string, over: bigint, reason: string, userId: string | null) {
+    const { p, branchId } = await this.lock(paymentId), left = refundable(p.amountMinor, await this.db.q.refund.findMany({ where: { paymentId } })), more = over - (p.amountMinor - left), part = more < left ? more : left
+    if (part > 0n) await this.ask(paymentId, branchId, part, reason, userId)
+  }
   /** Everything that is left of a payment, without a second person: late money, a cancelled or rejected order. */
   async giveBack(paymentId: string, reason: string) {
     const l = await this.lock(paymentId), { p } = l

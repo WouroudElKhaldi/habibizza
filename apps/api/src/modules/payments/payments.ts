@@ -10,6 +10,7 @@ import { me, mustBeIn, whose } from '../access/access.ts'
 import { KeyRing, makeTicket, readTicket } from '../auth/secrets.ts'
 import { difference, handOut, toText, type Cash } from '../cash/cash.rules.ts'
 import { openDrawer, till } from '../cash/cash.ts'
+import { dueOf } from '../orders/adjust.rules.ts'
 import { lockOrder, moveOrder } from '../orders/move.ts'
 import { fromSecondCurrency } from '../pricing/pricing.rules.ts'
 import { Books } from './books.ts'
@@ -50,15 +51,15 @@ export class Payments {
   retry({ params, body }: Input<{ paymentMethod: PaymentMethod }>) {
     const who = whose(), id = params['id'] ?? ''
     return this.db.transaction(async (tx) => {
-      const { facts, branchId } = await lockOrder(this.db, id), o = await tx.order.findUniqueOrThrow({ where: { id }, include: { payments: true } })
+      const { facts, branchId } = await lockOrder(this.db, id), o = await tx.order.findUniqueOrThrow({ where: { id }, include: { payments: true, adjustments: true } }), due = dueOf(o)
       if (('userId' in who ? o.userId !== who.userId : o.cartId !== who.cartId) || o.fulfilment === 'DINE_IN') throw new DomainError('NOT_FOUND')
       if (o.payments.some((p) => isPaid(p.status))) throw new DomainError('ALREADY_PAID')
       if (o.payments.some((p) => isOpen(p.status)) || !['PENDING', 'PAYMENT_FAILED'].includes(facts.status)) throw new DomainError('ORDER_STATE_INVALID')
       const method = body.paymentMethod
-      await checkWay(this.db, method, o, await tx.branch.findUniqueOrThrow({ where: { id: branchId } }))
+      await checkWay(this.db, method, { ...o, totalMinor: due }, await tx.branch.findUniqueOrThrow({ where: { id: branchId } }))
       await tx.order.update({ where: { id }, data: { paymentMethod: method } })
       if (facts.status === 'PAYMENT_FAILED') await moveOrder(this.db, id, 'PENDING', { type: 'CUSTOMER' })
-      return this.start({ orderId: id }, method, o.totalMinor, o.currency)
+      return this.start({ orderId: id }, method, due, o.currency)
     })
   }
 
@@ -138,7 +139,7 @@ export class Payments {
     return this.db.transaction(async (tx) => {
       const share = body.billShareId ? await tx.billShare.findUnique({ where: { id: body.billShareId } }) : null, target = share ? { billShareId: share.id } : { orderId: body.orderId ?? '' }
       if (!share && !body.orderId) throw new DomainError('NOT_FOUND')
-      const order = share ? null : (await lockOrder(this.db, target.orderId ?? ''), await tx.order.findUniqueOrThrow({ where: { id: target.orderId ?? '' }, include: { branch: true } }))
+      const order = share ? null : (await lockOrder(this.db, target.orderId ?? ''), await tx.order.findUniqueOrThrow({ where: { id: target.orderId ?? '' }, include: { branch: true, adjustments: true } }))
       const branch = order?.branch ?? (await tx.tableSession.findUniqueOrThrow({ where: { id: share?.sessionId ?? '' }, include: { table: { include: { branch: true } } } })).table.branch
       mustBeIn('payments.take', branch.id)
       const drawer = await openDrawer(tx, userId)
@@ -146,7 +147,7 @@ export class Payments {
       if (order?.fulfilment === 'DINE_IN') throw new DomainError('ORDER_STATE_INVALID')
       if (order && body.tipMinor) throw wrong('tipMinor', 'order')
       if (share) { await tx.$queryRaw`SELECT id FROM bill_shares WHERE id = ${share.id}::uuid FOR UPDATE`; if (body.tipMinor !== undefined) await tx.billShare.update({ where: { id: share.id }, data: { tipMinor: body.tipMinor } }) }
-      const due = order ? order.totalMinor : (share?.amountMinor ?? 0n) + BigInt(body.tipMinor ?? share?.tipMinor ?? 0), currency = order?.currency ?? share?.currency ?? ''
+      const due = order ? dueOf(order) : (share?.amountMinor ?? 0n) + BigInt(body.tipMinor ?? share?.tipMinor ?? 0), currency = order?.currency ?? share?.currency ?? ''
       const before = await tx.payment.findMany({ where: target })
       if (before.some((p) => isPaid(p.status))) throw new DomainError('ALREADY_PAID')
       // The guest may be paying on the phone at this moment.

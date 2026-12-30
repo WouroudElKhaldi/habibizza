@@ -46,7 +46,8 @@ export async function money(db: Database, sessionId: string) {
   const rows = await db.q.billShare.findMany({ where: { sessionId, status: { not: 'CANCELLED' } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: shareParts })
   const rounds = orders.map((o): Round => ({
     totalMinor: o.totalMinor, adjustedMinor: o.adjustments.reduce((a, x) => a + x.amountMinor, 0n),
-    dishes: o.items.map((i) => ({ id: i.id, lineTotalMinor: i.lineTotalMinor, voided: o.adjustments.some((a) => a.type === 'VOID' && a.orderItemId === i.id) })),
+    // Nobody pays for a gift either.
+    dishes: o.items.map((i) => ({ id: i.id, lineTotalMinor: i.lineTotalMinor, voided: o.adjustments.some((a) => a.type !== 'DISCOUNT' && a.orderItemId === i.id) })),
   }))
   return { orders, rounds, rows, shares: rows.map(shareFacts), currency: (await db.q.restaurant.findFirstOrThrow({ select: { currency: true } })).currency }
 }
@@ -56,7 +57,11 @@ export async function shownBill(db: Database, sessionId: string) {
   return {
     currency, paidMinor: Number(b.paidMinor), reservedMinor: Number(b.reservedMinor), remainingMinor: Number(b.remainingMinor), adjustmentsMinor: Number(rounds.reduce((a, r) => a + r.adjustedMinor, 0n)),
     // The price of a dish on the bill holds its part of tax, service and discount, so that the parts add up (BR-44).
-    items: orders.flatMap((o) => o.items.flatMap((i) => { const d = dishes.get(i.id); return d ? [{ orderItemId: i.id, name: nameOfDish(i), nameAr: nameOfDishAr(i), variantName: i.variantName, variantNameAr: i.variantNameAr, guestId: i.tableGuestId, guestName: i.guestName, lineTotalMinor: Number(d.dueMinor), coveredMinor: Number(d.coveredMinor), paidMinor: Number(d.paidMinor) }] : [] })),
+    items: orders.flatMap((o) => o.items.flatMap((i) => {
+      // A dish that was taken off is gone, a gift stays on the bill for nothing.
+      const gift = o.adjustments.some((a) => a.type === 'COMP' && a.orderItemId === i.id) && !o.adjustments.some((a) => a.type === 'VOID' && a.orderItemId === i.id), d = dishes.get(i.id) ?? (gift ? { dueMinor: 0n, coveredMinor: 0n, paidMinor: 0n } : undefined)
+      return d ? [{ orderItemId: i.id, name: nameOfDish(i), nameAr: nameOfDishAr(i), variantName: i.variantName, variantNameAr: i.variantNameAr, guestId: i.tableGuestId, guestName: i.guestName, lineTotalMinor: Number(d.dueMinor), coveredMinor: Number(d.coveredMinor), paidMinor: Number(d.paidMinor) }] : []
+    })),
     totals: { subtotalMinor: sum('subtotalMinor'), discountMinor: sum('discountMinor'), deliveryFeeMinor: sum('deliveryFeeMinor'), serviceChargeMinor: sum('serviceChargeMinor'), taxMinor: sum('taxMinor'), taxIncludedMinor: sum('taxIncludedMinor'), tipMinor: Number(rows.reduce((a, s) => a + s.tipMinor, 0n)), totalMinor: Number(b.dueMinor), currency },
     shares: rows.map(shownShare),
   }
