@@ -1,10 +1,14 @@
 'use client'
+import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import { PinMap } from '@/ui/PinMap'
 import { branchName, currencies, maySetAll, type Settings as S } from '@/lib/api'
 import { counted, toMinor } from '@/lib/format'
 import { fromServer } from '@/lib/server'
 import { Connected } from '@/lib/connect'
+import { usePlaces } from '@/lib/places'
+import { staffApi as api } from '@/lib/staff'
+import { useList } from '@/office/use-list'
 import { useCan, useMe, useMoney, useSend, useT, useWorld } from '@/lib/store'
 import { overlap } from '@/office/hours'
 import { Page } from '@/office/parts'
@@ -13,6 +17,16 @@ import { SpecialDays, specialProblem, WeekHours } from '@/office/WeekHours'
 import { Button, Card, Field, Icon, Segmented, Switch } from '@/ui'
 
 type Key = { [K in keyof S]-?: S[K] extends number ? K : never }[keyof S]
+/** Drawn areas have their own fee, smallest order and reach. Then those of the branch count for nobody. */
+function DrawnAreas() {
+  const { here } = usePlaces(), id = here?.branch.id
+  return id ? <AreasOf key={id} id={id} /> : null
+}
+function AreasOf({ id }: { id: string }) {
+  const t = useT(), { items } = useList((_, signal) => api.get('/staff/branches/{id}/zones', { path: { id }, signal }))
+  if (!items?.length) return null
+  return <p className="note"><Icon name="pin" /><span>{t('This branch has drawn delivery areas. They decide the fee, the smallest delivery and how far we deliver, not the numbers on this page.', 'لهذا الفرع مناطق توصيل مرسومة. هي التي تحدد الرسم وأقل طلب ومدى التوصيل، لا الأرقام في هذه الصفحة.')} <Link href="/dashboard/branches/areas">{t('Open the areas', 'افتح المناطق')}</Link></span></p>
+}
 export default function SettingsPage() { return <Connected make={settingsSource}><Settings /></Connected> }
 function Settings() {
   const t = useT(), w = useWorld(), me = useMe(), can = useCan(), shared = fromServer ? can('settings.manage') : !!me && maySetAll(w, me.id), here = !fromServer || can('branches.manage'), act = useSend(), [busy, setBusy] = useState(false), money = useMoney(), [patch, setPatch] = useState<Partial<S>>({}), [typed, setTyped] = useState<Partial<Record<Key, string>>>({})
@@ -41,6 +55,7 @@ function Settings() {
           {s.week ? null : <div className="two">{num('openHour', t('Opens at', 'يفتح الساعة'), { max: 23, suffix: ':00' })}{num('closeHour', t('Closes at', 'يغلق الساعة'), { min: 1, max: 24, suffix: ':00' })}</div>}
           <div className="two">{num('prepMin', t('Usual cooking time', 'وقت التحضير المعتاد'), { min: 5, max: 120, suffix: t('min', 'د') })}{num('autoRejectMin', t('Refuse if unanswered after', 'رفض تلقائي بعد'), { min: 2, max: 60, suffix: t('min', 'د') })}</div>
           <div className="two">{num('deliveryFeeMinor', t('Delivery fee', 'رسم التوصيل'), { cents: true, suffix: '$' })}{num('minOrderMinor', t('Smallest delivery', 'أقل طلب للتوصيل'), { cents: true, suffix: '$' })}</div>
+          {fromServer && <DrawnAreas />}
           {num('codLimitMinor', t('Most cash on delivery', 'أقصى مبلغ نقدي عند التوصيل'), { cents: true, suffix: '$' })}
           {fromServer && approve}
         </Card>
