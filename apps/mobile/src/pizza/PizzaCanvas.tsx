@@ -45,10 +45,10 @@ const part = (v: number, from: number, to: number) => { 'worklet'; return Math.m
 const easeOut = (t: number) => { 'worklet'; return 1 - (1 - t) ** 3 }
 
 /* ---------- kept recordings: swiping back must not draw everything again ---------- */
-function keep<T>(max: number, make: (scene: PizzaScene) => T) {
+function keep<S, T>(max: number, make: (from: S) => T) {
   const kept = new Map<string, T>()
-  return (key: string, scene: PizzaScene): T => {
-    const hit = kept.get(key) ?? make(scene)
+  return (key: string, from: S): T => {
+    const hit = kept.get(key) ?? make(from)
     kept.delete(key); kept.set(key, hit)
     if (kept.size > max) kept.delete(kept.keys().next().value ?? '')
     return hit
@@ -57,7 +57,7 @@ function keep<T>(max: number, make: (scene: PizzaScene) => T) {
 const sceneKey = (scene: PizzaScene) => JSON.stringify(scene)
 /** Base layers do not depend on toppings: adding one must not redraw or fade the cheese. */
 const baseKeyOf = (scene: PizzaScene) => JSON.stringify([scene.id, scene.crust, scene.sauce, scene.cheese])
-const baseOf = keep(30, (scene) => {
+const baseOf = keep(30, (scene: PizzaScene) => {
   const l = layersOf(scene)
   return { dough: recordPrims(l.dough), doughBaked: recordPrims(l.doughBaked), sauce: recordClipped(l.sauce), cheese: recordClipped(l.cheese), cheeseBaked: recordClipped(l.cheeseBaked) }
 })
@@ -66,6 +66,8 @@ export function warmPizza(scene: PizzaScene) { void loadArt(scene).then(() => { 
 
 /* ---------- toppings ---------- */
 type Item = { id: string; layer: PieceLayer; batches: Batch[]; born: 'build' | 'drop'; leaving: boolean }
+/** One topping looks the same next to others, so adding olives draws only the olives. */
+const batchesOf = keep(80, recordLayer)
 function itemsOf(scene: PizzaScene): Omit<Item, 'born' | 'leaving'>[] {
   const seen = new Map<string, number>()
   const amounts = new Map([...scene.cheese, ...scene.toppings].map((t) => [`${t.key}:${t.side}`, t.amount ?? 'NORMAL']))
@@ -73,7 +75,7 @@ function itemsOf(scene: PizzaScene): Omit<Item, 'born' | 'leaving'>[] {
     const base = `${layer.key}:${layer.side}:${amounts.get(`${layer.key}:${layer.side}`) ?? ''}`
     const n = seen.get(base) ?? 0
     seen.set(base, n + 1)
-    return { id: `${base}:${n}`, layer, batches: recordLayer(layer) }
+    return { id: `${base}:${n}`, layer, batches: batchesOf(JSON.stringify(layer), layer) }
   })
 }
 const keptItems = keep(30, itemsOf)
@@ -86,7 +88,8 @@ function useItems(scene: PizzaScene, key: string) {
     const same = state.sceneId === scene.id
     const old = new Map(state.items.map((i) => [i.id, i]))
     const now = new Set(fresh.map((i) => i.id))
-    items = fresh.map((i) => ({ ...i, born: !same ? 'build' : (old.get(i.id)?.born ?? 'drop'), leaving: false }))
+    // What stays on the pizza stays the same object, so it is not drawn again.
+    items = fresh.map((i) => { const was = same ? old.get(i.id) : undefined; return was && !was.leaving && was.batches === i.batches ? was : { ...i, born: !same ? 'build' : (was?.born ?? 'drop'), leaving: false } })
     if (same) items = [...items, ...state.items.filter((i) => !now.has(i.id)).map((i) => ({ ...i, leaving: true }))]
     set({ key, sceneId: scene.id, items })
   }
@@ -231,7 +234,7 @@ const Drawn = memo(function Drawn({ scene, size, build, bake, cuts, rotation, sh
               {cooks && <Swap picture={base.cheese} sceneId={sceneId} />}
               <Fade on={cooks} opacity={baked}><Swap picture={base.cheeseBaked} sceneId={sceneId} /></Fade>
             </Group></Fade>
-            <Fade on={fades} opacity={toppingsT}>{items.map((item, i) => <Topping key={`${sceneId}/${item.id}`} item={item} slot={i} slots={items.length} build={build} reduced={reduced} remove={remove} />)}</Fade>
+            <Fade on={fades} opacity={toppingsT}>{items.map((item, i) => <Topping key={`${sceneId}/${item.id}`} item={item} slot={build ? i : 0} slots={build ? items.length : 1} build={build} reduced={reduced} remove={remove} />)}</Fade>
             {cuts && Array.from({ length: CUT_COUNT }, (_, i) => <Cut key={i} index={i} cuts={cuts} />)}
           </Group>
         </Group>
