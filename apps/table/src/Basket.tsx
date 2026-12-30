@@ -22,7 +22,7 @@ export function Basket({ adding, sending, onSend, onEdit, onMenu }: { adding: st
   return (
     <section className="page" aria-labelledby="basket">
       <h1 id="basket">{t('Our basket', 'سلتنا')}</h1>
-      {adding.length > 0 && <p className="adding" role="status">{t(`${adding.join(', ')} ${adding.length > 1 ? 'are' : 'is'} adding…`, `${adding.join('، ')} يضيف الآن…`)}</p>}
+      {adding.length > 0 && <p className="adding" role="status">{t(`${adding.join(', ')} ${adding.length > 1 ? 'are' : 'is'} adding…`, `تجري الإضافة: ${adding.join('، ')}…`)}</p>}
       {lines.length === 0 && <Empty title={t('Nothing here yet', 'لا شيء هنا بعد')} text={t('Everyone at the table adds to this one basket.', 'كل من على الطاولة يضيف إلى هذه السلة.')} action={<Button onClick={onMenu}>{t('See the menu', 'افتح القائمة')}</Button>} />}
       {people.map((g) => {
         const own = lines.filter((l) => l.guestId === g.id)

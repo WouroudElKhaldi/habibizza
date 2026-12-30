@@ -45,10 +45,10 @@ export function Pay({ share, onHide, onDrop }: { share: Share; onHide: () => voi
   if (share.method !== 'WHISH') {
     const cash = share.method === 'CASH_AT_TABLE'
     return (
-      <Sheet title={cash ? t('Cash to the waiter', 'نقدًا للنادل') : t('Our Whish QR code', 'رمز Whish الخاص بنا')} close={t('Close', 'إغلاق')} onClose={onHide} foot={<Button look="quiet" onClick={drop}>{t('Pay another way', 'ادفع بطريقة أخرى')}</Button>}>
+      <Sheet title={cash ? t('Cash to the waiter', 'نقدًا للنادل') : t('Our Whish QR code', 'رمز ويش الخاص بنا')} close={t('Close', 'إغلاق')} onClose={onHide} foot={<Button look="quiet" onClick={drop}>{t('Pay another way', 'ادفع بطريقة أخرى')}</Button>}>
         {amount}
         {cash ? <Notice icon="bell">{t('The waiter is coming. You can pay in dollars or pounds.', 'النادل في الطريق. يمكنك الدفع بالدولار أو بالليرة.')}</Notice> : <>
-          {qr && <img className="qr" src={qr} alt={t('Whish QR code (demo)', 'رمز Whish (تجريبي)')} />}
+          {qr && <img className="qr" src={qr} alt={t('Whish QR code (demo)', 'رمز ويش (تجريبي)')} />}
           <Notice icon="phone">{t('Scan with another phone or show it to a friend. A waiter confirms when the money arrives.', 'امسح الرمز من هاتف آخر أو أرِه لصديق. يؤكد النادل عند وصول المبلغ.')}</Notice>
           <p className="hint">{t('Demo code. It cannot take money.', 'رمز تجريبي لا يستقبل المال.')}</p>
         </>}
@@ -61,10 +61,10 @@ export function Pay({ share, onHide, onDrop }: { share: Share; onHide: () => voi
     </Sheet>
   )
   return (
-    <Sheet title={t('Whish payment (demo)', 'دفع Whish (تجريبي)')} close={t('Cancel payment', 'إلغاء الدفع')} onClose={drop} locked={step === 'working'}
+    <Sheet title={t('Whish payment (demo)', 'دفع ويش (تجريبي)')} close={t('Cancel payment', 'إلغاء الدفع')} onClose={drop} locked={step === 'working'}
       foot={step === 'working' ? undefined : <div className="stack"><Button busy={false} onClick={start}>{step === 'failed' ? t('Try again', 'حاول مرة أخرى') : t('Confirm payment', 'أكّد الدفع')}</Button>{step === 'failed' && <Button look="quiet" onClick={drop}>{t('Pay another way', 'ادفع بطريقة أخرى')}</Button>}</div>}>
       {amount}
-      {step === 'ready' && <><p className="hint">{t(`This part is kept for you until ${until}.`, `هذه الحصة محجوزة لك حتى ${until}.`)}</p><Notice icon="phone">{t('This is a stand-in for the Whish page. No real money moves.', 'هذه صفحة بديلة عن Whish. لا يتم تحويل أي مال حقيقي.')}</Notice></>}
+      {step === 'ready' && <><p className="hint">{t(`This part is kept for you until ${until}.`, `هذه الحصة محجوزة لك حتى ${until}.`)}</p><Notice icon="phone">{t('This is a stand-in for the Whish page. No real money moves.', 'هذه صفحة بديلة عن ويش. لا يتم تحويل أي مال حقيقي.')}</Notice></>}
       {step === 'working' && <div className="working" role="status"><span className="ui-spinner" /><p>{outcome === 'unknown' || outcome === 'slow' ? t('We are checking your payment. Please do not pay again.', 'نتحقق من الدفع. لا تدفع مرة أخرى.') : t('Paying…', 'جارٍ الدفع…')}</p></div>}
       {step === 'failed' && <Notice icon="warn" tone="danger">{t('The payment did not go through. You were not charged.', 'لم تتم عملية الدفع ولم يُخصم أي مبلغ.')}</Notice>}
     </Sheet>

@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react'
 import { categories, halalFor, isOpen, sceneOf, type Pick, type Product } from '@hbz/fixtures'
 import { Button, Dish, Empty, HalalMark, Icon, IconButton, Notice, Pill, PizzaArt } from '@hbz/ui'
+import { counted } from '@hbz/shared'
 import { useMoney, useSeat, useWords } from './context'
 import { menuOf, plainPick, unavailable } from './data'
 import { onlyWanted } from './filter'
@@ -66,7 +67,7 @@ function Category({ name, list, onOpen }: { name: string; list: Product[]; onOpe
       <button type="button" onClick={onOpen}>
         <span className="product-art">{star.base.crust ? <PizzaArt scene={sceneOf(star)} /> : <Dish product={star} />}</span>
         <b>{name}</b>
-        <small>{n === 1 ? t('1 dish', 'طبق واحد') : n === 2 ? t('2 dishes', 'طبقان') : t(`${n} dishes`, n > 10 ? `${n} طبقًا` : `${n} أطباق`)}</small>
+        <small>{t(n === 1 ? '1 dish' : `${n} dishes`, counted(n, ['طبق واحد', 'طبقان', 'أطباق', 'طبقًا']))}</small>
         <span className="from"><small>{t('from', 'من')} </small><span className="ui-num">{main(from)}</span></span>
       </button>
     </li>

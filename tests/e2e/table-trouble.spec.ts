@@ -194,7 +194,7 @@ test('every way to pay works in Arabic with large text, from the app', async ({ 
   await omar.locator('.split').getByRole('button', { name: 'Lina' }).click()
   await press(omar, 'shared'); await button(omar, 'أكّد الدفع').click(); await paid(omar, 1)
   // An amount, with the restaurant's Whish code.
-  await omar.getByRole('radio', { name: 'مبلغ محدد' }).check(); await omar.getByLabel(/^المبلغ/).fill('3'); await button(omar, 'رمز Whish الخاص بنا').click()
+  await omar.getByRole('radio', { name: 'مبلغ محدد' }).check(); await omar.getByLabel(/^المبلغ/).fill('3'); await button(omar, 'رمز ويش الخاص بنا').click()
   await press(omar, 'amount')
   await till.bringToFront(); await till.getByRole('dialog').getByRole('button', { name: 'Check', exact: true }).click(); await button(till, /on our Whish/).click(); await button(till, 'Done').click(); await paid(omar, 2)
   // An equal part, then the rest in cash.

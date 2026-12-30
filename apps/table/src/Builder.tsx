@@ -113,7 +113,7 @@ function GroupBlock({ g, product, pick, patch }: { g: Group; product: Product; p
               </button>
               {c && (
                 <div className="tune">
-                  <Segmented<Amount> label={t(`How much ${o.name[0]}`, `كمية ${o.name[1]}`)} value={c.intensity} onChange={(k) => set(o.key, { intensity: k })} options={[{ key: 'LIGHT', text: t('Light', 'خفيف') }, { key: 'NORMAL', text: t('Normal', 'عادي') }, { key: 'EXTRA', text: t('Extra', 'زيادة') }]} />
+                  <Segmented<Amount> label={t(`How much ${o.name[0]}`, `كمية ${o.name[1]}`)} value={c.intensity} onChange={(k) => set(o.key, { intensity: k })} options={[{ key: 'LIGHT', text: t('Light', 'خفيف') }, { key: 'NORMAL', text: t('Normal', 'عادي') }, { key: 'EXTRA', text: t('Extra', 'مضاعف') }]} />
                   {/* The pizza never mirrors, so its halves keep their real side in Arabic too. */}
                   {g.halves && <div dir="ltr"><Segmented<Choice['portion']> label={t(`Where to put ${o.name[0]}`, `مكان ${o.name[1]}`)} value={c.portion} onChange={(k) => set(o.key, { portion: k })} options={[{ key: 'LEFT', text: t('Left half', 'النصف الأيسر') }, { key: 'WHOLE', text: t('Whole', 'كاملة') }, { key: 'RIGHT', text: t('Right half', 'النصف الأيمن') }]} /></div>}
                 </div>
