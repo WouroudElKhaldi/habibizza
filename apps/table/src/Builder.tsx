@@ -44,7 +44,7 @@ export function Builder({ product, line, onSwitch, onClose, onDone }: { product:
       </div>
       <p className="lead">{tx(product.description)}</p>
       <p className="allergens"><Icon name="warn" size="sm" /><span><b>{t('Allergens', 'مسببات الحساسية')}: </b>{allergens.length ? allergens.map((a) => { const n = allergenNames[a]; return n ? tx(n) : a }).join(t(', ', '، ')) : t('none listed', 'لا شيء مذكور')}</span></p>
-      {second(total) && <p className="second"><span className="ui-num">≈ {second(total)}</span></p>}
+      {second(total) && <p className="second"><span className="approx">≈ <span className="ui-num">{second(total)}</span></span></p>}
 
       {product.variants.length > 1 && <Block title={t('Size', 'الحجم')}><Segmented label={t('Size', 'الحجم')} value={pick.size} onChange={(k) => patch({ size: k })} options={product.variants.map((v) => ({ key: v.code, text: tx(v.name), hint: <span className="ui-num">{v.sizeLabel}</span> }))} /></Block>}
 

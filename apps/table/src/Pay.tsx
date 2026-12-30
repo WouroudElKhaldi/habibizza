@@ -40,7 +40,7 @@ export function Pay({ share, onHide, onDrop }: { share: Share; onHide: () => voi
   const drop = () => { onDrop(); memory.drop('paying'); send({ type: 'share.drop', sessionId: session.id, shareId: share.id }) }
   const start = () => { memory.set('paying', share.id); setStep('working') }
   const until = new Date(share.at + HOLD).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-  const amount = <div className="amount"><strong className="ui-num">{main(total)}</strong>{second(total) && <span className="ui-num">≈ {second(total)}</span>}{share.tipMinor > 0 && <span>{t('Tip included:', 'تشمل الإكرامية:')} <span className="ui-num">{main(share.tipMinor)}</span></span>}</div>
+  const amount = <div className="amount"><strong className="ui-num">{main(total)}</strong>{second(total) && <span className="approx">≈ <span className="ui-num">{second(total)}</span></span>}{share.tipMinor > 0 && <span>{t('Tip included:', 'تشمل الإكرامية:')} <span className="ui-num">{main(share.tipMinor)}</span></span>}</div>
 
   if (share.method !== 'WHISH') {
     const cash = share.method === 'CASH_AT_TABLE'

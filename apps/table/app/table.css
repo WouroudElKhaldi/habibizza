@@ -55,6 +55,7 @@ html[lang=ar] :is(p,h1,h2,h3,small,b){line-height:1.55}
 .pills{display:flex;gap:var(--x2);overflow-x:auto;margin-inline:calc(var(--x5)*-1);padding-inline:var(--x5);scrollbar-width:none}
 .pills:first-of-type{margin-block-start:var(--x2)}
 .products{display:grid;gap:var(--x3);margin-block-start:var(--x3)}
+.approx{white-space:nowrap}
 .categories{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(calc(var(--x16)*2.5),calc(50% - var(--x2))),1fr));gap:var(--x3);margin-block-start:var(--x3)}
 .categories button{display:grid;justify-items:center;align-content:start;gap:var(--x1);inline-size:100%;block-size:100%;padding:var(--x4) var(--x3);border-radius:var(--r-card);background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);text-align:center}
 html[data-big] .categories button{padding-inline:var(--x1)}

@@ -63,7 +63,7 @@ export function Bill({ onMenu }: { onMenu: () => void }) {
       <h1 id="bill">{t('The bill', 'الفاتورة')}</h1>
       <div className="total" aria-live="polite">
         <dl><dt>{t('Left to pay', 'المتبقي')}</dt><dd className="ui-num">{main(bill.remainingMinor)}</dd></dl>
-        {second(bill.remainingMinor) && <p><span className="ui-num">≈ {second(bill.remainingMinor)}</span></p>}
+        {second(bill.remainingMinor) && <p><span className="approx">≈ <span className="ui-num">{second(bill.remainingMinor)}</span></span></p>}
         <Meter label={t(`${main(bill.paidMinor)} of ${main(bill.dueMinor)} paid`, `دُفع ${main(bill.paidMinor)} من ${main(bill.dueMinor)}`)} parts={[{ value: bill.paidMinor / bill.dueMinor, tone: 'paid' }, { value: bill.reservedMinor / bill.dueMinor, tone: 'held' }]} />
         <p><span>{t('Paid', 'مدفوع')} <span className="ui-num">{main(bill.paidMinor)}</span></span>{bill.reservedMinor > 0 && <span>{t('Being paid', 'قيد الدفع')} <span className="ui-num">{main(bill.reservedMinor)}</span></span>}<span>{t('Total', 'المجموع')} <span className="ui-num">{main(bill.dueMinor)}</span></span></p>
       </div>
@@ -97,7 +97,7 @@ export function Bill({ onMenu }: { onMenu: () => void }) {
           {([['WHISH', 'phone'], ...(tax.whishQr ? [['WHISH_QR', 'phone']] : []), ['CASH_AT_TABLE', 'cash']] as [Method, 'phone' | 'cash'][]).map(([k, icon]) => <button type="button" key={k} aria-pressed={method === k} onClick={() => setMethod(k)}><Icon name={icon} />{tx(methodName[k])}<i>{method === k && <Icon name="check" size="sm" />}</i></button>)}
         </div>
         <Button price={main(amount + tipMinor)} disabled={amount <= 0 || tooMuch} onClick={pay}>{method === 'CASH_AT_TABLE' ? t('Call the waiter', 'نادِ النادل') : t('Pay', 'ادفع')}</Button>
-        {second(amount + tipMinor) && <p className="hint"><span className="ui-num">≈ {second(amount + tipMinor)}</span></p>}
+        {second(amount + tipMinor) && <p className="hint"><span className="approx">≈ <span className="ui-num">{second(amount + tipMinor)}</span></span></p>}
         {inPrices(bill, t).length > 0 && <p className="hint extras">{inPrices(bill, t).map(([name, n]) => <span key={name}>{name} <span className="ui-num">{main(n)}</span></span>)}</p>}
       </>}
     </section>

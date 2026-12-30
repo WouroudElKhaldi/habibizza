@@ -59,7 +59,7 @@ export function Basket({ adding, sending, onSend, onEdit, onMenu }: { adding: st
       })}
       {lines.length > 0 && (
         <div className="send">
-          <dl><dt>{t('This round', 'هذه الجولة')}</dt><dd className="ui-num">{main(total)}{second(total) && <small>≈ {second(total)}</small>}</dd></dl>
+          <dl><dt>{t('This round', 'هذه الجولة')}</dt><dd><span className="ui-num">{main(total)}</span>{second(total) && <small className="approx">≈ <span className="ui-num">{second(total)}</span></small>}</dd></dl>
           {!session.approved && session.rounds === 0 && world.settings.approveFirstRound && <Notice icon="person">{t('A waiter says yes to your first round. After that it goes straight to the kitchen.', 'يوافق النادل على جولتكم الأولى، وبعدها تصل الطلبات مباشرة إلى المطبخ.')}</Notice>}
           {quote.discountMinor > 0 && <p className="hint">{t('Includes your discount:', 'يشمل الخصم:')} <span className="ui-num">{main(quote.discountMinor)}</span></p>}
           {!open && <Notice icon="clock" tone="warning">{t('The kitchen is closed now. Your basket is safe.', 'المطبخ مغلق الآن. سلتك محفوظة.')}{opensAt(world, t)}</Notice>}
