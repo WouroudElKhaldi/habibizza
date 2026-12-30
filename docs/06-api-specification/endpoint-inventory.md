@@ -54,7 +54,7 @@
 
 | Method and path | What it does | Who | Permission | Notes |
 |---|---|---|---|---|
-| `POST /carts` | Create or return my active cart | Customer or guest |  |  |
+| `POST /carts` | Create or return my active cart | Anybody |  |  |
 | `GET /carts/current` | Current cart with a fresh price quote | Customer or guest |  |  |
 | `POST /carts/current/items` | Add an item | Customer or guest |  | needs Idempotency-Key |
 | `PATCH /carts/current/items/{id}` | Change quantity or choices | Customer or guest |  |  |

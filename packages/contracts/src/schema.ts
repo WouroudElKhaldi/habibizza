@@ -3161,8 +3161,13 @@ export interface components {
             /** Format: uuid */
             guestId: string | null;
             variantNameAr: string | null;
-            otherHalfName: string | null;
-            otherHalfNameAr: string | null;
+            otherHalfName?: string | null;
+            otherHalfNameAr?: string | null;
+            /** @description What ran out on this line */
+            missing?: {
+                name: string;
+                nameAr: string | null;
+            }[];
         };
         Cart: {
             /** Format: uuid */

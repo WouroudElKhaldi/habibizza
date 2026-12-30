@@ -11186,6 +11186,22 @@ components:
           type:
           - string
           - "null"
+        missing:
+          type: array
+          description: What ran out on this line
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              name:
+                type: string
+              nameAr:
+                type:
+                - string
+                - "null"
+            required:
+            - name
+            - nameAr
       required:
       - id
       - productId
@@ -11208,8 +11224,6 @@ components:
       - isHalal
       - guestId
       - variantNameAr
-      - otherHalfName
-      - otherHalfNameAr
     Cart:
       type: object
       additionalProperties: false
