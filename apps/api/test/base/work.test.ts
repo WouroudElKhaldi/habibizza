@@ -113,7 +113,7 @@ describe('business settings', () => {
   beforeAll(() => db.apart.setting.createMany({ data: Object.entries(seeded).map(([key, value]) => ({ key, value })) }))
   it('are the same as in the seed, and all of them are readable', async () => {
     expect([...settingKeys].sort()).toEqual(Object.keys(seeded).sort())
-    for (const key of settingKeys) expect(await setting(db, key)).toBe(seeded[key])
+    for (const key of settingKeys) expect(await setting(db, key)).toEqual(seeded[key])
   })
   it('change with a version and leave a trace without private text', async () => {
     await changeSetting(db, 'tables.payAt', 'BEFORE', 1)
