@@ -14,8 +14,8 @@ const freePort = () => new Promise<number>((done, fail) => {
 
 export default async function setup(project: TestProject) {
   const folder = mkdtempSync(path.join(tmpdir(), 'hbz-db-')), port = await freePort()
-  const { server } = await startServer(path.join(folder, 'data'), port, true)
-  const stop = async () => { await server.stop(); rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) }
+  const { stop: end } = await startServer(path.join(folder, 'data'), port, true)
+  const stop = async () => { await end(); rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }) }
   try {
     // Migrated once; every test file works in a copy.
     await setUpUsers(localUrl('postgres', port, 'postgres'), 'migrated', localPasswords)

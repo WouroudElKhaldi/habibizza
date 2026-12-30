@@ -14,6 +14,19 @@ export type Passwords = Record<User, string>
 export const localPasswords: Passwords = { app: 'local_only', migrate: 'local_only', report: 'local_only' }
 export const localUrl = (user: User | 'postgres', port: number, database = DATABASE) => `postgresql://${user}:local_only@127.0.0.1:${port}/${database}`
 
+/**
+ * On Windows the package ends PostgreSQL by force, and 18 can start one more helper in that moment. It keeps the port and the files,
+ * and the database would not start again. So: whoever still belongs to a dead owner of this port is ended.
+ */
+function endLeftovers(port: number) {
+  if (process.platform !== 'win32') return
+  const script = `$ErrorActionPreference='SilentlyContinue'
+    foreach ($id in (Get-NetTCPConnection -State Listen -LocalPort ${port}).OwningProcess | Select-Object -Unique) {
+      if (-not (Get-Process -Id $id)) { Get-CimInstance Win32_Process -Filter "Name='postgres.exe' AND ParentProcessId=$id" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force } }
+    }; exit 0`
+  execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { stdio: 'ignore' })
+}
+
 /** `throwaway` is for tests: faster, because nothing has to survive a power cut. */
 export async function startServer(folder: string, port: number, throwaway = false) {
   const server = new EmbeddedPostgres({
@@ -25,8 +38,9 @@ export async function startServer(folder: string, port: number, throwaway = fals
   })
   const isNew = !existsSync(path.join(folder, 'PG_VERSION'))
   if (isNew) await server.initialise()
+  endLeftovers(port)
   await server.start()
-  return { server, isNew }
+  return { server, isNew, stop: async () => { await server.stop(); endLeftovers(port) } }
 }
 
 /** Makes the three users and the database. Needs an administrator address; safe to run again. */

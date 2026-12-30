@@ -9,11 +9,11 @@ const home = path.resolve(api, '../../infra/local')
 mkdirSync(home, { recursive: true })
 writeFileSync(path.join(home, '.gitignore'), '*\n')
 
-const { server } = await startServer(path.join(home, 'postgres'), port)
+const { stop: end } = await startServer(path.join(home, 'postgres'), port)
 await setUpUsers(localUrl('postgres', port, 'postgres'), DATABASE, localPasswords)
 await migrate(localUrl('migrate', port))
 console.log(`Database ready. DATABASE_URL=${localUrl('app', port)}`)
 
-const stop = async () => { await server.stop(); process.exit(0) }
+const stop = async () => { await end(); process.exit(0) }
 process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
