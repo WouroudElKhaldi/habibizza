@@ -5,8 +5,9 @@ import { makeAccess } from '../../src/modules/auth/secrets.ts'
 import { listen } from '../base/listen.ts'
 import { restaurant } from '../base/people.ts'
 import { order } from '../money/order.ts'
+import { need } from '../rules/screens.ts'
 
-type Trip = { id: string; orderNumber: string; status: string; riderName: string | null; address: Record<string, unknown>; collectMinor: number }
+type Trip = { id: string; orderNumber: string; status: string; riderName: string | null; address: Record<string, unknown>; collectMinor: number; orderStatus: string; dueAt: string; items: { productName: string; quantity: number; containsHaram: string[] }[] }
 type Riders = { items: { id: string; fullName: string; onShift: boolean; running: number }[] }
 type Mine = { status: string; tracking: { handoverCode: string | null; rider: { name: string; latitude: number | null; longitude: number | null; locatedAt: string | null } | null } }
 type Head = Record<string, string>
@@ -57,6 +58,16 @@ describe('giving out trips', () => {
     expect((await give((await placed({ status: 'CANCELLED' })).trip, 'rider')).code).toBe('ORDER_STATE_INVALID')
     expect((await give((await placed({ status: 'PREPARING' })).trip, 'rider')).json.status).toBe('ASSIGNED')
   })
+  it('a rider sees what is in the bag, whether it is ready, and the most urgent first', async () => {
+    const dish = (productName: string, position: number, more: object = {}) => ({ id: newId(), productName, variantName: 'M', basePriceMinor: 825n, unitPriceMinor: 825n, lineTotalMinor: 825n, quantity: 1, position, isHalal: true, ...more }), kept = newId()
+    const later = await placed({ status: 'PREPARING', estimatedReadyAt: seconds(1_800) }), soon = await placed({ estimatedReadyAt: seconds(300), items: { create: [{ ...dish('Diavola', 0), isHalal: false, containsHaram: ['pork'] }, { ...dish('Margherita', 1), id: kept }] } })
+    await give(later.trip, 'second'); await give(soon.trip, 'second')
+    await r.prisma.orderAdjustment.create({ data: { id: newId(), orderId: soon.id, orderItemId: kept, type: 'VOID', amountMinor: 825n, reason: 'Sold out', createdByUserId: ids['manager'] ?? '' } })
+    const list = (await get<{ items: Trip[] }>('second', '/staff/deliveries')).json.items.filter((t) => [later.trip, soon.trip].includes(t.id))
+    expect(list.map((t) => [t.id, t.orderStatus, t.collectMinor, t.items.map((i) => [i.productName, i.quantity, i.containsHaram])])).toEqual([[soon.trip, 'READY', 825, [['Diavola', 1, ['pork']]]], [later.trip, 'PREPARING', 1_650, []]])
+    expect(Object.keys(need(list[0]).address).toSorted()).toEqual(['area', 'city', 'contactName', 'contactPhone', 'instructions', 'latitude', 'line1', 'line2', 'longitude', 'note'])
+    for (const { trip } of [later, soon]) await give(trip, 'manager')
+  })
   it('a rider sees only their own trips, the desk all of the branch', async () => {
     const [a, b, c] = [await placed(), await placed(), await placed({}, r.B)]
     await give(a.trip, 'rider'); await give(b.trip, 'second')
@@ -85,7 +96,7 @@ describe('on the way', () => {
     const code = (await mine()).tracking.handoverCode ?? ''
     expect(code).toMatch(/^\d{4}$/)
     const done = await go(trip, 'DELIVERED', { handoverCode: code })
-    expect(done.json).toMatchObject({ status: 'DELIVERED', address: {}, collectMinor: 0 })
+    expect(done.json).toMatchObject({ status: 'DELIVERED', address: {}, items: [], collectMinor: 0 })
     const { order: o, pickedUpAt, arrivedAt, deliveredAt } = await saved(trip)
     expect([o.status, o.completedAt !== null, o.history.at(-1)?.actorUserId, [pickedUpAt, arrivedAt, deliveredAt].every(Boolean)]).toEqual(['DELIVERED', true, ids['rider'], true])
     expect((await get<{ items: Trip[] }>('rider', '/staff/deliveries')).json.items.some((t) => t.id === trip)).toBe(false)

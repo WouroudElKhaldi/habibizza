@@ -19,7 +19,7 @@ import { dueOf } from '../orders/adjust.rules.ts'
 import { actorIn } from '../orders/desk.ts'
 import { endOrder, nowhere } from '../orders/end.ts'
 import { lockOrder, moveOrder, tell } from '../orders/move.ts'
-import { handoverCode } from '../orders/view.ts'
+import { dueAt, handoverCode, linesOf } from '../orders/view.ts'
 import { Books } from '../payments/books.ts'
 import { isPaid } from '../payments/payments.rules.ts'
 import { Promotions } from '../promotions/promotions.ts'
@@ -31,13 +31,15 @@ const before: Partial<Record<DeliveryStatus, readonly DeliveryStatus[]>> = { PIC
 /** A phone may send its position as often as it wants; the map moves this often. */
 const EVERY = 5_000, OLD = 60_000
 
-const parts = { rider: { select: { fullName: true } }, order: { select: { orderNumber: true, status: true, branchId: true, deliveryAddress: true, contactName: true, contactPhone: true, deliveryNote: true, totalMinor: true, adjustments: { select: { amountMinor: true } }, payments: { select: { status: true } } } } } satisfies Prisma.DeliveryInclude
+const parts = { rider: { select: { fullName: true } }, order: { include: { adjustments: true, payments: { select: { status: true } }, branch: { select: { prepMinutes: true } }, items: { orderBy: { position: 'asc' }, include: { customizations: { orderBy: { id: 'asc' } } } } } } } satisfies Prisma.DeliveryInclude
+const onTheWay = ['line1', 'line2', 'area', 'city', 'latitude', 'longitude', 'instructions'] as const
 const shown = ({ id, status, rider, order: o }: Prisma.DeliveryGetPayload<{ include: typeof parts }>) => {
   // Where a guest lives is only for the way there (T-42).
-  const running = open.includes(o.status) && !over.includes(status)
+  const running = open.includes(o.status) && !over.includes(status), at = (o.deliveryAddress ?? {}) as Prisma.JsonObject
   return {
-    id, orderNumber: String(o.orderNumber), status, riderName: rider?.fullName ?? null, collectMinor: running && !o.payments.some((p) => isPaid(p.status)) ? Number(dueOf(o)) : 0,
-    address: running ? { ...(o.deliveryAddress as Prisma.JsonObject | null), contactName: o.contactName, contactPhone: o.contactPhone, note: o.deliveryNote } : {},
+    id, orderNumber: String(o.orderNumber), orderStatus: o.status, createdAt: o.createdAt.toISOString(), dueAt: dueAt(o).toISOString(), status, riderName: rider?.fullName ?? null, collectMinor: running && !o.payments.some((p) => isPaid(p.status)) ? Number(dueOf(o)) : 0,
+    address: running ? { ...Object.fromEntries(onTheWay.map((k) => [k, at[k] ?? null])), contactName: o.contactName, contactPhone: o.contactPhone, note: o.deliveryNote } : {},
+    items: running ? linesOf(o) : [],
   }
 }
 
@@ -60,12 +62,12 @@ export class Deliveries {
     return { ...(await this.db.q.delivery.findUniqueOrThrow({ where: { id } })), branchId: found.order.branchId, orderStatus: facts.status }
   }
 
-  /** Whoever gives out trips sees all of them, a rider only their own. */
+  /** Whoever gives out trips sees all of them, a rider only their own. The most urgent first. */
   async list({ query }: Input) {
     const { userId, access } = me(), branches = branchFilter('deliveries.read', query['branchId'] as string | undefined), given = access.get('deliveries.assign')
     const mine: Prisma.DeliveryWhereInput = given === 'everywhere' ? {} : { OR: [{ riderUserId: userId }, { order: { branchId: { in: [...(given ?? [])] } } }] }
     const rows = await this.db.q.delivery.findMany({ where: { AND: [mine, { status: { notIn: [...over] }, order: { ...(branches ? { branchId: { in: branches } } : {}), status: { in: [...open] } } }] }, include: parts, orderBy: { id: 'asc' }, take: 200 })
-    return { items: rows.map(shown), today: await this.today(userId) }
+    return { items: rows.map(shown).toSorted((a, b) => a.dueAt.localeCompare(b.dueAt)), today: await this.today(userId) }
   }
   /** Cash stays in the pocket of the rider until the till has taken it, also overnight. */
   private async today(userId: string) {

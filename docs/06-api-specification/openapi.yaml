@@ -14405,20 +14405,93 @@ components:
           type:
           - string
           - 'null'
+        orderStatus:
+          type: string
+          enum:
+          - PENDING
+          - PAYMENT_FAILED
+          - CONFIRMED
+          - PREPARING
+          - READY
+          - OUT_FOR_DELIVERY
+          - DELIVERED
+          - REJECTED
+          - CANCELLED
+          - REFUNDED
+          description: READY means that the food can be picked up
+        createdAt:
+          type: string
+          format: date-time
+          description: When the guest ordered
+        dueAt:
+          type: string
+          format: date-time
+          description: When the food should be ready. The list has the most urgent first
         address:
           type: object
-          additionalProperties: true
+          additionalProperties: false
+          description: "Only while the trip is running, afterwards empty (T-42)"
+          properties:
+            line1:
+              type:
+              - string
+              - 'null'
+            line2:
+              type:
+              - string
+              - 'null'
+            area:
+              type:
+              - string
+              - 'null'
+            city:
+              type:
+              - string
+              - 'null'
+            latitude:
+              type:
+              - number
+              - 'null'
+            longitude:
+              type:
+              - number
+              - 'null'
+            instructions:
+              type:
+              - string
+              - 'null'
+            contactName:
+              type:
+              - string
+              - 'null'
+            contactPhone:
+              type:
+              - string
+              - 'null'
+            note:
+              type:
+              - string
+              - 'null'
+        items:
+          type: array
+          description: "What is in the bag. Empty after the trip"
+          items:
+            $ref: '#/components/schemas/OrderLine'
         collectMinor:
           type: integer
           format: int64
           minimum: 0
-          description: Minor units, for example cents
+          description: What the rider takes at the door, in minor units. 0 on a running trip means that nothing is to be paid any more
       required:
       - id
       - orderNumber
       - status
       - riderName
+      - orderStatus
+      - createdAt
+      - dueAt
       - address
+      - items
       - collectMinor
     DeliveryList:
       type: object

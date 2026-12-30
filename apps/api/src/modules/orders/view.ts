@@ -33,6 +33,8 @@ const line = (i: Item) => ({
   quantity: i.quantity, unitPriceMinor: Number(i.unitPriceMinor), lineTotalMinor: Number(i.lineTotalMinor), guestId: i.tableGuestId, guestName: i.guestName, kitchenStage: i.kitchenStage,
   allergens: i.allergens, containsHaram: i.containsHaram, isHalal: i.isHalal, removed: i.removedNames, removedAr: i.removedNamesAr,
 })
+/** What is still in the order, without what was taken off. */
+export const linesOf = (o: Pick<Row, 'items' | 'adjustments'>) => o.items.filter((i) => !o.adjustments.some((a) => a.type === 'VOID' && a.orderItemId === i.id)).map(line)
 const canCancel = (o: Row, now: Date) => { try { transition(factsOf(o), 'CANCELLED', { type: 'CUSTOMER' }, now); return true } catch (e) { if (e instanceof DomainError) return false; throw e } }
 
 /** An order as guests and staff read it. With `keys` for the guest: only they get the code for the rider. */
@@ -43,7 +45,7 @@ export function shown(o: Row, keys?: Keys, now = new Date()) {
     id: o.id, orderNumber: String(o.orderNumber), status: o.status, fulfilment: o.fulfilment, createdAt: o.createdAt.toISOString(), branchId: o.branchId, branchName: o.branch.name, branchNameAr: o.branch.nameAr,
     tableNumber: o.tableSession?.table.number ?? null, roundNumber: o.roundNumber, paymentMethod: o.paymentMethod, paymentStatus: paid?.status ?? null, canCancel: canCancel(o, now),
     rejectReason: o.history.find((h) => h.toStatus === 'REJECTED')?.reason ?? null,
-    items: o.items.filter((i) => !o.adjustments.some((a) => a.type === 'VOID' && a.orderItemId === i.id)).map(line),
+    items: linesOf(o),
     totals: { subtotalMinor: n(o.subtotalMinor), discountMinor: n(o.discountMinor), deliveryFeeMinor: n(o.deliveryFeeMinor), serviceChargeMinor: n(o.serviceChargeMinor), taxMinor: n(o.taxMinor), taxIncludedMinor: n(o.taxIncludedMinor), tipMinor: n(o.tipMinor), totalMinor: n(dueOf(o)), adjustmentsMinor: n(o.totalMinor - dueOf(o)), currency: o.currency },
     timeline: o.history.toReversed().map((h) => ({ status: h.toStatus, at: h.createdAt.toISOString() })),
     tracking: {

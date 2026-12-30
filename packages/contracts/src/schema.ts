@@ -4244,12 +4244,39 @@ export interface components {
             /** @enum {string} */
             status: "UNASSIGNED" | "ASSIGNED" | "PICKED_UP" | "ARRIVED" | "DELIVERED" | "FAILED";
             riderName: string | null;
+            /**
+             * @description READY means that the food can be picked up
+             * @enum {string}
+             */
+            orderStatus: "PENDING" | "PAYMENT_FAILED" | "CONFIRMED" | "PREPARING" | "READY" | "OUT_FOR_DELIVERY" | "DELIVERED" | "REJECTED" | "CANCELLED" | "REFUNDED";
+            /**
+             * Format: date-time
+             * @description When the guest ordered
+             */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the food should be ready. The list has the most urgent first
+             */
+            dueAt: string;
+            /** @description Only while the trip is running, afterwards empty (T-42) */
             address: {
-                [key: string]: unknown;
+                line1?: string | null;
+                line2?: string | null;
+                area?: string | null;
+                city?: string | null;
+                latitude?: number | null;
+                longitude?: number | null;
+                instructions?: string | null;
+                contactName?: string | null;
+                contactPhone?: string | null;
+                note?: string | null;
             };
+            /** @description What is in the bag. Empty after the trip */
+            items: components["schemas"]["OrderLine"][];
             /**
              * Format: int64
-             * @description Minor units, for example cents
+             * @description What the rider takes at the door, in minor units. 0 on a running trip means that nothing is to be paid any more
              */
             collectMinor: number;
         };
