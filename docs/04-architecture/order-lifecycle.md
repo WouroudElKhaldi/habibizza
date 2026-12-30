@@ -45,6 +45,9 @@ Every other change is refused with `ORDER_STATE_INVALID`.
 ## One dish taken off
 The whole order is calculated again from the dishes that are left, at the prices they were ordered at. A percentage counts on the new subtotal. A discount with a minimum falls away when the new subtotal is below it. Money already paid above the new total becomes a refund request; it is never moved to another guest's part.
 
+## A round of a table is cancelled
+Like a dish that is taken off: not while somebody pays a part of it (`SHARE_LOCKED`), parts whose time is over end, and what guests paid for the round becomes a refund request for each of them.
+
 ## Half and half
 Both halves have the same size. The dearer half sets the price, and what is added is paid once. Halal, allergens and stock follow both halves.
 

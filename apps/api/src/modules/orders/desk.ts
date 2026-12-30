@@ -11,7 +11,7 @@ import { may } from '../access/access.rules.ts'
 import { stillMay } from '../access/still.ts'
 import { Books } from '../payments/books.ts'
 import { Promotions } from '../promotions/promotions.ts'
-import { adjustOrder, type Adjustment } from './adjust.ts'
+import { adjustOrder, cancelOrder, type Adjustment } from './adjust.ts'
 import { endOrder, nowhere } from './end.ts'
 import { inKitchen, lockOrder, moveOrder, showStage, tell } from './move.ts'
 import { dishSteps, followDishes, moveDish, type Actor } from './orders.rules.ts'
@@ -98,7 +98,7 @@ export class Desk {
     })
   }
   reject({ params, body }: Input<{ reason: string }>) { const reason = reasonOf(body); return this.change(params['id'] ?? '', 'orders.accept', ({ id }, by) => endOrder(this, id, 'REJECTED', by, reason)) }
-  cancel({ params, body }: Input<{ reason: string }>) { const reason = reasonOf(body); return this.change(params['id'] ?? '', 'orders.cancel', ({ id }, by) => endOrder(this, id, 'CANCELLED', by, reason)) }
+  cancel({ params, body }: Input<{ reason: string }>) { const reason = reasonOf(body); return this.db.transaction(async () => { await cancelOrder(this, params['id'] ?? '', actorIn, reason); return this.read(params['id'] ?? '') }) }
   /** By hand, when nobody uses the kitchen screen. The dishes follow, or the kitchen would still show them. */
   status({ params, body: { to, version } }: Input<{ to: OrderStatus; version: number }>) {
     return this.change(params['id'] ?? '', 'orders.progress', async (o, by) => {

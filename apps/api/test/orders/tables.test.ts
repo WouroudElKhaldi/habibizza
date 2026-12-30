@@ -300,6 +300,47 @@ describe('a bill that is corrected', () => {
     await adjust(x, { type: 'DISCOUNT', amountMinor: 120 })
     expect(await refundsOf(share.id)).toEqual([500, 120])
   })
+  const stop = async (orderId: string) => (await staff('manager', 'POST', `/staff/orders/${orderId}/cancel`, { reason: 'The oven broke' })).code ?? (await s.db.apart.order.findUniqueOrThrow({ where: { id: orderId } })).status
+  it('a round that is cancelled goes back to who paid it, and what is still open costs nothing', async () => {
+    const x = await eating('Omar', 'Lina'), [omar, lina] = x.phones, first = need((await look(omar)).rounds[0])
+    await puts(omar)
+    const second = await sends(omar), one = await takes(omar, need(first.items.find((i) => i.guestId === omar.id)).id)
+    // Omar pays now, so nothing changes under his hands.
+    expect(await stop(first.id)).toBe('SHARE_LOCKED')
+    await cash(one.id, one.amountMinor)
+    const two = await takes(omar, need(second.items[0]).id)
+    await cash(two.id, two.amountMinor)
+    expect(await stop(first.id)).toBe('CANCELLED')
+    expect([await refundsOf(one.id), await refundsOf(two.id)]).toEqual([[one.amountMinor], []])
+    expect((await look(need(lina))).bill).toMatchObject({ remainingMinor: 0, paidMinor: two.amountMinor, totals: { totalMinor: two.amountMinor } })
+    // Later the other round gets cheaper too. That is other money.
+    expect((await staff('manager', 'POST', `/staff/orders/${second.id}/adjustments`, { type: 'DISCOUNT', amountMinor: 100, reason: 'Sorry' })).status).toBe(201)
+    expect([await refundsOf(one.id), await refundsOf(two.id)]).toEqual([[one.amountMinor], [100]])
+  })
+  it('one part for two rounds: each goes back once, whichever is corrected first', async () => {
+    const x = await eating('Omar'), [omar] = x.phones, first = need((await look(omar)).rounds[0])
+    await puts(omar)
+    const second = await sends(omar), all = (await omar.go<Share>('POST', '/shares', { mode: 'FULL' })).json
+    await cash(all.id, all.amountMinor)
+    expect(await stop(first.id)).toBe('CANCELLED')
+    await staff('manager', 'POST', `/staff/orders/${second.id}/adjustments`, { type: 'DISCOUNT', amountMinor: 100, reason: 'Sorry' })
+    expect(await refundsOf(all.id)).toEqual([first.totals.totalMinor, 100])
+  })
+  it('nobody pays for a round that is cancelled: a part whose time is over ends with it', async () => {
+    const x = await eating('Omar'), [omar] = x.phones, round = need((await look(omar)).rounds[0]), old = (await omar.go<Share>('POST', '/shares', { mode: 'FULL' })).json
+    await s.db.apart.billShare.update({ where: { id: old.id }, data: { lockedUntil: new Date(Date.now() - 1_000) } })
+    expect(await stop(round.id)).toBe('CANCELLED')
+    expect((await cash(old.id, old.amountMinor)).code).toBe('ORDER_STATE_INVALID')
+  })
+  it('cash and a cancelled round at the same moment: the money is taken and asked back, or not taken', async () => {
+    for (let n = 0; n < 6; n++) {
+      const x = await eating('Omar'), [omar] = x.phones, round = need((await look(omar)).rounds[0]), share = (await omar.go<Share>('POST', '/shares', { mode: 'FULL' })).json
+      await s.db.apart.billShare.update({ where: { id: share.id }, data: { lockedUntil: new Date(Date.now() - 1_000) } })
+      const [paid, ended] = await Promise.all([cash(share.id, share.amountMinor), stop(round.id)])
+      expect(ended).toBe('CANCELLED')
+      expect([paid.code ?? paid.status, await refundsOf(share.id)]).toEqual(paid.status === 200 ? [200, [share.amountMinor]] : ['ORDER_STATE_INVALID', []])
+    }
+  })
 })
 
 describe('waiters', () => {
