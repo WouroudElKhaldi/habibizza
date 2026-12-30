@@ -12,14 +12,15 @@ import { Allergens, Button, Chip, cx, Dialog, Empty, Field, HalalMark, Icon, Mon
 import { halalOf } from '@/lib/api'
 import { isTopping } from '@hbz/pizza'
 import { Categories } from './Categories'
+import { Choices } from './Choices'
 
-type Tab = 'dishes' | 'categories'
+type Tab = 'dishes' | 'categories' | 'choices'
 export default function MenuPage() {
   const t = useT(), [tab, setTab] = useState<Tab>('dishes')
   if (!fromServer) return <Menu />
-  const tabs = <Segmented label={t('Part of the menu', 'قسم من القائمة')} value={tab} onChange={setTab} options={[{ value: 'dishes', label: t('Dishes', 'الأطباق') }, { value: 'categories', label: t('Categories', 'الفئات') }]} />
+  const tabs = <Segmented label={t('Part of the menu', 'قسم من القائمة')} value={tab} onChange={setTab} options={[{ value: 'dishes', label: t('Dishes', 'الأطباق') }, { value: 'categories', label: t('Categories', 'الفئات') }, { value: 'choices', label: t('Extras and choices', 'الإضافات والخيارات') }]} />
   // Each part is read when it is opened, so a new category is there when you go back to the dishes.
-  return tab === 'categories' ? <Categories tabs={tabs} /> : <Connected make={menuSource}><Menu tabs={tabs} /></Connected>
+  return tab === 'categories' ? <Categories tabs={tabs} /> : tab === 'choices' ? <Choices tabs={tabs} /> : <Connected make={menuSource}><Menu tabs={tabs} /></Connected>
 }
 function Menu({ tabs }: { tabs?: ReactNode }) {
   const t = useT(), say = usePick(), w = useWorld(), act = useSend(), can = useCan()
