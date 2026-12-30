@@ -57,7 +57,7 @@ export function worldFromServer({ restaurant: r, branches, menu, theme, home }: 
     settings: {
       ...blank.settings, currency: r.currency, secondCurrency: r.cashCurrency ?? r.currency, rate: Number(r.exchangeRate?.rate ?? 0), taxMode: r.pricesIncludeTax === false ? 'ADDED' : 'INCLUDED', taxPercent: r.taxPercent ?? 0,
       codLimitMinor: b.codLimitMinor ?? 0, deliveryFeeMinor: b.deliveryFeeMinor ?? 0, minOrderMinor: b.minOrderMinor ?? 0, prepMin: b.prepMinutes ?? blank.settings.prepMin, latitude: b.latitude, longitude: b.longitude, deliveryKm: b.deliveryKm ?? 0, paused: b.isPaused,
-      whishQr: b.paymentMethods?.includes('WHISH_QR') ?? false, whishQrText: '', openHour: (today[0]?.[0] ?? 0) / 60, closeHour: (today.at(-1)?.[1] ?? 0) / 60,
+      whishQr: b.paymentMethods?.includes('WHISH_QR') ?? false, whishQrText: '', payTable: r.payAtTable ?? 'END', openHour: (today[0]?.[0] ?? 0) / 60, closeHour: (today.at(-1)?.[1] ?? 0) / 60,
       contactPhone: phone(b.phone), contactEmail: b.email ?? r.supportEmail, addressEn: b.addressLine, addressAr: b.addressLineAr ?? '',
     },
     hours: { openNow: b.isOpenNow, today, everyDay: Array.from({ length: 7 }, (_, n) => day(n)).every((d) => JSON.stringify(d) === JSON.stringify(today)) },
