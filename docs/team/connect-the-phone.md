@@ -26,4 +26,5 @@
 - Signed-in devices, and ending one (`/auth/sessions`), FR-03.
 - The receipt of an order (`GET /orders/{id}/receipt`), FR-26.
 - Dishes for you (`GET /me/recommendations`), FR-10. Somebody without a delivered order gets an empty list: then the row is not shown.
-- A copy of my data (`POST /me/export`) belongs to phase 16, messages in the app and push to phase 15.
+- Messages about my orders (`GET /me/notifications`, `POST /me/notifications/read`), with the number of new ones; a tap opens the order (`orderId`). The server part is done.
+- A copy of my data (`POST /me/export`) belongs to phase 16, push to phase 15 (it needs a Firebase project of the owner).
