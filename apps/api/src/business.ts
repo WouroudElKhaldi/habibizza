@@ -42,3 +42,6 @@ export async function changeSetting(db: Database, key: SettingKey, value: unknow
     return { key, value, version: version + 1 }
   })
 }
+
+/** Work after midnight still belongs to the day before. */
+export const businessDay = (at: Date, timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(at.getTime() - 4 * 3_600_000))

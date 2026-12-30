@@ -5,6 +5,8 @@ import { lockOrder, moveOrder } from './move.ts'
 import { RETRY_MINUTES, type Actor } from './orders.rules.ts'
 import { returnStock } from './stock.ts'
 
+/** When a trip is over, nobody needs to know any more where the rider was. */
+export const nowhere = { lastLatitude: null, lastLongitude: null, locatedAt: null }
 export type Ending = { books: Books; promotions: Promotions }
 /** Cancelled or rejected: nothing waits for money any more, what was paid goes back by itself, a code may be used again, and what was not started goes back into stock. */
 export async function endOrder({ books, promotions }: Ending, id: string, to: 'CANCELLED' | 'REJECTED', by: Actor, reason: string) {
@@ -12,7 +14,7 @@ export async function endOrder({ books, promotions }: Ending, id: string, to: 'C
   await moveOrder(db, id, to, by, { reason })
   // A link of Whish ends by itself. Until then the guest could still pay there, and that money is found and sent back.
   await db.q.payment.updateMany({ where: { orderId: id, method: { not: 'WHISH' }, status: { in: ['PENDING', 'REQUIRES_ACTION', 'AUTHORIZED'] } }, data: { status: 'CANCELLED', nextCheckAt: null } })
-  await db.q.delivery.updateMany({ where: { orderId: id, status: { in: ['PICKED_UP', 'ARRIVED'] } }, data: { status: 'FAILED', failureReason: reason.slice(0, 200) } })
+  await db.q.delivery.updateMany({ where: { orderId: id, status: { in: ['PICKED_UP', 'ARRIVED'] } }, data: { status: 'FAILED', failureReason: reason.slice(0, 200), ...nowhere } })
   await returnStock(db, id)
   await promotions.giveBack(id)
   await books.giveBackOrder(id, reason)

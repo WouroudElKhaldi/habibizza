@@ -1,5 +1,5 @@
 import { Controller, Inject } from '@nestjs/common'
-import { setting } from '../../business.ts'
+import { businessDay, setting } from '../../business.ts'
 import { DomainError } from '../../errors.ts'
 import type { PaymentMethod } from '../../generated/prisma/enums.ts'
 import { route, type Input, type Next, type Request, type Response } from '../../http.ts'
@@ -190,8 +190,6 @@ export class Payments {
     return due.length + back.length > 0
   }
 }
-/** Work after midnight still belongs to the day before. */
-const businessDay = (at: Date, timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(at.getTime() - 4 * 3_600_000))
 
 for (const [i, part] of [Books, Limits, KeyRing, PayAt].entries()) Inject(part)(Payments, undefined, i)
 Controller()(Payments)

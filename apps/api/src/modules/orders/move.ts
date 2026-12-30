@@ -39,7 +39,7 @@ export async function lockOrder(db: Database, id: string) {
   const found = await db.q.$queryRaw<unknown[]>`SELECT id FROM orders WHERE id = ${id}::uuid FOR UPDATE`
   if (!found.length) throw new DomainError('NOT_FOUND')
   const o = await db.q.order.findUniqueOrThrow({ where: { id }, include: factParts })
-  return { id, branchId: o.branchId, version: o.version, facts: factsOf(o), live: [`order:${id}`, `branch:${o.branchId}`, ...(o.tableSessionId ? [`table:${o.tableSessionId}`] : [])] }
+  return { id, branchId: o.branchId, version: o.version, facts: factsOf(o), live: [`order:${id}`, `branch:${o.branchId}`, ...(o.tableSessionId ? [`table:${o.tableSessionId}`] : []), ...(o.delivery?.riderUserId ? [`staff:${o.delivery.riderUserId}`] : [])] }
 }
 /** The only place that writes the status of an order. Status, history, event and audit are saved together. */
 export async function moveOrder(db: Database, id: string, to: OrderStatus, by: Actor, how: How = {}) {

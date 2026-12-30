@@ -11,7 +11,7 @@ import { may } from '../access/access.rules.ts'
 import { stillMay } from '../access/still.ts'
 import { Books } from '../payments/books.ts'
 import { Promotions } from '../promotions/promotions.ts'
-import { endOrder } from './end.ts'
+import { endOrder, nowhere } from './end.ts'
 import { inKitchen, lockOrder, moveOrder, showStage, tell } from './move.ts'
 import { dishSteps, followDishes, moveDish, type Actor } from './orders.rules.ts'
 import { pageAfter, reasonOf } from './orders.ts'
@@ -39,7 +39,7 @@ const kitchenItem = (i: Dish, now = new Date()) => ({
   note: i.note, guestName: i.guestName, quantity: i.quantity, stage: i.kitchenStage, stageChangedAt: i.stageChangedAt?.toISOString() ?? null, dueAt: dueAt(i.order).toISOString(), allergens: i.allergens, containsHaram: i.containsHaram, isHalal: i.isHalal,
 })
 /** Who acts, with what they may do in this branch. */
-const actorIn = (branchId: string): Actor => { const { userId, access } = me(); return { type: 'STAFF', userId, permissions: new Set([...access.keys()].filter((p) => may(access, p, branchId))) } }
+export const actorIn = (branchId: string): Actor => { const { userId, access } = me(); return { type: 'STAFF', userId, permissions: new Set([...access.keys()].filter((p) => may(access, p, branchId))) } }
 
 /** The orders of a branch and its kitchen. */
 export class Desk {
@@ -105,7 +105,7 @@ export class Desk {
       if (stage) await this.db.q.orderItem.updateMany({ where: { orderId: o.id, kitchenStage: { notIn: [stage, 'SERVED'] } }, data: { kitchenStage: stage, stageChangedAt: now } })
       if (stage) await showStage(this.db, o.id)
       if (to === 'OUT_FOR_DELIVERY') await this.db.q.delivery.updateMany({ where: { orderId: o.id, pickedUpAt: null }, data: { status: 'PICKED_UP', pickedUpAt: now } })
-      if (to === 'DELIVERED') await this.db.q.delivery.updateMany({ where: { orderId: o.id, deliveredAt: null }, data: { status: 'DELIVERED', deliveredAt: now } })
+      if (to === 'DELIVERED') await this.db.q.delivery.updateMany({ where: { orderId: o.id, deliveredAt: null }, data: { status: 'DELIVERED', deliveredAt: now, ...nowhere } })
     })
   }
 

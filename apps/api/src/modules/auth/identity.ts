@@ -1,5 +1,6 @@
 import type { Database } from '../../database.ts'
 import { DomainError } from '../../errors.ts'
+import type { Prisma } from '../../generated/prisma/client.ts'
 import type { Person, Request, SignIn } from '../../http.ts'
 import type { Operation } from '../../contract.ts'
 import { accessOf, alsoWith, branchesOf, isOwner, may, needsFreshSignIn, onlyIn, type Holder } from '../access/access.rules.ts'
@@ -11,14 +12,13 @@ const FRESH = 15 * 60_000
 const header = (req: Request, name: string) => { const v = req.headers[name]; return typeof v === 'string' && v ? v : undefined }
 
 /** Everything that decides what a member of the staff may do, read fresh: a change works with the next request. */
-export async function holderOf(db: Database, userId: string): Promise<Holder & { homeScreen: string }> {
-  const u = await db.q.user.findUniqueOrThrow({ where: { id: userId }, select: { staffProfile: { select: { branchId: true } }, overrides: { select: { effect: true, expiresAt: true, permission: { select: { key: true } } } }, roles: { orderBy: { createdAt: 'asc' }, select: { branchId: true, role: { select: { key: true, homeScreen: true, permissions: { select: { permission: { select: { key: true } } } } } } } } } })
-  return {
-    home: u.staffProfile?.branchId ?? null, homeScreen: u.roles[0]?.role.homeScreen ?? 'ADMIN',
-    grants: u.roles.map((r) => ({ key: r.role.key, branchId: r.branchId, permissions: r.role.permissions.map((p) => p.permission.key) })),
-    exceptions: u.overrides.map((o) => ({ permission: o.permission.key, effect: o.effect, expiresAt: o.expiresAt })),
-  }
-}
+export const holderParts = { staffProfile: { select: { branchId: true } }, overrides: { select: { effect: true, expiresAt: true, permission: { select: { key: true } } } }, roles: { orderBy: { createdAt: 'asc' }, select: { branchId: true, role: { select: { key: true, homeScreen: true, permissions: { select: { permission: { select: { key: true } } } } } } } } } satisfies Prisma.UserSelect
+export const holderFrom = (u: Prisma.UserGetPayload<{ select: typeof holderParts }>): Holder & { homeScreen: string } => ({
+  home: u.staffProfile?.branchId ?? null, homeScreen: u.roles[0]?.role.homeScreen ?? 'ADMIN',
+  grants: u.roles.map((r) => ({ key: r.role.key, branchId: r.branchId, permissions: r.role.permissions.map((p) => p.permission.key) })),
+  exceptions: u.overrides.map((o) => ({ permission: o.permission.key, effect: o.effect, expiresAt: o.expiresAt })),
+})
+export const holderOf = async (db: Database, userId: string) => holderFrom(await db.q.user.findUniqueOrThrow({ where: { id: userId }, select: holderParts }))
 export const allPermissions = async (db: Database) => (await db.q.permission.findMany({ select: { key: true } })).map((p) => p.key)
 
 /** Finds out who asks. A customer token never opens a staff route and a staff cookie never a customer route: only what the contract names is looked at. */

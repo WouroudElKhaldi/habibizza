@@ -5,6 +5,7 @@ import { makeAccess, newToken, sha256 } from '../../src/modules/auth/secrets.ts'
 import { lateOrders } from '../../src/modules/orders/end.ts'
 import { Desk } from '../../src/modules/orders/desk.ts'
 import { Promotions } from '../../src/modules/promotions/promotions.ts'
+import { listen as hear } from '../base/listen.ts'
 import { restaurant } from '../base/people.ts'
 import { order } from '../money/order.ts'
 
@@ -259,13 +260,7 @@ describe('the guest', () => {
 })
 
 describe('live', () => {
-  /** Reads a live line until the text appears or it ends. */
-  async function listen(path: string, headers: Head) {
-    const res = await fetch(r.base + path, { headers }), reader = res.body?.getReader(), decode = new TextDecoder()
-    let text = '', ended = false
-    void (async () => { for (;;) { const x = await reader?.read(); if (!x || x.done) break; text += decode.decode(x.value) } ended = true })().catch(() => { ended = true })
-    return { status: res.status, has: (what: string) => expect.poll(() => text, { timeout: 8_000 }).toContain(what), over: () => expect.poll(() => ended, { timeout: 8_000 }).toBe(true), text: () => text, close: () => reader?.cancel() }
-  }
+  const listen = (path: string, headers: Head) => hear(r.base + path, headers)
   it('the guest and the desk hear that an order changed, and nothing about whom', async () => {
     const lina = await guest(), p = await placed({ userId: lina.userId }), phone = await listen(`/orders/${p.id}/events`, lina.headers), desk = await listen('/staff/orders/events', head('cashier'))
     expect([phone.status, desk.status]).toEqual([200, 200])
