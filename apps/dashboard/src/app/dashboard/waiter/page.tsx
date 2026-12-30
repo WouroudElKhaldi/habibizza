@@ -11,10 +11,13 @@ import { FloorNow } from '@/orders/FloorNow'
 import { NewOrder, TableOrders } from '@/orders/TableOrders'
 import { Button, Empty, Icon, Segmented } from '@/ui'
 import { ShiftButton } from '@/shell/Shell'
+import { Connected } from '@/lib/connect'
+import { waiterSource } from '@/office/floor-source'
 
 const tableOf = (w: World, sessionId?: string) => (sessionId ? w.tables.find((x) => x.sessionId === sessionId)?.id : undefined)
 
-export default function Waiter() {
+export default function WaiterPage() { return <Connected make={waiterSource}><Waiter /></Connected> }
+function Waiter() {
   const t = useT(), w = useWorld(), can = useCan(), now = useNow(), drawer = useMyDrawer(), say = usePick(), [kept, setView] = useFloorView(), view = kept === 'list' || kept === 'orders' ? kept : 'plan', [ordering, setOrdering] = useState(false)
   const [open, setOpen] = useState<{ id: string; pay?: boolean } | null>(() => { const id = tableOf(w, w.orders.find((o) => o.id === followedOrder())?.sessionId); return id ? { id, pay: location.search.includes('pay=1') } : null }), [cash, setCash] = useState(false)
   const calls = w.calls.filter((c) => !c.done && w.sessions[c.sessionId]).sort((a, b) => a.at - b.at)

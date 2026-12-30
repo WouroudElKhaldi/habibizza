@@ -4,7 +4,9 @@ import { inDeliveryArea, type Point } from '@/lib/api'
 import { useState } from 'react'
 import { newId, orderTitle, quoteLines, toLbp, type Line, type Order } from '@/lib/api'
 import { clock } from '@/lib/format'
-import { getStore, useAct, useLang, usePick, useT, useWorld } from '@/lib/store'
+import { useBusy, useLang, usePick, useSend, useT, useWorld } from '@/lib/store'
+import { Connected } from '@/lib/connect'
+import { tillSource } from '@/office/floor-source'
 import { live, methodName } from '@/orders/order'
 import { DishRow } from '@/orders/Line'
 import { ChangeAmount, DrawerDialog, PayDialog, useMyDrawer, useSeesExpected, type Due } from '@/orders/Pay'
@@ -17,7 +19,8 @@ import { Button, Chip, Empty, Field, Icon, Money, Segmented } from '@/ui'
 type Tab = 'counter' | 'tables' | 'pickup' | 'delivery'
 const running = (o: Order) => !['DELIVERED', 'CANCELLED', 'REJECTED', 'REFUNDED', 'PAYMENT_FAILED'].includes(o.status)
 
-export default function Till() {
+export default function TillPage() { return <Connected make={tillSource}><Till /></Connected> }
+function Till() {
   const t = useT(), w = useWorld(), drawer = useMyDrawer(), sees = useSeesExpected()
   const [tab, setTab] = useState<Tab>('counter'), [cash, setCash] = useState(false), [due, setDue] = useState<Due | null>(null), [table, setTable] = useState<{ id: string; pay: boolean } | null>(null)
   const pickup = w.orders.filter((o) => o.fulfilment === 'PICKUP' && running(o)), delivery = w.orders.filter((o) => o.fulfilment === 'DELIVERY' && running(o)), open = w.tables.filter((x) => x.sessionId)
@@ -40,17 +43,17 @@ export default function Till() {
 
 const nobody = { name: '', phone: '', line1: '', area: '' }
 function Counter({ onPay }: { onPay: (d: Due) => void }) {
-  const t = useT(), w = useWorld(), act = useAct()
+  const t = useT(), w = useWorld(), post = useSend(), [busy, run] = useBusy()
   const [lines, setLines] = useState<Line[]>([]), [kind, setKind] = useState<'PICKUP' | 'DELIVERY'>('PICKUP'), [who, setWho] = useState(nobody), [pin, setPin] = useState<Point | undefined>()
   const q = quoteLines(w, lines, { fulfilment: kind }), far = kind === 'DELIVERY', ready = lines.length > 0 && (!far || (who.name.trim() && who.phone.trim() && who.line1.trim() && pin && inDeliveryArea(w.settings, pin)))
-  const send = () => {
+  const send = () => run(async () => {
     const id = newId()
-    const ok = act({ type: 'staff.order', id, lines, fulfilment: kind, contact: { name: who.name.trim() || t('Counter', 'الكاونتر'), phone: who.phone.trim() }, ...(far ? { address: { id: newId(), label: 'Phone order', line1: who.line1.trim(), area: who.area.trim(), city: 'Beirut', inZone: true, ...pin } } : {}) }, far ? ['Sent to the kitchen. The rider collects the money.', 'أُرسل إلى المطبخ. السائق يحصّل المبلغ.'] : undefined)
-    const o = ok && getStore().get().orders.find((x) => x.id === id)
-    if (!o) return
+    const ok = await post({ type: 'staff.order', id, lines, fulfilment: kind, contact: { name: who.name.trim() || t('Counter', 'الكاونتر'), phone: who.phone.trim() }, ...(far ? { address: { id: newId(), label: 'Phone order', line1: who.line1.trim(), area: who.area.trim(), city: 'Beirut', inZone: true, ...pin } } : {}) }, far ? ['Sent to the kitchen. The rider collects the money.', 'أُرسل إلى المطبخ. السائق يحصّل المبلغ.'] : undefined)
+    if (!ok) return
     setLines([]); setWho(nobody); setPin(undefined)
-    if (!far) onPay({ title: t(`Order ${o.number}`, `الطلب ${o.number}`), minor: o.quote.totalMinor, orderId: id })
-  }
+    // The number and the price are in the order itself by now.
+    if (!far) onPay({ title: '', minor: 0, orderId: id })
+  })
   const row = (label: string, minor: number) => minor !== 0 && <div className="row between"><span className="muted">{label}</span><Money minor={minor} /></div>
   const f = (k: keyof typeof who) => ({ value: who[k], onChange: (e: { target: { value: string } }) => setWho({ ...who, [k]: e.target.value }) })
   return (
@@ -61,7 +64,7 @@ function Counter({ onPay }: { onPay: (d: Due) => void }) {
         {far ? <div className="stack-s"><div className="two"><Field label={t('Name', 'الاسم')} {...f('name')} /><Field label={t('Phone', 'الهاتف')} type="tel" dir="ltr" {...f('phone')} /></div><Field label={t('Building and floor', 'المبنى والطابق')} {...f('line1')} /><PinPicker {...(pin ? { at: pin } : {})} onPick={setPin} area={who.area} onArea={(area) => setWho({ ...who, area })} /></div> : <Field label={t('Name to call out (optional)', 'الاسم للنداء (اختياري)')} {...f('name')} />}
         {lines.length ? <Draft lines={lines} onChange={setLines} /> : <Empty icon="slice" title={t('Tap a dish to start.', 'اضغط على طبق للبدء.')} />}
         {lines.length > 0 && <div className="sums">{row(t('Subtotal', 'المجموع الفرعي'), q.subtotalMinor)}{row(t('Discount', 'الخصم'), -q.discountMinor)}{row(t('Delivery', 'التوصيل'), q.deliveryFeeMinor)}{row(t('Tax', 'الضريبة'), q.taxMinor)}<div className="row between total"><span>{t('Total', 'المجموع')}</span><Money minor={q.totalMinor} /></div><div className="row between muted"><span /><Money minor={toLbp(q.totalMinor, w.settings.rate)} currency={w.settings.secondCurrency} /></div></div>}
-        <Button tone="primary" wide disabled={!ready} onClick={send}>{far ? t('Send to the kitchen', 'أرسل إلى المطبخ') : t('Send and take payment', 'أرسل واستلم الدفع')}</Button>
+        <Button tone="primary" wide disabled={!ready || busy} onClick={send}>{far ? t('Send to the kitchen', 'أرسل إلى المطبخ') : t('Send and take payment', 'أرسل واستلم الدفع')}</Button>
         {lines.length > 0 && <Button wide onClick={() => setLines([])}>{t('Start over', 'ابدأ من جديد')}</Button>}
       </aside>
     </div>
@@ -69,7 +72,7 @@ function Counter({ onPay }: { onPay: (d: Due) => void }) {
 }
 
 function Waiting({ orders, onPay, empty }: { orders: Order[]; onPay: (d: Due) => void; empty: string }) {
-  const t = useT(), say = usePick(), act = useAct(), [lang] = useLang()
+  const t = useT(), say = usePick(), send = useSend(), [busy, run] = useBusy(), [lang] = useLang()
   if (!orders.length) return <Empty icon="bag" title={empty} />
   return <div className="cards">{orders.map((o) => {
     const paid = o.payment.status === 'CAPTURED'
@@ -79,7 +82,7 @@ function Waiting({ orders, onPay, empty }: { orders: Order[]; onPay: (d: Due) =>
         <ul>{live(o).map((l) => <DishRow key={l.id} l={l} />)}</ul>
         <div className="row between total"><span>{paid ? <Chip tone="good" icon="check">{t('Paid', 'مدفوع')}</Chip> : <Chip tone="warn">{say(methodName[o.payment.method])}</Chip>}</span><Money minor={o.quote.totalMinor} /></div>
         {!paid && o.fulfilment === 'PICKUP' && o.status !== 'PENDING' && <Button tone="primary" onClick={() => onPay({ title: t(`Order ${o.number}`, `الطلب ${o.number}`), minor: o.quote.totalMinor, orderId: o.id })}>{t('Take payment', 'استلم الدفع')}</Button>}
-        {paid && o.fulfilment === 'PICKUP' && o.status === 'READY' && <Button tone="dark" icon="check" onClick={() => act({ type: 'order.handover', id: o.id }, [`Order ${o.number} collected.`, `سُلّم الطلب ${o.number}.`])}>{t('Hand it over', 'سلّم الطلب')}</Button>}
+        {paid && o.fulfilment === 'PICKUP' && o.status === 'READY' && <Button tone="dark" icon="check" disabled={busy} onClick={() => run(() => send({ type: 'order.handover', id: o.id }, [`Order ${o.number} collected.`, `سُلّم الطلب ${o.number}.`]))}>{t('Hand it over', 'سلّم الطلب')}</Button>}
       </article>
     )
   })}</div>
