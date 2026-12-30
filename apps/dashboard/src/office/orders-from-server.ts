@@ -15,7 +15,7 @@ function paid(method: string | null, status: string | null): PayStatus {
 }
 const method = (m: string | null): Order['payment']['method'] => (m === 'ONLINE_CARD' ? 'WHISH' : (m ?? 'CASH_AT_TABLE') as Order['payment']['method'])
 
-const line = (l: Schemas['OrderLine'], since: number): OrderLine => ({
+export const lineFromServer = (l: Schemas['OrderLine'], since: number): OrderLine => ({
   // Both names of a half and half are already in the name, so there is no second pizza to look up.
   id: l.id, pick: { productId: '', size: 'ONE', choices: [], removed: [] }, qty: l.quantity, name: both(l.productName, l.productNameAr), variantName: both(l.variantName, l.variantNameAr),
   labels: l.choices.map((c, i) => both(c, l.choicesAr[i])), removed: l.removed.map((r, i) => both(r, l.removedAr[i])), unitMinor: l.unitPriceMinor, totalMinor: l.lineTotalMinor, stage: l.kitchenStage, stageAt: since,
@@ -29,7 +29,7 @@ export function orderFromServer(s: Staff, prepMin: number): Order {
     id: o.id, number: Number(o.orderNumber), status: o.status, fulfilment: o.fulfilment, source: (s.source === 'WEB' ? 'APP' : s.source) as Source, contact: { name: s.contactName ?? '', phone: s.contactPhone ?? '' }, version: s.version,
     ...(s.tableNumber ? { tableNumber: s.tableNumber } : {}), ...(o.roundNumber ? { round: o.roundNumber } : {}), ...(s.note ? { note: s.note } : {}), ...(s.scheduledFor ? { scheduledFor: at(s.scheduledFor) } : {}),
     ...(to ? { address: { id: o.id, label: to.label ?? '', line1: [to.line1, to.line2].filter(Boolean).join(', '), area: to.area ?? '', city: to.city ?? '', inZone: true, ...(to.instructions ? { instructions: to.instructions } : {}), ...(typeof to.latitude === 'number' && typeof to.longitude === 'number' ? { latitude: to.latitude, longitude: to.longitude } : {}) } } : {}),
-    lines: o.items.map((l) => line(l, at(o.tracking.stageStartedAt) || made)), quote: o.totals, payment: { method: method(o.paymentMethod), status: paid(o.paymentMethod, o.paymentStatus) },
+    lines: o.items.map((l) => lineFromServer(l, at(o.tracking.stageStartedAt) || made)), quote: o.totals, payment: { method: method(o.paymentMethod), status: paid(o.paymentMethod, o.paymentStatus) },
     createdAt: made, dueAt: at(s.dueAt), etaMin: prepMin, history: s.history.map((h) => ({ status: h.toStatus, at: at(h.at), by: h.actor, ...(h.reason ? { reason: h.reason } : {}) })),
     ...(o.fulfilment === 'DELIVERY' ? { delivery: { ...(d ? { id: d.id } : {}), status: d?.status ?? 'UNASSIGNED', code: '', ...(d?.riderUserId ? { riderId: d.riderUserId } : {}), ...(d?.riderName ? { riderName: d.riderName } : {}) } } : {}),
     stageStartedAt: at(o.tracking.stageStartedAt) || made, stageExpectedSec: o.tracking.stageExpectedSec ?? 0, auto: false,

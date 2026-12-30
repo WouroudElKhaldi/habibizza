@@ -25,17 +25,30 @@ export function service() {
       if (!mine) throw new ApiError('FORBIDDEN', 403, 'This person works in no branch')
       const menu = await api.get('/menu', { query: { branchId: mine.branch.id }, signal })
       const s = worldFromServer({ restaurant, menu, branches: all.map((b) => b.branch), ...noLook }, mine.branch.id)
-      const part: Part = { branch: s.branch, branches: s.branches, products: s.products, soldOut: s.soldOut, soldOutProducts: s.soldOutProducts, settings: { ...s.settings, autoRejectMin: mine.acceptTimeoutMin, approveFirstRound: mine.approveFirstRound }, ...(s.hours ? { hours: s.hours } : {}) }
+      const part: Part = { branch: s.branch, branches: s.branches, products: s.products, soldOut: s.soldOut, soldOutProducts: s.soldOutProducts, settings: { ...s.settings, autoRejectMin: mine.acceptTimeoutMin, approveFirstRound: mine.approveFirstRound, whishQrText: mine.whishQrText ?? '' }, ...(s.hours ? { hours: s.hours } : {}) }
       kept = { until: Date.now() + 60_000, asked, part }
       return part
     },
   }
 }
+/** Answers that change rarely are asked once a minute, not after every event. Ask without a signal: whoever leaves must not take the answer away from the next one. The server checks every right again anyway. */
+export function kept() {
+  const all = new Map<string, { until: number; answer: Promise<unknown> }>()
+  const ask = <T>(name: string, question: () => Promise<T>): Promise<T> => {
+    const old = all.get(name)
+    if (old && old.until > Date.now()) return old.answer as Promise<T>
+    const answer = question()
+    all.set(name, { until: Date.now() + 60_000, answer })
+    answer.catch(() => all.delete(name))
+    return answer
+  }
+  return Object.assign(ask, { forget: () => all.clear() })
+}
 const SOON = 6_000
 /** Hears at once what happened in this branch. An event only says that something changed; the page asks again. */
-function follow(branch: () => string, again: () => void, menuChanged: () => void) {
+export function follow(branch: () => string, again: () => void, menuChanged: () => void, line: '/staff/orders/events' | '/staff/deliveries/events' = '/staff/orders/events') {
   let first = true, later: ReturnType<typeof setTimeout> | undefined
-  const stop = api.listen(`/staff/orders/events?branchId=${branch()}`, {
+  const stop = api.listen(`${line}?branchId=${branch()}`, {
     event: (e) => {
       // The server keeps the menu of the guests for five seconds, so it is asked once more after that.
       if (e.event === 'menu.availability') { menuChanged(); clearTimeout(later); later = setTimeout(() => { menuChanged(); again() }, SOON) }
@@ -80,15 +93,12 @@ export function kitchenSource(): Source {
 const running = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY'] as const
 const riderRole: Role = { id: 'rider', key: 'rider', name: 'Rider', home: 'RIDER', permissions: [], system: true }
 /** The orders that are not finished, all pages of them. */
-async function open(branchId: string, signal: AbortSignal) {
+export async function openOrders(branchId: string, signal: AbortSignal) {
   const rows: Schemas['StaffOrder'][] = [], page = async (status: (typeof running)[number], cursor?: string): Promise<void> => { const r = await api.get('/staff/orders', { query: { branchId, status, limit: 100, ...(cursor ? { cursor } : {}) }, signal }); rows.push(...r.items); if (r.nextCursor) await page(status, r.nextCursor) }
   await Promise.all(running.map((s) => page(s)))
   // One that moved on between two questions came twice: the newer one counts.
   return [...rows.reduce((m, r) => { const old = m.get(r.order.id); return !old || old.version < r.version ? m.set(r.order.id, r) : m }, new Map<string, Schemas['StaffOrder']>()).values()]
 }
-
-/** Until the server knows riders, the page works without them. */
-const noRiders = (e: unknown): Schemas['RiderList'] => { if (e instanceof ApiError && e.status === 404) return { items: [] }; throw e }
 
 /** What runs now, and the refunds that wait. The figures come from the reports. */
 export function overviewSource(): Source {
@@ -98,7 +108,7 @@ export function overviewSource(): Source {
     async load(w, signal) {
       const part = await place.read(w, signal), me = await api.get('/staff/me', { signal }), may = (p: string) => me.permissions.includes(p)
       branchId = part.branch
-      const [found, refunds] = await Promise.all([may('orders.read') ? open(branchId, signal) : [], may('refunds.approve') ? api.get('/staff/refunds', { query: { branchId, status: 'REQUESTED', limit: 100 }, signal }) : { items: [] }])
+      const [found, refunds] = await Promise.all([may('orders.read') ? openOrders(branchId, signal) : [], may('refunds.approve') ? api.get('/staff/refunds', { query: { branchId, status: 'REQUESTED', limit: 100 }, signal }) : { items: [] }])
       return { ...part, orders: found.map((r): Order => orderFromServer(r, part.settings.prepMin)), refunds: refunds.items.map(refundFromServer), payments: [] }
     },
     listen: (again) => follow(() => branchId, again, place.forget),
@@ -113,7 +123,7 @@ export function deskSource(): Source {
     async load(w, signal) {
       const part = await place.read(w, signal), me = await api.get('/staff/me', { signal })
       branchId = part.branch
-      const [found, riders] = await Promise.all([open(branchId, signal), me.permissions.includes('deliveries.assign') ? api.get('/staff/riders', { query: { branchId }, signal }).catch(noRiders) : { items: [] }])
+      const [found, riders] = await Promise.all([openOrders(branchId, signal), me.permissions.includes('deliveries.assign') ? api.get('/staff/riders', { query: { branchId }, signal }) : { items: [] }])
       rows = new Map(found.map((r) => [r.order.id, r]))
       return {
         ...part, orders: found.map((r): Order => orderFromServer(r, part.settings.prepMin)), roles: [riderRole],

@@ -9,10 +9,14 @@ import { branchesNow } from './people-source'
 export const tableFromServer = (t: Schemas['DiningTable']): Table => ({ id: t.id, number: t.number, seats: t.seats, token: t.qrUrl.split('/').at(-1) ?? '', url: t.qrUrl, state: t.state, ...(t.sessionId ? { sessionId: t.sessionId } : {}) })
 /** The floor plan and the tables of this branch. */
 export async function planNow(branchId: string, signal: AbortSignal) {
-  // The plan first: tables that come in between are then newer than it, and saving is refused instead of taking them away.
-  const plan = await api.get('/staff/branches/{id}/plan', { path: { id: branchId }, signal }), { items } = await api.get('/staff/tables', { query: { branchId }, signal })
-  return { plan: { version: plan.version, floors: plan.floors as unknown as Floor[] }, tables: items.map(tableFromServer) }
+  return { plan: await planOf(branchId, signal), tables: await tablesOf(branchId, signal) }
 }
+export async function planOf(branchId: string, signal?: AbortSignal) {
+  // The plan first: tables that come in between are then newer than it, and saving is refused instead of taking them away.
+  const plan = await api.get('/staff/branches/{id}/plan', { path: { id: branchId }, ...(signal ? { signal } : {}) })
+  return { version: plan.version, floors: plan.floors as unknown as Floor[] }
+}
+export const tablesOf = async (branchId: string, signal: AbortSignal) => (await api.get('/staff/tables', { query: { branchId }, signal })).items.map(tableFromServer)
 export function planSource(): Source {
   let branchId = '', known = new Set<string>()
   return {
