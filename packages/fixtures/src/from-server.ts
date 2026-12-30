@@ -15,7 +15,9 @@ const groupKey = (key: string) => groupKeys.find((k) => key === k || key.startsW
 export function productFromServer(p: Omit<Schemas['MenuProduct'], 'groups'> & { groups: { id: string; minSelect: number; maxSelect: number }[] }, menu: { categories: Schemas['Category'][]; groups: Schemas['MenuGroup'][] }, whole = false): Product {
   const { card } = p
   // What ran out but may be missing is simply not on it today. If the dish needs it, the server already calls the dish not available.
-  const parts = p.ingredients.filter((i) => whole || i.isAvailable || !card.isAvailable), kinds = (...of: string[]) => parts.filter((i) => of.includes(i.kind)).map((i) => i.key), crust = kinds('crust')[0] ?? ''
+  const parts = p.ingredients.filter((i) => whole || i.isAvailable || !card.isAvailable), kinds = (...of: string[]) => parts.filter((i) => of.includes(i.kind)).map((i) => i.key), 
+    // A recipe from the big catalogue names no crust. It still is a pizza: without one it would be judged by its tags and not by what is on it.
+    crust = kinds('crust')[0] ?? (parts.length ? 'classic-hand-tossed' : '')
   // Two halves have two sauces; the first half's counts as the main one.
   const sauce = parts.filter((i) => i.kind === 'sauce').sort((a, b) => Number(b.portion === 'LEFT') - Number(a.portion === 'LEFT'))[0]?.key ?? ''
   const isSplit = parts.some((i) => i.portion !== 'WHOLE'), half = (side: 'LEFT' | 'RIGHT') => parts.filter((i) => i.kind !== 'crust' && (i.portion === side || i.portion === 'WHOLE')).map((i) => i.key)
