@@ -90,12 +90,12 @@ export function kitchenSource(): Source {
   }
 }
 
-const running = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY'] as const
 const riderRole: Role = { id: 'rider', key: 'rider', name: 'Rider', home: 'RIDER', permissions: [], system: true }
 /** The orders that are not finished, all pages of them. */
 export async function openOrders(branchId: string, signal: AbortSignal) {
-  const rows: Schemas['StaffOrder'][] = [], page = async (status: (typeof running)[number], cursor?: string): Promise<void> => { const r = await api.get('/staff/orders', { query: { branchId, status, limit: 100, ...(cursor ? { cursor } : {}) }, signal }); rows.push(...r.items); if (r.nextCursor) await page(status, r.nextCursor) }
-  await Promise.all(running.map((s) => page(s)))
+  const rows: Schemas['StaffOrder'][] = []
+  let cursor: string | undefined
+  do { const r = await api.get('/staff/orders', { query: { branchId, open: true, limit: 100, ...(cursor ? { cursor } : {}) }, signal }); rows.push(...r.items); cursor = r.nextCursor ?? undefined } while (cursor)
   // One that moved on between two questions came twice: the newer one counts.
   return [...rows.reduce((m, r) => { const old = m.get(r.order.id); return !old || old.version < r.version ? m.set(r.order.id, r) : m }, new Map<string, Schemas['StaffOrder']>()).values()]
 }
