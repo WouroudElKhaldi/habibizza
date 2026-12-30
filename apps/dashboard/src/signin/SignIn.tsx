@@ -8,7 +8,7 @@ import { usePick, useT } from '@/lib/store'
 import { exampleAllowed } from '@/lib/example'
 import { askWho, signInError, staffApi } from '@/lib/staff'
 import { setTouch, tabletToken } from '@/lib/tablet'
-import { Button, Field, Icon } from '@/ui'
+import { Button, Field } from '@/ui'
 import { Forgot } from './Forgot'
 import { PinSignIn } from './Pin'
 
@@ -93,7 +93,7 @@ function Secret({ url }: { url: string }) {
 }
 export function NoServer() {
   const t = useT()
-  return <Door title={t('No answer from the server', 'لا جواب من الخادم')} text={t('Check the connection, then try again.', 'تحقق من الاتصال ثم حاول مجددًا.')}><Button tone="primary" wide onClick={() => void askWho()}><Icon name="undo" />{t('Try again', 'حاول مجددًا')}</Button></Door>
+  return <Door title={t('No answer from the server', 'لا جواب من الخادم')} text={t('Check the connection, then try again.', 'تحقق من الاتصال ثم حاول مجددًا.')}><Button tone="primary" wide icon="undo" onClick={() => void askWho()}>{t('Try again', 'حاول مجددًا')}</Button></Door>
 }
 
 /** Choosing a password with a ticket: from the letter to new staff, or after the code for a forgotten one. */
