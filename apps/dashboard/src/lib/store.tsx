@@ -1,6 +1,6 @@
 'use client'
 import { createContext, use, useCallback, useSyncExternalStore, type ReactNode } from 'react'
-import { browserStorage, can, createStore, dirOf, openBranches, worksIn, formatMoney, translator, type Action, type Lang, type Staff, type Store, type Text, type World } from './api'
+import { browserStorage, can, createStore, dirOf, openBranches, permissionsOf, worksIn, formatMoney, translator, type Action, type Lang, type Staff, type Store, type Text, type World } from './api'
 import { errorText } from './errors'
 import { fromServer, siteOf, siteState, watchSite } from './server'
 import { useStaff } from './staff'
@@ -102,8 +102,9 @@ export function useWorld() {
 /** Every branch as its own restaurant, in the order they were added. */
 export function useBranches(): World[] { const w = useWorld(); return w.branches.map((b) => (w.hours ? siteOf(b.id) ?? w : show(all().get(b.id)))) }
 export function useMe(): Staff | undefined {
-  const w = useWorld(); const [id] = usePersonId()
-  const known = w.staff.find((s) => s.id === id)
+  const w = useWorld(), { me: real } = useStaff(); const [id] = usePersonId()
+  // On a page that reads from the server the list holds the real person.
+  const known = w.staff.find((s) => s.id === real?.id) ?? w.staff.find((s) => s.id === id)
   if (known) return known.status === 'ACTIVE' ? known : undefined
   // Only in the demo: a new window starts as the owner. The real dashboard shows the sign-in page here.
   const holder = (key: string) => { const role = w.roles.find((r) => r.key === key); const fits = w.staff.filter((s) => s.status === 'ACTIVE' && role && s.roleIds.includes(role.id)); return fits.find((s) => worksIn(s, w.branch)) ?? fits[0] }
@@ -113,6 +114,8 @@ export function useCan() {
   const w = useWorld(), me = useMe(), { me: real } = useStaff()
   return (...anyOf: string[]) => (real ? anyOf.some((p) => real.permissions.includes(p)) : !!me && anyOf.some((p) => can(w, me.id, p)))
 }
+/** Every permission this person has. */
+export function useMine(): Set<string> { const w = useWorld(), me = useMe(), { me: real } = useStaff(); return real ? new Set(real.permissions) : permissionsOf(w, me?.id ?? '') }
 
 // ---- changes ------
 type Unsigned<A> = A extends { by: string } ? Omit<A, 'by'> : A
