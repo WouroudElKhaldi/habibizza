@@ -16,7 +16,9 @@ An order that pays in cash also has a payment from the start, `PENDING`. Taking 
 - **Drawer:** `expectedCash` is `null` until it is counted, except for `audit.read`. Taking out more than there is, is not refused: a refusal would tell the sum. It can be below zero, when more pounds were handed out than came in.
 - **Opening:** the server remembers what the drawer before was counted at, and writes a difference into the list of changes.
 - **Cash:** `changeCurrency` USD, or none: whole dollars, the rest in pounds. LBP: all in pounds. 422 with `rateOfToday` means that somebody must confirm the rate first; sending the same rate again is enough.
-- **While the guest pays on the phone** cash is refused with `SHARE_LOCKED`.
+- **Our own Whish QR code:** `GET /staff/branches` gives its text as `whishQrText` to who may take money, else `null`. The guest pays, you see the money on the restaurant's account, then `POST /staff/payments/qr` with `orderId` or `billShareId`. A payment that waited for cash becomes this one. No drawer is needed. Not for deliveries.
+- **A forgotten drawer:** `POST /staff/cash-shifts/{id}/close` with the count and a `reason`, by somebody with `refunds.approve`, never for the own drawer (`SAME_PERSON`). `NO_OPEN_SHIFT`: it was counted meanwhile. The list of changes says `cash.closedFor`, with who counted and why.
+- **While the guest pays on the phone** cash and the QR code are refused with `SHARE_LOCKED`.
 - **Whish:** open `redirectUrl` in the browser. When it closes, ask `GET /payments/{id}`. Never show "paid" because the browser came back.
 - **Refunds:** `SAME_PERSON` when who asked also approves. `NO_OPEN_SHIFT` when neither of the two has an open drawer in that branch; the request then stays open. `PROCESSING` means that Whish is working on it or that somebody gives it back by hand.
 - **Live events of a branch:** `payment.captured`, `payment.failed`, `payment.alarm`, `refund.requested`, `refund.done`, `cash.difference`. Orders: `docs/team/orders.md`.

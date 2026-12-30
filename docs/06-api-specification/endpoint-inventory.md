@@ -1,6 +1,6 @@
 # Endpoint inventory
 
-**193 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
+**194 endpoints**, base path `/v1`. Generated from the same source as [`openapi.yaml`](openapi.yaml).
 
 **Which branch.** Lists of one working place (order desk, live events, kitchen, tables, calls, drawer, deliveries, menu stock, ingredients) take `branchId`. Without it: the only branch this person works in, otherwise 422. Payments, reports, audit and people also take `branchId`; without it they cover every branch the person works in. A branch they do not work in is 404. Everything with an id of its own (order, table, bill) already belongs to one branch.
 
@@ -197,6 +197,7 @@
 | `GET /staff/cash-shifts/current` | My open drawer | Staff | `cash.shift` |  |
 | `POST /staff/cash-shifts/current/movements` | Cash in or out | Staff | `cash.shift` | needs Idempotency-Key |
 | `POST /staff/cash-shifts/current/close` | Count and close | Staff | `cash.shift` | needs Idempotency-Key |
+| `POST /staff/cash-shifts/{id}/close` | Count and close the drawer that somebody else forgot | Staff | `refunds.approve` | needs Idempotency-Key |
 | `GET /staff/table-sessions/{id}/bill` | Table bill | Staff | `payments.take` |  |
 | `POST /staff/table-sessions/{id}/shares` | Split a bill for guests | Staff | `payments.take` | needs Idempotency-Key |
 | `DELETE /staff/table-sessions/{id}/shares/{shareId}` | Give up an unpaid share, so that its dishes are free again | Staff | `payments.take` |  |

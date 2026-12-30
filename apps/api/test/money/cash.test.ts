@@ -84,6 +84,25 @@ describe('a drawer', () => {
     expect((await c.tap('GET', `/current?branchId=${r.B}`)).code).toBe('NOT_FOUND')
     await c.close('0', '0')
   })
+  it('that somebody forgot is counted by a manager, with a reason, and never by the owner of the drawer', async () => {
+    const c = await at('cashier', r.A), m = await at('manager', r.A), elsewhere = await at('manager', r.B), { id } = (await c.open('5000', '0')).json, for_ = (who: typeof m, body: object = {}, at = id) => who.tap('POST', `/${at}/close`, { countedCash: { USD: '4900', LBP: '0' }, reason: 'Went home', ...body })
+    await paid(id, c.id, { USD: '2000' }, { USD: '300' })
+    expect([(await for_(c)).code, (await for_(elsewhere)).code, (await for_(m, {}, newId())).code, (await for_(m, { reason: ' ' })).code]).toEqual(['FORBIDDEN', 'NOT_FOUND', 'NOT_FOUND', 'VALIDATION_FAILED'])
+    const own = (await m.open('100', '0')).json
+    expect((await for_(m, {}, own.id)).code).toBe('SAME_PERSON')
+    await m.close('100', '0')
+    // Two managers at once, and the cashier who comes back at that moment: one count.
+    const all = await Promise.all([for_(m), for_(await at('manager', r.A)), c.close('6700', '0')])
+    expect(all.map((x) => x.status).toSorted()).toEqual([200, 409, 409])
+    const late = (await (await c.open('0', '0')).json).id, done = await for_(m, {}, late)
+    expect([done.status, done.json.expectedCash, done.json.countedCash]).toEqual([200, { USD: '0', LBP: '0' }, { USD: '4900', LBP: '0' }])
+    const log = await r.prisma.auditLog.findFirstOrThrow({ where: { action: 'cash.closedFor', entityId: late } })
+    expect([log.actorUserId, log.changes]).toEqual([m.id, expect.objectContaining({ cashierUserId: c.id, reason: 'Went home', difference: { USD: '4900' } })])
+    expect((await r.prisma.outboxEvent.count({ where: { type: 'cash.difference', aggregateId: late } }))).toBe(1)
+    // The person can work again.
+    expect((await c.open('4900', '0')).status).toBe(200)
+    await c.close('4900', '0')
+  })
   it('that was counted never changes again, whatever writes to the database', async () => {
     const c = await at('cashier', r.A), { id } = (await c.open('0', '0')).json
     await c.move('PAY_IN', 5)

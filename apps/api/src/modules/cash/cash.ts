@@ -88,17 +88,32 @@ export class CashDesk {
     })
   }
   close({ body }: Input<{ countedCash: Written; note?: string }>) {
-    const counted = toCash(body.countedCash)
+    return this.db.transaction(async (tx) => this.counted(tx, await this.mine(tx), 'cash.closed', body.countedCash, clean(body.note, 'note') || null))
+  }
+  /** Somebody went home without counting. Until then that person cannot start again, and the next drawer has nothing to compare with. */
+  closeFor({ params, body }: Input<{ countedCash: Written; reason: string }>) {
     return this.db.transaction(async (tx) => {
-      const s = await this.mine(tx)
-      mustName(counted, await this.currencies(), 'countedCash')
-      const should = await inside(tx, s), gap = difference(counted, should)
-      const done = await tx.cashShift.update({ where: { id: s.id }, data: { closedAt: new Date(), countedCash: toText(counted), expectedCash: toText(should), note: clean(body.note, 'note') ?? null } })
-      await record(this.db, { action: 'cash.closed', entity: 'cash_shift', entityId: s.id, branchId: s.branchId, changes: { counted: toText(counted), expected: toText(should), difference: toText(gap) } })
-      // The manager hears it at once instead of reading reports at night.
-      if (Object.keys(gap).length) await emit(this.db, { type: 'cash.difference', about: s.id, data: {}, live: [`branch:${s.branchId}`] })
-      return this.shown(done)
+      const id = params['id'] ?? '', reason = clean(body.reason, 'reason')
+      if (!reason) throw wrong('reason', 'required')
+      await tx.$queryRaw`SELECT id FROM cash_shifts WHERE id = ${id}::uuid FOR UPDATE`
+      const s = await tx.cashShift.findUnique({ where: { id } })
+      if (!s) throw new DomainError('NOT_FOUND')
+      mustBeIn('refunds.approve', s.branchId)
+      // The own drawer is counted without knowing the sum, like everybody's (T-33).
+      if (s.cashierUserId === me().userId) throw new DomainError('SAME_PERSON')
+      if (s.closedAt) throw new DomainError('NO_OPEN_SHIFT')
+      return this.counted(tx, s, 'cash.closedFor', body.countedCash, reason)
     })
+  }
+  private async counted(tx: Tx, s: CashShift, action: string, written: Written, note: string | null) {
+    const counted = toCash(written)
+    mustName(counted, await this.currencies(), 'countedCash')
+    const should = await inside(tx, s), gap = difference(counted, should)
+    const done = await tx.cashShift.update({ where: { id: s.id }, data: { closedAt: new Date(), countedCash: toText(counted), expectedCash: toText(should), note } })
+    await record(this.db, { action, entity: 'cash_shift', entityId: s.id, branchId: s.branchId, changes: { counted: toText(counted), expected: toText(should), difference: toText(gap), ...(action === 'cash.closedFor' ? { cashierUserId: s.cashierUserId, reason: note } : {}) } })
+    // The manager hears it at once instead of reading reports at night.
+    if (Object.keys(gap).length) await emit(this.db, { type: 'cash.difference', about: s.id, data: {}, live: [`branch:${s.branchId}`] })
+    return this.shown(done)
   }
 }
 Inject(Database)(CashDesk, undefined, 0)
@@ -108,3 +123,4 @@ route(CashDesk, 'list', 'GET /staff/cash-shifts')
 route(CashDesk, 'current', 'GET /staff/cash-shifts/current')
 route(CashDesk, 'move', 'POST /staff/cash-shifts/current/movements')
 route(CashDesk, 'close', 'POST /staff/cash-shifts/current/close')
+route(CashDesk, 'closeFor', 'POST /staff/cash-shifts/{id}/close')

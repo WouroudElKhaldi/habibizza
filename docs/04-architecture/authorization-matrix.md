@@ -95,7 +95,7 @@ A customer token never works on `/staff`, and a staff cookie never works on cust
 - `customers.read`: `GET /staff/customers`
 - `payments.read`: `GET /staff/payments`
 - `refunds.request`: `POST /staff/payments/{id}/refunds`, `GET /staff/refunds`
-- `refunds.approve`: `POST /staff/refunds/{id}/approve`, `POST /staff/refunds/{id}/deny`, `POST /staff/refunds/{id}/done`
+- `refunds.approve`: `POST /staff/refunds/{id}/approve`, `POST /staff/refunds/{id}/deny`, `POST /staff/refunds/{id}/done`, `POST /staff/cash-shifts/{id}/close` (not the own drawer)
 - `reports.read`: `GET /staff/reports/{report}`
 - `audit.read`: `GET /staff/audit-logs`, `GET /staff/cash-shifts`
 - `support.manage`: `GET /staff/reviews`, `PATCH /staff/reviews/{id}`, `GET /staff/tickets`, `PATCH /staff/tickets/{id}`

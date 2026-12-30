@@ -5462,6 +5462,83 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /staff/cash-shifts/{id}/close:
+    post:
+      tags:
+      - Cashier
+      summary: Count and close the drawer that somebody else forgot
+      description: "Never for the own drawer: SAME_PERSON. The reason and who counted go into the list of changes"
+      operationId: postStaffCashShiftsIdClose
+      security:
+      - staffCookie: []
+        csrf: []
+      x-permission: refunds.approve
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashCloseFor'
+            example:
+              countedCash: {}
+              reason: Went home without counting
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashShift'
+        '401':
+          description: UNAUTHENTICATED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: FORBIDDEN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: NO_OPEN_SHIFT, SAME_PERSON, IDEMPOTENCY_IN_PROGRESS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: VALIDATION_FAILED, IDEMPOTENCY_MISMATCH
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /staff/table-sessions/{id}/bill:
     get:
       tags:
@@ -14158,6 +14235,19 @@ components:
           maxLength: 280
       required:
       - countedCash
+    CashCloseFor:
+      type: object
+      additionalProperties: false
+      properties:
+        countedCash:
+          $ref: '#/components/schemas/CashAmounts'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 280
+      required:
+      - countedCash
+      - reason
     CashMovementInput:
       type: object
       additionalProperties: false
