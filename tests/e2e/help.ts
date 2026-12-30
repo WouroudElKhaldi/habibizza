@@ -45,3 +45,11 @@ export async function addDish(p: Page, name: string) {
   await p.locator('.buy').getByRole('button', { name: /^Add/ }).click()
   await expect(p.locator('.buy')).toBeHidden()
 }
+/** For browsers without a graphics card: pizzas are there, but as still pictures. */
+export async function stillPizzas(page: Page) {
+  for (const path of ['/app', '/app/pizza?category=lebanese', '/app/build/margherita']) {
+    await page.goto(path)
+    await expect(page.locator('img[src^="blob:"], img[src^="data:image/png"]').first(), path).toBeVisible()
+    await expect(page.locator('canvas'), path).toHaveCount(0)
+  }
+}
