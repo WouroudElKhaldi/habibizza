@@ -68,8 +68,12 @@ export class Catalog {
   }
 
   async home({ query }: Input) {
-    const [{ answers }, rows] = await Promise.all([this.fresh(query['branchId'] as string | undefined), this.db.q.homeSection.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] })])
-    return homeOf(answers, rows)
+    const now = new Date(), [{ answers }, rows, offers] = await Promise.all([
+      this.fresh(query['branchId'] as string | undefined), this.db.q.homeSection.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
+      this.db.q.promotion.count({ where: { isActive: true, isAutomatic: true, startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] } }),
+    ])
+    // The banner speaks of an offer, so without one it would promise something that is over.
+    return homeOf(answers, rows.filter((s) => s.type !== 'banner' || offers))
   }
 
   /** What one dish costs as chosen, before it is in the basket. The basket and the order work it out again. */

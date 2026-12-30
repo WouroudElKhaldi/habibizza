@@ -100,7 +100,7 @@ describe('what ran out', () => {
 
 describe('search', () => {
   it.each([
-    ['فطر', 'funghi'], ['mushroom', 'funghi'], ['MARGHERITA', 'margherita'], ['peperoni', 'pepperoni'], ['quatro formagi', 'quattro-formaggi'], ['بيبرونى', 'pepperoni'], ['شيش طاووق', 'shish-taouk-toum'], ['مُحَمَّرَة', 'muhammara-cheese'], ['محمره', 'muhammara-cheese'],
+    ['فطر', 'funghi'], ['mushroom', 'funghi'], ['MARGHERITA', 'margherita'], ['margarita', 'margherita'], ['peperoni', 'pepperoni'], ['quatro formagi', 'quattro-formaggi'], ['بيبرونى', 'pepperoni'], ['شيش طاووق', 'shish-taouk-toum'], ['مُحَمَّرَة', 'muhammara-cheese'], ['محمره', 'muhammara-cheese'],
   ])('%s finds %s', async (q, slug) => { expect(await search(q)).toContain(slug) })
   it('finds nothing for what is not there, and everything without a word', async () => {
     expect(await search('sushi')).toEqual([])
@@ -159,6 +159,9 @@ it('the home page: what the staff switched on, with dishes that exist', async ()
   expect(h.sections.map((x) => x.type)).toEqual(['reorder', 'hero', 'categories', 'best', 'banner', 'collection', 'builder'])
   expect([of('best')?.[0], of('hero'), of('reorder')]).toEqual(['shish-taouk-toum', ['muhammara-cheese'], undefined])
   expect(of('collection')).toContain('lahm-bi-ajin')
+  // The offer is over, so nothing speaks of it.
+  await s.db.apart.promotion.updateMany({ where: { isAutomatic: true }, data: { endsAt: new Date(Date.now() - 1_000) } })
+  expect((await read<{ sections: { type: string }[] }>('/home')).sections.map((x) => x.type)).not.toContain('banner')
 })
 
 // Up to three times: with all tests at once the computer is busy with other things, and this is about the server.
