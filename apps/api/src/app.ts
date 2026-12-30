@@ -1,3 +1,4 @@
+import type { Socket } from 'node:net'
 import 'reflect-metadata'
 import { Controller, Inject, Module, type OnApplicationShutdown, type Type } from '@nestjs/common'
 import { APP_GUARD, NestFactory } from '@nestjs/core'
@@ -44,7 +45,7 @@ export async function createApp(env: Env, { controllers = [], log = print, signI
   const settings = readSettings(env), sender = send ?? senderFor(settings.production), db = new Database(settings.databaseUrl), limits = new Limits(db), live = new Live(db, log, rhythm), media = new Media(settings), ring = new KeyRing(settings.keys), worker = settings.runJobs ? new Worker(db, { ...makeHandlers(settings.keys, sender), ...jobs }, log) : undefined
   class AppModule implements OnApplicationShutdown {
     /** Streams first, or the server would wait for them. Then the job in hand is finished. */
-    async beforeApplicationShutdown() { await live.stop() }
+    async beforeApplicationShutdown() { setInterval(hangUp, 250).unref(); await live.stop() }
     async onApplicationShutdown() { await worker?.stop(); await db.close() }
   }
   const parts = [Auth, { provide: Database, useValue: db }, { provide: Limits, useValue: limits }, { provide: Live, useValue: live }, { provide: Media, useValue: media }, { provide: KeyRing, useValue: ring }, { provide: TablePage, useValue: new TablePage(settings.tableOrigin) }, { provide: Dashboard, useValue: new Dashboard(settings.dashboardOrigin) }, { provide: PublicUrl, useValue: new PublicUrl(settings.publicUrl) }]
@@ -71,6 +72,10 @@ export async function createApp(env: Env, { controllers = [], log = print, signI
   app.getHttpServer().requestTimeout = 60_000
   // Longer than a proxy keeps an idle line, so that never both use and close it in the same moment.
   app.getHttpServer().keepAliveTimeout = 125_000
+  // While the server stops: a line without a request would stay open until its time is over. Node does not call it idle when nobody ever spoke on it, and browsers open such lines ahead.
+  const lines = new Set<Socket>()
+  app.getHttpServer().on('connection', (line: Socket) => { lines.add(line); line.once('close', () => lines.delete(line)) })
+  const hangUp = () => { app.getHttpServer().closeIdleConnections(); for (const line of lines) if (!line.bytesRead) line.destroy() }
   await live.start()
   await worker?.start()
   return { app, settings, db }
