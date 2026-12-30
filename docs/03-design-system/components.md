@@ -20,7 +20,7 @@ Every component has these states unless marked: idle, pressed (scale 0.97, 100 m
 | `PriceText` | normal, struck, free | Takes minor units and currency. The only place money is formatted |
 | `CartLine` | normal, sold out, with guest | Tap to edit. Removing offers undo for 5 s |
 | `GuestAvatar` | first letter, colour | Always with the name for screen readers |
-| `BeadTabBar` | 4 tabs | Menu, Search, Orders, Me. The bag sits above it as a bar when not empty |
+| `Dock` | 5 places | Home, Menu, Cart, Orders, Me. A plain bar over the full width, each with an icon and a word. The cart shows how many items are in it and opens the order sheet |
 | `AppBarSimple` | back, close | Title in `title`. Large text never cuts it |
 | `AppSheet` | auto, half, full | Drag, scrim tap and back all close it, unless money is moving |
 | `AppDialog` | info, confirm, danger | Two buttons at most. The button says the action: "Delete address", not "Yes" |

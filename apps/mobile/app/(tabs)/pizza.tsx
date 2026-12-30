@@ -5,7 +5,7 @@ import { useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { categories, halalFor, isOpen, lineAvailable, relatedTo, visibleProducts, type Pick, type Product } from '@hbz/fixtures'
 import { categoryIcon, defaultPick, findProduct, isPizza, sceneFor, soldOut, useProducts } from '../../src/menu/data'
-import { DOCK, FADE } from '../../src/menu/Dock'
+import { DOCK } from '../../src/menu/Dock'
 import { Hero, OPTIONS, type Swipe } from '../../src/menu/Hero'
 import { OrderCard } from '../../src/menu/OrderCard'
 import { CrustSheet, DetailsSheet } from '../../src/menu/sheets'
@@ -51,7 +51,7 @@ function Options({ id, category }: { id?: string; category?: string }) {
   // The card is as tall as its words need: measured, with a good first guess.
   const [cardH, setCardH] = useState(me.bigText ? 480 : 352)
   // The card, the pills and the dock have fixed heights: the pizza takes what is left.
-  const others = inset.top + TOP + 48 + (list.length > 1 ? OPTIONS : sp.x3) + (isOpen(world) ? 0 : 74) + cardH + DOCK + FADE + inset.bottom
+  const others = inset.top + TOP + 48 + (list.length > 1 ? OPTIONS : sp.x3) + (isOpen(world) ? 0 : 74) + cardH + DOCK + sp.x4 + inset.bottom
   const size = Math.max(168, Math.min(sz.heroM, win.height - others))
   const open = isOpen(world), screen = world.demo.screen
   // A pizza that grows out of a small picture lands exactly on the big one.
