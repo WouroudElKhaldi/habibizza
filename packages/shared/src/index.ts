@@ -1,4 +1,5 @@
 export * from './money'
 export * from './lang'
+export * from './count'
 export * from './halal'
 export * from './map'
