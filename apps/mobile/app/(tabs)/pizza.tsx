@@ -14,7 +14,7 @@ import { useApp } from '../../src/state/app'
 import { useUi } from '../../src/state/ui'
 import { IconButton, Pill, Skeleton } from '../../src/ui/controls'
 import { Icon } from '../../src/ui/Icon'
-import { Empty, Trouble } from '../../src/ui/layout'
+import { Empty, Page, Trouble } from '../../src/ui/layout'
 import { rad, s, sp, sz, Txt, useColors } from '../../src/ui/theme'
 
 const TOP = 52
@@ -22,6 +22,9 @@ const TOP = 52
 /** One pizza at a time. Only what belongs together stands side by side: one category, or a pizza with its closest relatives. */
 export default function PizzaPage() {
   const { id, category } = useLocalSearchParams<{ id?: string; category?: string }>()
+  const { t, world } = useApp(), router = useRouter()
+  // An old link must never open another pizza instead.
+  if (id && world.demo.screen === 'normal' && !findProduct(world, id)) return <Page title={t('Pizza', 'بيتزا')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/menu'))}><Empty title={t('This one is not on the menu', 'هذا الطبق ليس في القائمة')} text={t('It may have been taken off today.', 'ربما أُزيل اليوم.')} action={t('Back to menu', 'العودة إلى القائمة')} onAction={() => router.replace('/menu')} /></Page>
   return <Options key={id ?? category} id={id} category={category} />
 }
 function Options({ id, category }: { id?: string; category?: string }) {

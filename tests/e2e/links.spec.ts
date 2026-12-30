@@ -9,8 +9,13 @@ test('a link opens its dish by short name or by id, and an unknown one says so',
     await page.goto(link)
     await expect(page.getByRole('heading', { name: 'Diavola', exact: true }), link).toBeVisible()
   }
-  await page.goto('/app/build/nothing-here')
-  await expect(page.getByText('This one is not on the menu')).toBeVisible()
+  for (const link of ['/app/pizza?id=nothing-here', '/app/build/nothing-here']) {
+    await page.goto(link)
+    await expect(page.getByText('This one is not on the menu'), link).toBeVisible()
+    await expect(button(page, /^Add/), link).toHaveCount(0)
+    await button(page, 'Back to menu').click()
+    await expect(page).toHaveURL(/\/app\/menu$/)
+  }
 
   // Whatever the link said, the basket keeps the id: that is what the kitchen and the server know.
   await page.goto('/app/pizza?id=diavola')
