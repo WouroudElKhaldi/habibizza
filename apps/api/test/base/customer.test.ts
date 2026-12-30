@@ -1,7 +1,7 @@
 import { generateKeyPairSync, sign } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { newId } from '../../src/ids.ts'
-import { KeyRing, makeAccess, readAccess, readTicket } from '../../src/modules/auth/secrets.ts'
+import { hmac, KeyRing, makeAccess, readAccess, readTicket } from '../../src/modules/auth/secrets.ts'
 import { PASSWORD, restaurant } from './people.ts'
 
 let r: Awaited<ReturnType<typeof restaurant>>
@@ -127,6 +127,136 @@ describe('signing in', () => {
   })
 })
 
+describe('signing in with a code (ADR-029)', () => {
+  const profile = { fullName: 'Maya Example', phone: '+96170000050', acceptedTerms: true }
+  const ask = (destination: string, purpose = 'SIGN_IN') => r.ask('POST', '/auth/verification-codes', { channel: 'EMAIL', destination, purpose })
+  const confirm = (destination: string, code: string, more: object = { profile }) => r.ask<{ verified: boolean; tokens: Tokens }>('POST', '/auth/verification-codes/confirm', { destination, purpose: 'SIGN_IN', code, ...more })
+  /** Asks, reads the newest letter and signs in. */
+  const enter = async (email: string, more: object = {}) => {
+    const before = r.letters.filter((l) => l.to === email).length
+    expect(await ask(email)).toMatchObject({ status: 200, json: { status: 'ACCEPTED' } })
+    return confirm(email, await codeFor(email, before + 1), { profile: { ...profile, ...more } })
+  }
+  const account = (email: string) => r.prisma.user.findUnique({ where: { email } })
+  /** A code that we know although no letter was sent. */
+  const plant = (email: string, purpose: 'SIGN_IN' | 'DELETE_ACCOUNT', code: string) => r.prisma.verificationCode.create({ data: { id: newId(), channel: 'EMAIL', purpose, destination: email, codeHash: hmac(r.keys.codes, `${purpose} ${email} ${code}`).toString('hex'), expiresAt: new Date(Date.now() + 600_000) } })
+
+  it('makes the account with the right code and not before, with a normal session', async () => {
+    const email = 'new-by-code@example.com'
+    await ask(' New-By-Code@example.com '.trim())
+    const code = await codeFor(email)
+    expect((await letterTo(email))?.en).toContain('to sign in')
+    expect(await account(email)).toBeNull()
+    expect((await confirm(email, other(code))).code).toBe('CODE_INVALID')
+    expect(await account(email)).toBeNull()
+    const t = await confirm(email, code)
+    expect(t).toMatchObject({ status: 200, json: { verified: true } })
+    expect((await confirm(email, code)).code).toBe('CODE_INVALID')
+    expect(await r.ask('GET', '/me', undefined, bearer(t.json.tokens))).toMatchObject({ json: { email, fullName: 'Maya Example', phone: profile.phone, emailVerified: true, phoneVerified: false } })
+    expect((await r.ask<{ items: object[] }>('GET', '/auth/sessions', undefined, bearer(t.json.tokens))).json.items).toHaveLength(1)
+    expect((await r.ask('POST', '/auth/refresh', { refreshToken: t.json.tokens.refreshToken })).status).toBe(200)
+    // There is no password that could be guessed.
+    expect((await account(email))?.passwordHash).toBeNull()
+    expect((await login(email)).code).toBe('INVALID_CREDENTIALS')
+  })
+  it('says the same for a known, an unknown and a staff address', async () => {
+    const { email } = await r.customer(), boss = await r.staff('manager'), seen = []
+    for (const who of [email, boss.email, 'nobody-by-code@example.com']) {
+      const a = await ask(who), again = await ask(who), wrong = await confirm(who, '000000'), bare = await confirm(who, '000000', {})
+      seen.push([a.status, JSON.stringify(a.json), again.code, wrong.status, wrong.code, JSON.stringify(wrong.details), bare.status, JSON.stringify(bare.details)])
+      await r.calm()
+    }
+    expect(seen[1]).toEqual(seen[0])
+    expect(seen[2]).toEqual(seen[0])
+    expect(seen[0]?.[2]).toBe('RATE_LIMITED')
+    expect(seen[0]?.[6]).toBe(422)
+  })
+  it('leaves a confirmed account as it is, with its password', async () => {
+    const { id, email } = await r.customer(), before = await r.prisma.user.findUniqueOrThrow({ where: { id } }), t = await enter(email, { fullName: 'Somebody Else', phone: '+96170000051', marketingOptIn: true })
+    expect(t.status).toBe(200)
+    expect(await r.prisma.user.findUniqueOrThrow({ where: { id } })).toMatchObject({ fullName: before.fullName, phone: before.phone ?? '+96170000051', marketingOptIn: before.marketingOptIn, passwordHash: before.passwordHash })
+    expect((await login(email)).status).toBe(200)
+  })
+  it('never reaches an account by its phone number', async () => {
+    const owner = await enter('has-the-number@example.com', { phone: '+96170000052' }), second = await enter('wants-the-number@example.com', { phone: '+96170000052' })
+    expect(await r.ask('GET', '/me', undefined, bearer(second.json.tokens))).toMatchObject({ status: 200, json: { email: 'wants-the-number@example.com', phone: null } })
+    expect(await r.ask('GET', '/me', undefined, bearer(owner.json.tokens))).toMatchObject({ json: { email: 'has-the-number@example.com', phone: '+96170000052' } })
+  })
+  it('throws out whoever made an account with my address before me', async () => {
+    const email = 'taken-before@example.com'
+    await r.ask('POST', '/auth/register', person(email, { fullName: 'A Stranger', phone: '+96170000053' }))
+    const old = await r.prisma.user.findUniqueOrThrow({ where: { email } }), session = await r.prisma.session.create({ data: { id: newId(), userId: old.id, refreshTokenHash: 'a'.repeat(64), expiresAt: new Date(Date.now() + 86_400_000) } })
+    const theirs = { accessToken: makeAccess(r.keys, old.id, session.id) }
+    await letterTo(email)
+    await r.calm()
+    const t = await enter(email, { phone: '+96170000054' })
+    expect(await account(email)).toMatchObject({ id: old.id, fullName: 'Maya Example', phone: '+96170000054', passwordHash: null })
+    expect((await login(email, 'nine olives on a pizza')).code).toBe('INVALID_CREDENTIALS')
+    expect((await r.ask('GET', '/me', undefined, bearer(theirs))).code).toBe('SESSION_EXPIRED')
+    expect((await r.ask('GET', '/me', undefined, bearer(t.json.tokens))).status).toBe(200)
+  })
+  it('a registration in the same moment cannot leave its password behind', async () => {
+    for (let i = 0; i < 4; i++) {
+      const email = `same-moment-${i}@example.com`
+      await ask(email)
+      const code = await codeFor(email)
+      await r.calm()
+      const [t, reg] = await Promise.all([confirm(email, code), r.ask('POST', '/auth/register', person(email, { phone: `+9617000006${i}` }))])
+      expect([t.status, reg.status]).toEqual([200, 200])
+      expect(await account(email)).toMatchObject({ passwordHash: null, emailVerifiedAt: expect.any(Date) })
+      await r.calm()
+    }
+  })
+  it('does not open a staff account, not even with a right code', async () => {
+    const boss = await r.staff('manager')
+    await ask(boss.email)
+    const letter = await letterTo(boss.email)
+    expect(letter?.subject).toBe('This address belongs to the staff')
+    expect(letter?.en).not.toMatch(/\d{6}/)
+    // Counts like every other letter, so nobody can fill the mailbox with it.
+    expect((await ask(boss.email)).code).toBe('RATE_LIMITED')
+    await plant(boss.email, 'SIGN_IN', '123456')
+    expect((await confirm(boss.email, '123456')).code).toBe('CODE_INVALID')
+    const guest = await enter('not-staff@example.com', { phone: '+96170000055' })
+    expect((await r.ask('GET', '/staff/me', undefined, bearer(guest.json.tokens))).status).toBe(401)
+  })
+  it('holds the limits: five tries, ten minutes, and only for its own purpose', async () => {
+    const email = 'limits-by-code@example.com'
+    await ask(email)
+    const code = await codeFor(email)
+    expect(new Set((await Promise.all(Array.from({ length: 12 }, () => confirm(email, other(code))))).map((x) => x.code))).toEqual(new Set(['CODE_INVALID']))
+    expect((await confirm(email, code)).code).toBe('CODE_INVALID')
+    expect(await account(email)).toBeNull()
+    await r.calm()
+    await plant(email, 'SIGN_IN', '222222')
+    await r.prisma.verificationCode.updateMany({ where: { destination: email }, data: { expiresAt: new Date(Date.now() - 1) } })
+    expect((await confirm(email, '222222')).code).toBe('CODE_EXPIRED')
+    await plant(email, 'DELETE_ACCOUNT', '333333')
+    expect((await confirm(email, '333333')).status).toBe(422)
+    // A suspended account stays closed.
+    const { id, email: stopped } = await r.customer()
+    await r.prisma.user.update({ where: { id }, data: { status: 'SUSPENDED' } })
+    await plant(stopped, 'SIGN_IN', '444444')
+    expect((await confirm(stopped, '444444')).code).toBe('CODE_INVALID')
+  })
+  it('somebody without a password deletes the account with a fresh code', async () => {
+    const email = 'goes-away@example.com', t = await enter(email, { phone: '+96170000056' }), remove = (body: object) => r.ask('DELETE', '/me', body, bearer(t.json.tokens))
+    for (const body of [{}, { password: PASSWORD, code: '123456' }]) expect((await remove(body)).code).toBe('VALIDATION_FAILED')
+    expect((await remove({ password: '' })).code).toBe('INVALID_CREDENTIALS')
+    await r.calm()
+    await plant(email, 'SIGN_IN', '555555')
+    expect((await remove({ code: '555555' })).code).toBe('CODE_INVALID')
+    const before = r.letters.filter((l) => l.to === email).length
+    await ask(email, 'DELETE_ACCOUNT')
+    const letter = await letterTo(email, before + 1), code = /\d{6}/.exec(letter?.en ?? '')?.[0] ?? ''
+    expect(letter?.en).toContain('to delete your Habibizza account')
+    expect((await remove({ code: other(code) })).code).toBe('CODE_INVALID')
+    expect((await remove({ code })).status).toBe(200)
+    expect(await account(email)).toBeNull()
+    expect((await r.ask('GET', '/me', undefined, bearer(t.json.tokens))).code).toBe('SESSION_EXPIRED')
+  })
+})
+
 describe('AC-15 renewing in the background', () => {
   const renew = (refreshToken: string) => r.ask<Tokens>('POST', '/auth/refresh', { refreshToken })
   it('a repeat gets the same answer, also many at once', async () => {
@@ -195,7 +325,11 @@ describe('my own account', () => {
   it('no code, address or password stands readable in the database or the log', async () => {
     const email = 'secret-place@example.com'
     await r.ask('POST', '/auth/register', person(email, { phone: '+96170000099' }))
+    const quick = 'secret-code@example.com'
+    await r.ask('POST', '/auth/verification-codes', { channel: 'EMAIL', destination: quick, purpose: 'SIGN_IN' })
+    const signIn = await codeFor(quick)
+    await r.ask('POST', '/auth/verification-codes/confirm', { destination: quick, purpose: 'SIGN_IN', code: signIn, profile: { fullName: 'Quiet Person', phone: '+96170000098', acceptedTerms: true } })
     const code = await codeFor(email), jobs = JSON.stringify(await r.prisma.outboxEvent.findMany({ select: { payload: true, lastError: true } })), log = JSON.stringify(r.lines), codes = JSON.stringify(await r.prisma.verificationCode.findMany({ select: { codeHash: true } }))
-    for (const text of [jobs, log, codes, JSON.stringify(await r.prisma.auditLog.findMany({ select: { changes: true } }))]) for (const hidden of [email, code, 'nine olives']) expect(text.includes(hidden)).toBe(false)
+    for (const text of [jobs, log, codes, JSON.stringify(await r.prisma.auditLog.findMany({ select: { changes: true } }))]) for (const hidden of [email, code, 'nine olives', quick, signIn, 'Quiet Person']) expect(text.includes(hidden)).toBe(false)
   })
 })

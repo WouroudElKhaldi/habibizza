@@ -8,7 +8,7 @@ import { Prisma } from '../../generated/prisma/client.ts'
 import { Limits, Strict } from '../../limits.ts'
 import { post } from '../../mail.ts'
 import { customer } from '../access/access.ts'
-import { endSessions, personName } from '../auth/auth.ts'
+import { checkCode, endSessions, personName, spendCode } from '../auth/auth.ts'
 import { checkPassword, KeyRing, makeTicket, readTicket } from '../auth/secrets.ts'
 
 const over = ['DELIVERED', 'CANCELLED', 'REJECTED'] as const
@@ -32,12 +32,17 @@ export class Users {
   }
 
   /** What belongs to the person goes at once. Orders stay for the accounts, without name, number and address. */
-  async remove({ body }: Input<{ password: string }>) {
+  async remove({ body }: Input<{ password?: string; code?: string }>) {
     const { userId } = customer(), u = await this.db.apart.user.findUniqueOrThrow({ where: { id: userId } })
-    await this.limits.tries('login', userId)
-    if (!(await checkPassword(body.password, u.passwordHash)).ok) throw new DomainError('INVALID_CREDENTIALS')
-    await this.limits.right('login', userId)
+    // One of the two, says the contract. Whoever signs in by code may have no password.
+    const byCode = body.code === undefined ? null : await checkCode(this.db, this.ring.keys, 'DELETE_ACCOUNT', u.email ?? '', body.code)
+    if (!byCode) {
+      await this.limits.tries('login', userId)
+      if (!(await checkPassword(body.password ?? '', u.passwordHash)).ok) throw new DomainError('INVALID_CREDENTIALS')
+      await this.limits.right('login', userId)
+    }
     await this.db.transaction(async (tx) => {
+      if (byCode) await spendCode(tx, byCode.id)
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`
       if (await tx.order.count({ where: { userId, status: { notIn: [...over] } } })) throw new DomainError('ORDER_IN_PROGRESS')
       if (u.email) await post(this.db, this.ring.keys, { to: u.email, subject: 'Your account was deleted', en: 'Your Habibizza account and your personal data were deleted.', ar: 'تم حذف حسابك وبياناتك الشخصية من حبيبيتزا.' })

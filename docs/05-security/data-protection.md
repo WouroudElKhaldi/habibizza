@@ -15,7 +15,7 @@
 
 - **In transit:** TLS everywhere, also to the database.
 - **At rest:** encrypted disks and backups. TOTP secrets are encrypted again by the API with AES-256-GCM; the key is not in the database.
-- **Account deletion:** password check, active orders must be finished, sign-out everywhere, personal fields blanked in 24 hours, backups forget after 35 days. Orders stay with no name.
+- **Account deletion:** password or a fresh code by email ([ADR-029](../04-architecture/architecture-decisions.md)), active orders must be finished, sign-out everywhere, personal fields blanked in 24 hours, backups forget after 35 days. Orders stay with no name.
 - **Copy of my data:** JSON file, link by email for 24 hours, once a day.
 - **Marketing messages** only with a clear yes, and one-tap stop.
 - **Database users:** `app` (read and write, cannot change structure), `migrate` (structure, only in deployment), `report` (read, no personal columns).

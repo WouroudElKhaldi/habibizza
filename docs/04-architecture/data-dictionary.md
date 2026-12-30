@@ -12,7 +12,7 @@ Generated from [`schema.prisma`](../07-database/schema.prisma), so the two alway
 - [`role_permissions`](#role_permissions): Which permissions a role grants.
 - [`user_roles`](#user_roles): Role assignment, optionally limited to one branch.
 - [`sessions`](#sessions): One signed-in device. Holds only the hash of the current refresh token.
-- [`verification_codes`](#verification_codes): One-time codes for contact verification, password reset and guest checkout.
+- [`verification_codes`](#verification_codes): One-time codes for contact verification, password reset, guest checkout, sign-in and deleting the account.
 - [`devices`](#devices): Push token for one app installation.
 - [`addresses`](#addresses): Saved delivery address. Orders copy it, so edits never change history.
 - [`restaurants`](#restaurants): The business. Version 1 has exactly one row.
@@ -80,7 +80,7 @@ Generated from [`schema.prisma`](../07-database/schema.prisma), so the two alway
 | `UserStatus` | ACTIVE, SUSPENDED, DELETED |
 | `UserKind` | CUSTOMER, STAFF |
 | `VerificationChannel` | EMAIL, PHONE |
-| `VerificationPurpose` | VERIFY_CONTACT, PASSWORD_RESET, GUEST_CHECKOUT |
+| `VerificationPurpose` | VERIFY_CONTACT, PASSWORD_RESET, GUEST_CHECKOUT, SIGN_IN, DELETE_ACCOUNT |
 | `FulfilmentType` | DELIVERY, PICKUP, DINE_IN |
 | `OrderSource` | APP, WEB, QR_TABLE, WAITER, CASHIER |
 | `OrderStatus` | PENDING, CONFIRMED, PREPARING, READY, OUT_FOR_DELIVERY, DELIVERED, PAYMENT_FAILED, REJECTED, CANCELLED, REFUNDED |
@@ -213,7 +213,7 @@ Indexes: (user_id, revoked_at); (expires_at); (pos_device_id).
 
 ### verification_codes
 
-One-time codes for contact verification, password reset and guest checkout.
+One-time codes for contact verification, password reset, guest checkout, sign-in and deleting the account.
 
 | Column | Type | Null | Default | Key | Notes |
 |---|---|---|---|---|---|

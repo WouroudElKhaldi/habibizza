@@ -13,7 +13,7 @@
 | `POST /auth/refresh` | Rotate the refresh token | Public |  | strict rate limit |
 | `POST /auth/logout` | End this session | Customer |  |  |
 | `POST /auth/verification-codes` | Send a verification code | Public |  | strict rate limit |
-| `POST /auth/verification-codes/confirm` | Confirm a code | Public |  | strict rate limit |
+| `POST /auth/verification-codes/confirm` | Confirm a code; with `SIGN_IN` it signs in | Public |  | strict rate limit |
 | `POST /auth/password-reset` | Set a new password with a reset ticket | Public |  | strict rate limit |
 | `GET /auth/sessions` | List my signed-in devices | Customer |  |  |
 | `DELETE /auth/sessions/{id}` | Sign out one device | Customer |  |  |
@@ -24,7 +24,7 @@
 |---|---|---|---|---|
 | `GET /me` | My profile | Customer |  |  |
 | `PATCH /me` | Edit my profile | Customer |  |  |
-| `DELETE /me` | Delete my account | Customer |  | strict rate limit |
+| `DELETE /me` | Delete my account, with password or code | Customer |  | strict rate limit |
 | `POST /me/export` | Request a copy of my data | Customer |  | strict rate limit |
 | `POST /me/devices` | Register a push token | Customer |  |  |
 

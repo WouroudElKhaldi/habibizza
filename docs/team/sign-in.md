@@ -15,6 +15,10 @@ Phase 9, 29 December 2026. Rules: `docs/04-architecture/authentication.md` and `
 Permissions are read with every request, so a change works at once. There is no cache.
 
 ## For the screens
+- **Customers, by code:** `POST /auth/verification-codes` with `purpose: "SIGN_IN"`, then `/confirm` with the code and `profile` (`fullName`, `phone`, `acceptedTerms: true`). `tokens` in the answer is the session, as from `/auth/login`. Send `profile` always: without it the answer is `VALIDATION_FAILED`, for everybody.
+- Show the terms before the code is asked for. Nothing tells whether the address had an account; after signing in, `GET /me` has the name and phone that count. `phone: null` means that the number belongs to another account. That is no error: an order brings its own number in `contact`, and the next sign-in may bring another one.
+- **Deleting the account:** ask for a code with `purpose: "DELETE_ACCOUNT"` and send `DELETE /me` with `{ code }`. `{ password }` works too; one of the two, not both.
+- One letter a minute for an address, whatever it is for. Somebody who just signed in may have to wait before the code to delete: 429 with `Retry-After`.
 - `POST /auth/login` with the right password but an unconfirmed address: `INVALID_CREDENTIALS` with `details.emailNotVerified`. Ask for the code again.
 - 401 `SESSION_EXPIRED` on any call: renew once with `/auth/refresh`, then repeat. 401 `TOKEN_REUSED` or a second 401: show the sign-in page and keep the basket.
 - Staff: 403 with `details.reason: "SIGN_IN_AGAIN"` means a full sign-in, not a missing right.

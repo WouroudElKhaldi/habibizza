@@ -14,6 +14,11 @@ The living files are in `apps/api/prisma`. The copies in this folder show the pl
 | `migrations/20261229235500_sign_in` | Sessions that belong to one tablet, and recovery codes |
 | `migrations/20261229235900_menu_for_the_screens` | Arabic label of a dish, options shown first, which half an ingredient is on, groups that may go on one half |
 | `migrations/20261230003000_numbers_of_tables_taken_away` | A table that was taken away stays for its history, and its number is free again |
+| `migrations/20261230010000_till` | The till: what was in the drawer before, what rounding kept, and which drawer a cash refund left from |
+| `migrations/20261230020000_look_brings_its_first_page` | A look keeps the first page that belongs to it, so that going back brings both back |
+| `migrations/20261230030000_terms_of_an_order` | A dish that is taken off is calculated again at the terms of its order, and an answer to a guest is kept |
+| `migrations/20261230040000_who_called` | The waiter sees who called and which guests have no phone, and the till lists the parties of a day |
+| `migrations/20261230050000_sign_in_by_code` | Two purposes for a code: sign in, and delete the account |
 | `grants.sql` | What the users `app`, `migrate` and `report` may do. Runs after every migration |
 
 **Checked on 29 December 2026, on PostgreSQL 18.7, on Windows:** all nine migrations run on an empty database, and the second round also on a first-round database that was full of demo orders. `prisma migrate diff` between the database and the schema is empty. All 66 database tests pass. With the triggers and checks of the second round taken out, 17 of them fail; with only the two locks taken out, the two tests with two people at the same moment fail.

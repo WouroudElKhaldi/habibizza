@@ -2928,25 +2928,38 @@ export interface components {
             channel: "EMAIL" | "PHONE";
             destination: string;
             /** @enum {string} */
-            purpose: "VERIFY_CONTACT" | "PASSWORD_RESET" | "GUEST_CHECKOUT";
+            purpose: "VERIFY_CONTACT" | "PASSWORD_RESET" | "GUEST_CHECKOUT" | "SIGN_IN" | "DELETE_ACCOUNT";
+        };
+        /** @description Only with SIGN_IN, and then always, also for an address that has an account. A new account is made from it; an account with a confirmed address only gets what it does not have yet */
+        CodeProfile: {
+            fullName: string;
+            phone: string;
+            /** @constant */
+            acceptedTerms: true;
+            marketingOptIn?: boolean;
         };
         CodeConfirm: {
             destination: string;
             /** @enum {string} */
-            purpose: "VERIFY_CONTACT" | "PASSWORD_RESET" | "GUEST_CHECKOUT";
+            purpose: "VERIFY_CONTACT" | "PASSWORD_RESET" | "GUEST_CHECKOUT" | "SIGN_IN";
             code: string;
+            profile?: components["schemas"]["CodeProfile"];
         };
         CodeResult: {
             verified: boolean;
             /** @description Single-use, 10 minutes. Returned for password reset and guest checkout */
             ticket?: string;
+            /** @description The session. Returned for SIGN_IN */
+            tokens?: components["schemas"]["AuthTokens"];
         };
         PasswordReset: {
             ticket: string;
             newPassword: string;
         };
-        PasswordConfirm: {
-            password: string;
+        /** @description Either the password, or a fresh code that was asked for with DELETE_ACCOUNT */
+        AccountDelete: {
+            password?: string;
+            code?: string;
         };
         Session: {
             /** Format: uuid */
@@ -5469,9 +5482,14 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "destination": "destination",
-                 *       "purpose": "VERIFY_CONTACT",
-                 *       "code": "123456"
+                 *       "destination": "maya@example.com",
+                 *       "purpose": "SIGN_IN",
+                 *       "code": "123456",
+                 *       "profile": {
+                 *         "fullName": "Maya Example",
+                 *         "phone": "+96170000001",
+                 *         "acceptedTerms": true
+                 *       }
                  *     }
                  */
                 "application/json": components["schemas"]["CodeConfirm"];
@@ -5732,10 +5750,10 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "password": "correct-horse-battery"
+                 *       "code": "123456"
                  *     }
                  */
-                "application/json": components["schemas"]["PasswordConfirm"];
+                "application/json": components["schemas"]["AccountDelete"];
             };
         };
         responses: {
@@ -5766,7 +5784,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description VALIDATION_FAILED */
+            /** @description CODE_INVALID, CODE_EXPIRED, VALIDATION_FAILED */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -5,7 +5,7 @@ Must = needed for launch. Should = soon after. IDs are used in tests and prompts
 | ID | Area | Requirement | Priority |
 |---|---|---|---|
 | FR-01 | Account | Register with email and phone; confirm both by 6-digit code | Must |
-| FR-02 | Account | Sign in, sign out, stay signed in, reset password | Must |
+| FR-02 | Account | Sign in by email code or password, sign out, stay signed in, reset password | Must |
 | FR-03 | Account | See and end signed-in devices | Must |
 | FR-04 | Account | Order as a guest after confirming the phone by code | Must |
 | FR-05 | Account | Edit profile, download my data, delete account | Must |

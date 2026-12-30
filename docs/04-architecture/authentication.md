@@ -24,11 +24,22 @@ sequenceDiagram
 | Sign-out | This session ends |
 | Password changed or reset | All other sessions end |
 | Token reuse | That session ends, user is told |
+| Address confirmed for the first time by a sign-in code | All earlier ones end |
 | Account suspended or deleted | All end |
 | 30 days unused, or 180 days old | Ends |
 
 ## Codes
 6 digits, saved as HMAC, 10 minutes, 5 tries, 60 s between sends, 5 per hour for one address, 20 per hour for one IP. The answer is the same whether the account exists or not.
+
+## Sign-in with a code
+Customers only, beside the password (ADR-029). Purpose `SIGN_IN`; name, phone and accepted terms come with the code every time.
+
+| The address | After the right code |
+|---|---|
+| New | The account is made, without a password |
+| Confirmed account | Signed in; only a missing name or phone is filled in |
+| Account that nobody confirmed | Password, details and sessions of the earlier try are gone |
+| Staff, or suspended | No code is sent and none works |
 
 ## Password
 10 to 128 characters, checked against a list of leaked passwords, no other rules. Argon2id with 19 MiB, 2 passes, 1 lane, the OWASP minimum; raise until a check takes about 250 ms on the server.

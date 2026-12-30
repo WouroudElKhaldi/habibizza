@@ -261,9 +261,13 @@ paths:
             schema:
               $ref: '#/components/schemas/CodeConfirm'
             example:
-              destination: destination
-              purpose: VERIFY_CONTACT
+              destination: maya@example.com
+              purpose: SIGN_IN
               code: '123456'
+              profile:
+                fullName: Maya Example
+                phone: '+96170000001'
+                acceptedTerms: true
       responses:
         '200':
           description: Success
@@ -495,9 +499,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PasswordConfirm'
+              $ref: '#/components/schemas/AccountDelete'
             example:
-              password: correct-horse-battery
+              code: '123456'
       responses:
         '200':
           description: Success
@@ -518,7 +522,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '422':
-          description: VALIDATION_FAILED
+          description: CODE_INVALID, CODE_EXPIRED, VALIDATION_FAILED
           content:
             application/json:
               schema:
@@ -10744,10 +10748,33 @@ components:
           - VERIFY_CONTACT
           - PASSWORD_RESET
           - GUEST_CHECKOUT
+          - SIGN_IN
+          - DELETE_ACCOUNT
       required:
       - channel
       - destination
       - purpose
+    CodeProfile:
+      type: object
+      description: Only with SIGN_IN, and then always, also for an address that has an account. A new account is made from it; an account with a confirmed address only gets what it does not have yet
+      additionalProperties: false
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          pattern: ^\+[1-9]\d{7,14}$
+        acceptedTerms:
+          type: boolean
+          const: true
+        marketingOptIn:
+          type: boolean
+      required:
+      - fullName
+      - phone
+      - acceptedTerms
     CodeConfirm:
       type: object
       additionalProperties: false
@@ -10761,9 +10788,12 @@ components:
           - VERIFY_CONTACT
           - PASSWORD_RESET
           - GUEST_CHECKOUT
+          - SIGN_IN
         code:
           type: string
           pattern: ^\d{6}$
+        profile:
+          $ref: '#/components/schemas/CodeProfile'
       required:
       - destination
       - purpose
@@ -10777,6 +10807,9 @@ components:
         ticket:
           type: string
           description: Single-use, 10 minutes. Returned for password reset and guest checkout
+        tokens:
+          $ref: '#/components/schemas/AuthTokens'
+          description: The session. Returned for SIGN_IN
       required:
       - verified
     PasswordReset:
@@ -10792,15 +10825,19 @@ components:
       required:
       - ticket
       - newPassword
-    PasswordConfirm:
+    AccountDelete:
       type: object
+      description: Either the password, or a fresh code that was asked for with DELETE_ACCOUNT
       additionalProperties: false
+      minProperties: 1
+      maxProperties: 1
       properties:
         password:
           type: string
           maxLength: 128
-      required:
-      - password
+        code:
+          type: string
+          pattern: ^\d{6}$
     Session:
       type: object
       additionalProperties: false

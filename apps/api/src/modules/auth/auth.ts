@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto'
 import { Controller, Inject } from '@nestjs/common'
-import { Database } from '../../database.ts'
+import { Database, type Tx } from '../../database.ts'
 import { DomainError } from '../../errors.ts'
 import { context, route, type Input } from '../../http.ts'
 import { newId } from '../../ids.ts'
@@ -9,10 +9,12 @@ import { post } from '../../mail.ts'
 import { clean, wrong } from '../../text.ts'
 import { record } from '../../audit.ts'
 import { customer } from '../access/access.ts'
-import { ACCESS_SECONDS, checkPassword, hashPassword, hmac, isObvious, KeyRing, makeAccess, makeTicket, newToken, readTicket, same, sha256 } from './secrets.ts'
+import { ACCESS_SECONDS, checkPassword, hashPassword, hmac, isObvious, KeyRing, makeAccess, makeTicket, newToken, readTicket, same, sha256, type Keys } from './secrets.ts'
 
 const DAY = 86_400_000, HOUR = 3_600
-type Purpose = 'VERIFY_CONTACT' | 'PASSWORD_RESET' | 'GUEST_CHECKOUT'
+type Purpose = 'VERIFY_CONTACT' | 'PASSWORD_RESET' | 'GUEST_CHECKOUT' | 'SIGN_IN' | 'DELETE_ACCOUNT'
+/** What the app asks everybody before the code, so that nothing shows whether an address is known. */
+type Profile = { fullName: string; phone: string; acceptedTerms: true; marketingOptIn?: boolean }
 type Register = { fullName: string; email: string; phone: string; password: string; marketingOptIn?: boolean }
 const lower = (email: string) => email.trim().toLowerCase()
 /** Only spaces are no name. */
@@ -30,7 +32,29 @@ const letters: Record<Purpose, (code: string) => { subject: string; en: string; 
   VERIFY_CONTACT: (c) => ({ subject: `${c} is your Habibizza code`, en: `Your code is ${c}. It works for 10 minutes. If you did not ask for it, do nothing.`, ar: `رمزك هو ${c}. صالح لمدة 10 دقائق. إذا لم تطلبه، تجاهل هذه الرسالة.` }),
   PASSWORD_RESET: (c) => ({ subject: `${c} is your code for a new password`, en: `Your code for a new password is ${c}. It works for 10 minutes. If you did not ask for it, do nothing: your password stays the same.`, ar: `رمز تغيير كلمة المرور هو ${c}. صالح لمدة 10 دقائق. إذا لم تطلبه، تجاهل هذه الرسالة وستبقى كلمة مرورك كما هي.` }),
   GUEST_CHECKOUT: (c) => ({ subject: `${c} is your code to order`, en: `Your code to finish the order is ${c}. It works for 10 minutes.`, ar: `رمز إتمام الطلب هو ${c}. صالح لمدة 10 دقائق.` }),
+  SIGN_IN: (c) => ({ subject: `${c} is your code to sign in`, en: `Your code to sign in is ${c}. It works for 10 minutes. Give it to nobody. If you did not ask for it, do nothing.`, ar: `رمز تسجيل الدخول هو ${c}. صالح لمدة 10 دقائق. لا تعطه لأحد. إذا لم تطلبه، تجاهل هذه الرسالة.` }),
+  DELETE_ACCOUNT: (c) => ({ subject: `${c} is your code to delete your account`, en: `Your code to delete your Habibizza account is ${c}. It works for 10 minutes. If you did not ask for it, do nothing: your account stays.`, ar: `رمز حذف حسابك في حبيبيتزا هو ${c}. صالح لمدة 10 دقائق. إذا لم تطلبه، تجاهل هذه الرسالة وسيبقى حسابك.` }),
 }
+
+const codeHash = (keys: Keys, purpose: Purpose, email: string, code: string) => hmac(keys.codes, `${purpose} ${email} ${code}`).toString('hex')
+/** Is this the newest code for that? Counts the try. `spendCode` then uses it up, inside the change that it allows. */
+export async function checkCode(db: Database, keys: Keys, purpose: Purpose, email: string, code: string) {
+  const row = await db.apart.verificationCode.findFirst({ where: { destination: email, purpose }, orderBy: { id: 'desc' } })
+  if (!row || row.consumedAt) throw new DomainError('CODE_INVALID')
+  if (row.expiresAt <= new Date()) throw new DomainError('CODE_EXPIRED')
+  // Counted first and outside the transaction, so that many tries at once are still only five.
+  const { count } = await db.apart.verificationCode.updateMany({ where: { id: row.id, attempts: { lt: 5 }, consumedAt: null }, data: { attempts: { increment: 1 } } })
+  if (!count || !same(Buffer.from(row.codeHash), Buffer.from(codeHash(keys, purpose, email, code)))) throw new DomainError('CODE_INVALID')
+  return row
+}
+export async function spendCode(tx: Tx, id: string) {
+  const { count } = await tx.verificationCode.updateMany({ where: { id, consumedAt: null }, data: { consumedAt: new Date() } })
+  if (!count) throw new DomainError('CODE_INVALID')
+}
+/** One change at a time for an address or a number, also when there is no account yet that could be locked. */
+const hold = (tx: Tx, contact: string) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`account ${contact}`}, 0))`
+/** A number that somebody else has is left out without a word; it can never be used to find out who is a customer, or to reach their account. */
+const freePhone = async (tx: Tx, phone: string, email: string) => { await hold(tx, phone); return (await tx.user.findFirst({ where: { phone, NOT: { email } }, select: { id: true } })) ? null : phone }
 
 export class Auth {
   private readonly db: Database
@@ -49,14 +73,14 @@ export class Auth {
     const passwordHash = await hashPassword(body.password)
     await this.mayAsk(email)
     await this.db.transaction(async (tx) => {
+      // Whoever confirms the address in this moment is waited for: their account must not get the password of this try.
+      await hold(tx, email)
       const old = await tx.user.findUnique({ where: { email } })
       if (old && (old.emailVerifiedAt || old.kind === 'STAFF')) {
         await post(this.db, this.keys, { to: email, subject: 'You already have an account', en: 'Somebody tried to make a Habibizza account with your address. You already have one: sign in, or ask for a new password.', ar: 'حاول شخص إنشاء حساب في حبيبيتزا بعنوانك. لديك حساب بالفعل: سجّل الدخول أو اطلب كلمة مرور جديدة.' })
         return
       }
-      // A number that somebody else has is left out without a word; it can never be used to find out who is a customer.
-      const taken = await tx.user.findFirst({ where: { phone: body.phone, NOT: { email } }, select: { id: true } })
-      const data = { fullName, phone: taken ? null : body.phone, passwordHash, marketingOptIn: body.marketingOptIn ?? false }
+      const data = { fullName, phone: await freePhone(tx, body.phone, email), passwordHash, marketingOptIn: body.marketingOptIn ?? false }
       // Nobody has proved that the old, unconfirmed try was theirs: the newest one counts.
       const user = old ? await tx.user.update({ where: { id: old.id }, data }) : await tx.user.create({ data: { id: newId(), email, ...data } })
       await this.sendCode('VERIFY_CONTACT', email, user.id)
@@ -73,10 +97,9 @@ export class Auth {
   private async sendCode(purpose: Purpose, email: string, userId: string | null, send = true) {
     const code = String(randomInt(1_000_000)).padStart(6, '0')
     await this.db.q.verificationCode.updateMany({ where: { destination: email, purpose, consumedAt: null }, data: { consumedAt: new Date() } })
-    await this.db.q.verificationCode.create({ data: { id: newId(), userId, channel: 'EMAIL', purpose, destination: email, codeHash: this.codeHash(purpose, email, code), expiresAt: new Date(Date.now() + 600_000) } })
+    await this.db.q.verificationCode.create({ data: { id: newId(), userId, channel: 'EMAIL', purpose, destination: email, codeHash: codeHash(this.keys, purpose, email, code), expiresAt: new Date(Date.now() + 600_000) } })
     if (send) await post(this.db, this.keys, { to: email, ...letters[purpose](code) })
   }
-  private codeHash(purpose: Purpose, email: string, code: string) { return hmac(this.keys.codes, `${purpose} ${email} ${code}`).toString('hex') }
 
   async askCode({ body }: Input<{ channel: 'EMAIL' | 'PHONE'; destination: string; purpose: Purpose }>) {
     // The owner wants no text messages, so there is nobody who could send one.
@@ -85,28 +108,52 @@ export class Auth {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw wrong('destination', 'email')
     await this.mayAsk(email)
     await this.db.transaction(async (tx) => {
-      const u = await tx.user.findUnique({ where: { email } }), known = u?.status === 'ACTIVE'
-      const send = body.purpose === 'GUEST_CHECKOUT' || (known && (body.purpose === 'PASSWORD_RESET' || !u.emailVerifiedAt))
+      const u = await tx.user.findUnique({ where: { email } }), known = u?.status === 'ACTIVE', staff = u?.kind === 'STAFF'
+      const send = { GUEST_CHECKOUT: true, SIGN_IN: !u || (known && !staff), PASSWORD_RESET: known, VERIFY_CONTACT: known && !u.emailVerifiedAt, DELETE_ACCOUNT: known && !staff }[body.purpose]
+      if (body.purpose === 'SIGN_IN' && known && staff) await post(this.db, this.keys, { to: email, subject: 'This address belongs to the staff', en: 'Somebody asked for a code to sign in to the Habibizza app with your address. It belongs to a staff account, which signs in on the dashboard. To order as a customer, use another address.', ar: 'طلب شخص رمزاً لتسجيل الدخول إلى تطبيق حبيبيتزا بعنوانك. هذا العنوان لحساب موظف يسجّل الدخول من لوحة الإدارة. لتطلب كزبون، استخدم عنواناً آخر.' })
       await this.sendCode(body.purpose, email, known ? u.id : null, send)
     })
     return { status: 'ACCEPTED' }
   }
 
-  async confirmCode({ body }: Input<{ destination: string; purpose: Purpose; code: string }>) {
-    const email = lower(body.destination), row = await this.db.apart.verificationCode.findFirst({ where: { destination: email, purpose: body.purpose }, orderBy: { id: 'desc' } })
-    if (!row || row.consumedAt) throw new DomainError('CODE_INVALID')
-    if (row.expiresAt <= new Date()) throw new DomainError('CODE_EXPIRED')
-    // Counted first and outside the transaction, so that many tries at once are still only five.
-    const { count } = await this.db.apart.verificationCode.updateMany({ where: { id: row.id, attempts: { lt: 5 }, consumedAt: null }, data: { attempts: { increment: 1 } } })
-    if (!count || !same(Buffer.from(row.codeHash), Buffer.from(this.codeHash(body.purpose, email, body.code)))) throw new DomainError('CODE_INVALID')
+  async confirmCode({ body }: Input<{ destination: string; purpose: Exclude<Purpose, 'DELETE_ACCOUNT'>; code: string; profile?: Profile }>) {
+    const email = lower(body.destination)
+    if (body.purpose === 'SIGN_IN') return this.signIn(email, body.code, body.profile)
+    const row = await checkCode(this.db, this.keys, body.purpose, email, body.code)
     return this.db.transaction(async (tx) => {
-      const used = await tx.verificationCode.updateMany({ where: { id: row.id, consumedAt: null }, data: { consumedAt: new Date() } })
-      if (!used.count) throw new DomainError('CODE_INVALID')
+      await hold(tx, email)
+      await spendCode(tx, row.id)
       if (body.purpose === 'GUEST_CHECKOUT') return { verified: true, ticket: makeTicket(this.keys, 'contact', HOUR / 2, { email }) }
       const u = row.userId ? await tx.user.findFirst({ where: { id: row.userId, email, status: 'ACTIVE' } }) : null
       if (!u) throw new DomainError('CODE_INVALID')
       if (body.purpose === 'VERIFY_CONTACT') { await tx.user.update({ where: { id: u.id }, data: { emailVerifiedAt: new Date() } }); return { verified: true } }
       return { verified: true, ticket: makeTicket<PasswordTicket>(this.keys, 'password', 600, { userId: u.id, mark: markOf(u.passwordHash) }) }
+    })
+  }
+
+  /** The code proves the address and nothing else (ADR-029). A new address becomes an account here and not before. */
+  private async signIn(email: string, code: string, profile: Profile | undefined) {
+    // Asked of everybody and looked at first: missing details say nothing about the address.
+    if (!profile) throw wrong('profile', 'required')
+    const fullName = personName(profile.fullName), marketingOptIn = profile.marketingOptIn ?? false
+    await this.limits.hit('login-CUSTOMER', this.ip, 30, 900)
+    const row = await checkCode(this.db, this.keys, 'SIGN_IN', email, code)
+    return this.db.transaction(async (tx) => {
+      await hold(tx, email)
+      await spendCode(tx, row.id)
+      const old = await tx.user.findUnique({ where: { email } }), phone = await freePhone(tx, profile.phone, email), emailVerifiedAt = new Date()
+      if (old && (old.kind !== 'CUSTOMER' || old.status !== 'ACTIVE')) throw new DomainError('CODE_INVALID')
+      if (old?.emailVerifiedAt) {
+        // What the person has already told us stays; only what is missing is taken from here.
+        if (!old.fullName || !old.phone) await tx.user.update({ where: { id: old.id }, data: { fullName: old.fullName ?? fullName, phone: old.phone ?? phone } })
+      } else if (old) {
+        // Nobody has proved that the earlier try was theirs: its password, details and devices go.
+        await tx.user.update({ where: { id: old.id }, data: { fullName, phone, marketingOptIn, emailVerifiedAt, passwordHash: null } })
+        await endSessions(this.db, old.id, 'PASSWORD_CHANGED')
+        if (old.passwordHash) await record(this.db, { action: 'password.changed', entity: 'user', entityId: old.id, by: 'CUSTOMER' })
+      }
+      const userId = old?.id ?? (await tx.user.create({ data: { id: newId(), email, fullName, phone, marketingOptIn, emailVerifiedAt } })).id
+      return { verified: true, tokens: await this.open(tx, userId, email) }
     })
   }
 
@@ -148,13 +195,15 @@ export class Auth {
     const u = await this.password('CUSTOMER', body.identifier, body.password)
     // Only somebody with the right password hears this. The app then asks for the code again.
     if (!u.emailVerifiedAt) throw new DomainError('INVALID_CREDENTIALS', { emailNotVerified: true })
+    return this.db.transaction((tx) => this.open(tx, u.id, u.email))
+  }
+  /** The same session for a password and for a code. */
+  private async open(tx: Tx, userId: string, email: string | null) {
     const sessionId = newId(), refreshToken = `${sessionId}.${newToken()}`, agent = context()?.agent
-    await this.db.transaction(async (tx) => {
-      const seen = await tx.session.findMany({ where: { userId: u.id }, select: { userAgent: true }, take: 200, orderBy: { id: 'desc' } })
-      await tx.session.create({ data: { id: sessionId, userId: u.id, refreshTokenHash: sha256(refreshToken), deviceLabel: labelOf(agent), userAgent: agent ?? null, ipAddress: context()?.ip ?? null, expiresAt: new Date(Date.now() + 30 * DAY) } })
-      if (u.email && seen.length && !seen.some((s) => s.userAgent === (agent ?? null))) await post(this.db, this.keys, { to: u.email, subject: 'New sign-in to your account', en: `Your account was opened on a new device: ${labelOf(agent)}. If this was not you, ask for a new password: that signs out every device.`, ar: `تم فتح حسابك على جهاز جديد: ${labelOf(agent)}. إذا لم تكن أنت، اطلب كلمة مرور جديدة: سيتم تسجيل الخروج من كل الأجهزة.` })
-    })
-    return this.tokens(u.id, sessionId, refreshToken)
+    const seen = await tx.session.findMany({ where: { userId }, select: { userAgent: true }, take: 200, orderBy: { id: 'desc' } })
+    await tx.session.create({ data: { id: sessionId, userId, refreshTokenHash: sha256(refreshToken), deviceLabel: labelOf(agent), userAgent: agent ?? null, ipAddress: context()?.ip ?? null, expiresAt: new Date(Date.now() + 30 * DAY) } })
+    if (email && seen.length && !seen.some((s) => s.userAgent === (agent ?? null))) await post(this.db, this.keys, { to: email, subject: 'New sign-in to your account', en: `Your account was opened on a new device: ${labelOf(agent)}. If this was not you, ask for a new password: that signs out every device.`, ar: `تم فتح حسابك على جهاز جديد: ${labelOf(agent)}. إذا لم تكن أنت، اطلب كلمة مرور جديدة: سيتم تسجيل الخروج من كل الأجهزة.` })
+    return this.tokens(userId, sessionId, refreshToken)
   }
   private tokens(userId: string, sessionId: string, refreshToken: string) { return { accessToken: makeAccess(this.keys, userId, sessionId), expiresInSec: ACCESS_SECONDS, refreshToken } }
 

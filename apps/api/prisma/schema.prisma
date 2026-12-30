@@ -35,6 +35,8 @@ enum VerificationPurpose {
   VERIFY_CONTACT
   PASSWORD_RESET
   GUEST_CHECKOUT
+  SIGN_IN
+  DELETE_ACCOUNT
 }
 
 enum FulfilmentType {
@@ -395,7 +397,7 @@ model Session {
   @@map("sessions")
 }
 
-/// One-time codes for contact verification, password reset and guest checkout.
+/// One-time codes for contact verification, password reset, guest checkout, sign-in and deleting the account.
 model VerificationCode {
   id          String              @id @db.Uuid
   userId      String?             @map("user_id") @db.Uuid
