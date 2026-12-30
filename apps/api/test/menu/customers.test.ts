@@ -36,6 +36,28 @@ async function signedIn(name = 'Lina Example') {
 const line = (productId: string, more: object = {}, position = 0) => ({ id: newId(), productId, productName: 'Dish', variantName: 'One', allergens: [], isHalal: true, containsHaram: [], removedNames: [], removedNamesAr: [], basePriceMinor: 900n, unitPriceMinor: 900n, quantity: 1, lineTotalMinor: 900n, position, ...more })
 const eaten = (userId: string, items: object[], more: object = {}, branch = r.A) => order(r, branch, { status: 'DELIVERED', userId, items: { create: items }, ...more })
 
+describe('recommendations', () => {
+  it('start with what was eaten most, then the rest of the same categories, and keep halal for who eats halal', async () => {
+    const [pizzas, drinks] = [newId(), newId()], own: Record<string, string> = {}
+    for (const [id, slug] of [[pizzas, 'rec-pizzas'], [drinks, 'rec-drinks']] as const) await r.prisma.category.create({ data: { id, slug, name: slug } })
+    for (const [i, slug] of ['rec-often', 'rec-lately', 'rec-new', 'rec-pork', 'rec-water'].entries()) {
+      const id = own[slug] = newId()
+      await r.prisma.product.create({ data: { id, slug, name: slug, description: 'x', allergens: [], sortOrder: 900 + i, dietaryTags: slug === 'rec-pork' ? ['contains-pork'] : [], categories: { create: { categoryId: slug === 'rec-water' ? drinks : pizzas } }, variants: { create: { id: newId(), code: 'one', name: 'One', priceMinor: 900n, isDefault: true } } } })
+    }
+    await r.calm()
+    const id = (slug: string) => need(own[slug]), me = await signedIn(), stranger = await signedIn(), ago = (days: number) => ({ createdAt: new Date(Date.now() - days * 864e5) })
+    const ask = async (head: Head, query = '') => (await r.ask<Page<{ id: string }>>('GET', `/me/recommendations${query}`, undefined, head)).json, ids = async (head: Head) => (await ask(head)).items.map((x) => x.id)
+    await eaten(me.id, [line(id('rec-often'))], ago(9)); await eaten(me.id, [line(id('rec-often')), line(id('rec-often'), {}, 1)], ago(8)); await eaten(me.id, [line(id('rec-lately'))], ago(1))
+    await order(r, r.A, { status: 'CANCELLED', userId: me.id, items: { create: [line(id('rec-water'))] } })
+    expect([await ids(me.head), await ids(stranger.head)]).toEqual([[id('rec-often'), id('rec-lately'), id('rec-new')], []])
+    const first = await ask(me.head, '?limit=2'), rest = await ask(me.head, `?limit=2&cursor=${first.nextCursor}`)
+    expect([first.items.length, rest.items.map((x) => x.id), rest.nextCursor]).toEqual([2, [id('rec-new')], null])
+    await eaten(me.id, [line(id('rec-water'), { isHalal: false, containsHaram: ['alcohol'], otherHalfProductId: id('rec-lately'), otherHalfProductName: 'Dish' })], ago(0))
+    expect(await ids(me.head)).toEqual([id('rec-lately'), id('rec-often'), id('rec-water'), id('rec-new'), id('rec-pork')])
+    expect([(await r.ask('GET', '/me/recommendations', undefined, {})).status, (await r.ask('GET', '/me/recommendations', undefined, boss)).status]).toEqual([401, 401])
+  })
+})
+
 describe('favourites', () => {
   const list = async (head: Head, query = '') => (await r.ask<Page<{ id: string }>>('GET', `/me/favorites${query}`, undefined, head)).json, put = (id: string, head: Head) => r.ask('PUT', `/me/favorites/${id}`, undefined, head)
   it('are saved once, shown newest first, and page by page', async () => {
